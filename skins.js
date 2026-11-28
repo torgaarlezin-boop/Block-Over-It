@@ -1603,6 +1603,7 @@ window.ANIMATED_SKINS = [
 
 window.SKIN_IMAGE_OVERRIDES = {
   coolguytrail: "coolguy.png",
+  kingbanana: "kingbanana2.png",
   dino: "dinoskin.png",
   bluedino: "bluedinoskin.png",
   reddino: "reddinoskin.png",
