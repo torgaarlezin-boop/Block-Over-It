@@ -2089,6 +2089,16 @@
         border-color: #eee;
         color: #fff;
       }
+      .event-btn.blockydays {
+        background: #10273a;
+        border-color: #8fd3ff;
+        color: #dff3ff;
+      }
+      .event-btn.blockydays:hover {
+        background: #17344c;
+        border-color: #eee;
+        color: #fff;
+      }
 
       /* ---- THE CITY (season 3): Blocktober's screen in taxi yellow,
          each reward marked Free or Blockpass ---- */
@@ -2125,12 +2135,9 @@
         background: #f1c40f;
         color: #1a1403;
       }
+      /* Rewards not got yet look the same as the rest (not greyed out) */
       .city-view .bt-card.locked .bt-card-at {
-        color: #777;
-      }
-      .city-view .bt-card.passlock .bt-stage,
-      .city-view .bt-card.passlock .bt-card-name {
-        opacity: 0.55;
+        color: #f1c40f;
       }
       .city-view .bt-card.passlock .bt-chip {
         background: #3a2f0a;
@@ -2286,8 +2293,12 @@
         text-transform: uppercase;
         color: #9bf0bd;
       }
-      .city-pass .city-pass-buy {
+      /* Just round its price and coin, not a menu button's width (the id
+         beats #main-menu .btn's min-width) */
+      #main-menu .city-pass .city-pass-buy {
         margin: 0;
+        min-width: 0;
+        width: auto;
         padding: 8px 14px;
         font-size: 0.8rem;
         display: inline-flex;
@@ -2308,6 +2319,621 @@
         letter-spacing: 2px;
         text-transform: uppercase;
         color: #d9c27a;
+      }
+
+      /* The City Boost: 2x progress on 1 Dec, with its countdown */
+      .city-boost {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 16px;
+        background: #2a230b;
+        border: 3px solid #8a6d0b;
+        padding: 10px 14px;
+      }
+      .city-boost.on {
+        border-color: #f1c40f;
+        background: #3a2f0a;
+      }
+      .city-boost-title {
+        font-size: 1rem;
+        font-weight: 900;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: #f1c40f;
+      }
+      .city-boost-sub {
+        flex: 1;
+        min-width: 160px;
+        font-size: 0.7rem;
+        font-weight: 900;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: #d9c27a;
+      }
+      /* Admins: the next season's preview bar, in the admin red */
+      .season-preview-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 16px;
+        background: #2a1010;
+        border: 3px dashed #c0392b;
+        padding: 10px 14px;
+      }
+      .season-preview-bar .city-boost-title,
+      .season-preview-bar .city-boost-clock {
+        color: #ffb3a8;
+      }
+      .season-preview-bar .city-boost-sub {
+        color: #d98b80;
+      }
+      .season-preview-bar .btn {
+        margin: 0;
+        min-width: 0;
+        padding: 6px 12px;
+        font-size: 0.75rem;
+      }
+      .city-boost-clock {
+        font-family: monospace;
+        font-size: 1.1rem;
+        font-weight: 900;
+        color: #ffe680;
+      }
+
+      /* ---- BLOCKYDAYS (season 4): the same screen, plain and icy, with
+         Christmas red for the Blockpass; no skyline, just snowy ground ---- */
+      .city-view.season-blockydays .bt-count,
+      .city-view.season-blockydays .city-pass {
+        background: #10273a;
+        border-color: #4a88b5;
+      }
+      .city-view.season-blockydays .city-pass {
+        border-color: #8fd3ff;
+      }
+      .city-view.season-blockydays .city-pass.owned {
+        border-color: #2ecc71;
+        background: #10301e;
+      }
+      .city-view.season-blockydays .bt-count-num,
+      .city-view.season-blockydays .bt-card-at,
+      .city-view.season-blockydays .city-season,
+      .city-view.season-blockydays .city-pass-name {
+        color: #dff3ff;
+      }
+      .city-view.season-blockydays .bt-count-num small,
+      .city-view.season-blockydays .bt-count-label,
+      .city-view.season-blockydays .city-season small {
+        color: #8fb6d3;
+      }
+      .city-view.season-blockydays .city-season b {
+        color: #8fd3ff;
+        font-size: 1.3rem;
+      }
+      .city-view.season-blockydays .bt-card.locked .bt-card-at {
+        color: #dff3ff;
+      }
+      .city-view.season-blockydays .bt-card.next {
+        border-color: #8fd3ff;
+      }
+      .city-view.season-blockydays .bt-card.next .bt-chip,
+      .city-view.season-blockydays .bt-card.reached .bt-chip {
+        background: #8fd3ff;
+        color: #0b1c29;
+      }
+      .city-view.season-blockydays .bt-card.passlock .bt-chip {
+        background: #5c1515;
+        color: #ffd0d0;
+      }
+      .city-view.season-blockydays .city-tier.pass {
+        background: #8e1b1b;
+        color: #ffe0e0;
+      }
+      .city-view.season-blockydays .city-pages .city-page-btn.on {
+        background: #10273a;
+        border-color: #8fd3ff;
+        color: #dff3ff;
+      }
+      /* The ground: a block of snow, the progress line pressed into it */
+      .city-view.season-blockydays .city-street {
+        margin-top: 44px;
+      }
+      .city-view.season-blockydays .city-road {
+        background: #eef5fb;
+        border: 3px solid #c9d9e6;
+        border-top: 6px solid #ffffff;
+      }
+      .city-view.season-blockydays .city-road .bt-pip {
+        background: #d6e4ef;
+        border-color: #c2d4e2;
+      }
+      .city-view.season-blockydays .city-road .bt-pip.step {
+        background: #c2d4e2;
+        border-color: #a9bfd0;
+      }
+      .city-view.season-blockydays .city-road .bt-pip.lit {
+        background: #8fd3ff;
+        border-color: #4a9fd6;
+      }
+      .city-view.season-blockydays .city-road .bt-pip.step.lit {
+        background: #dff3ff;
+        border-color: #4a9fd6;
+      }
+      .city-view.season-blockydays .city-road .bt-pip span {
+        color: #6c8aa3;
+      }
+      .city-view.season-blockydays .city-road .bt-pip.lit span {
+        color: #dff3ff;
+        background: #10273a;
+      }
+      /* Blocky snow over the whole screen (addSnowfall): square flakes
+         falling straight down with a little drift, never in the way */
+      .snowfall {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 60;
+      }
+      .snowfall i {
+        position: absolute;
+        top: 0;
+        background: #fff;
+        translate: 0 -20px;
+        animation: snow-fall linear infinite;
+      }
+      @keyframes snow-fall {
+        from {
+          translate: 0 -20px;
+        }
+        to {
+          translate: var(--drift) 105vh;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .snowfall i {
+          animation-duration: 40s !important;
+        }
+      }
+      /* The same flakes in a box (a weather zone, Snowed Out's cloud): from
+         just over its top to its bottom, sized and timed by
+         weatherFlakesHTML */
+      .weather-layer {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 0;
+        height: 0;
+        pointer-events: none;
+      }
+      .weather-zone,
+      .so-snow {
+        position: absolute;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      .snow-flake {
+        position: absolute;
+        top: 0;
+        background: #fff;
+        translate: 0 -100%;
+        animation: snow-drop linear infinite;
+      }
+      .snow-flake.rain {
+        background: #9cc9ff;
+      }
+      @keyframes snow-drop {
+        from {
+          translate: 0 -100%;
+        }
+        to {
+          translate: var(--drift) var(--fall);
+        }
+      }
+
+      /* ---- PRESENT CRATES (Blockydays) ---- */
+      .present-art,
+      .pt-present {
+        background: url("present.png") center / 100% 100% no-repeat;
+      }
+      body.no-present-art .present-art {
+        background:
+          linear-gradient(90deg, transparent 40%, #f1c40f 40% 60%, transparent 60%),
+          linear-gradient(transparent 22%, #f1c40f 22% 32%, transparent 32%),
+          #c0392b;
+        box-shadow: inset 0 0 0 3px #8e2a20;
+      }
+      .present-art {
+        width: 40px;
+        height: 80px;
+        flex: none;
+      }
+      .present-art.big {
+        width: 60px;
+        height: 120px;
+      }
+      .present-box {
+        background: #10273a;
+        border: 3px solid #4a88b5;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .present-title {
+        font-size: 1rem;
+        font-weight: 900;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: #dff3ff;
+      }
+      .present-main {
+        display: flex;
+        gap: 18px;
+        align-items: center;
+      }
+      .present-stack {
+        position: relative;
+        padding: 0 6px;
+      }
+      .present-count {
+        position: absolute;
+        top: -6px;
+        right: -10px;
+        background: #335699;
+        color: #fff;
+        font-size: 0.7rem;
+        font-weight: 900;
+        padding: 1px 5px;
+      }
+      .present-info {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        align-items: flex-start;
+      }
+      .present-have {
+        font-size: 0.9rem;
+        font-weight: 900;
+        color: #dff3ff;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+      .present-box .present-open {
+        margin: 0;
+        min-width: 0;
+        padding: 8px 18px;
+        font-size: 0.8rem;
+      }
+      .present-line {
+        font-size: 0.7rem;
+        color: #8fb6d3;
+      }
+      .present-bar {
+        display: flex;
+        gap: 2px;
+        width: 100%;
+        max-width: 420px;
+      }
+      .present-bar i {
+        flex: 1;
+        height: 10px;
+        background: #1b3d57;
+      }
+      .present-bar i.half {
+        background: #4a88b5;
+      }
+      .present-bar i.lit {
+        background: #8fd3ff;
+      }
+      .present-box .city-boost {
+        background: #0b1c29;
+        border-color: #4a88b5;
+      }
+      .present-box .city-boost.on {
+        border-color: #8fd3ff;
+        background: #17344c;
+      }
+      .present-box .city-boost-title,
+      .present-box .city-boost-clock {
+        color: #dff3ff;
+      }
+      .present-box .city-boost-sub {
+        color: #8fb6d3;
+      }
+      .present-box .present-progress {
+        align-self: flex-start;
+      }
+      .present-box .present-road {
+        margin-bottom: 4px;
+      }
+      .present-sunday {
+        font-size: 0.65rem;
+        font-weight: 900;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: #8fb6d3;
+      }
+      .present-sunday.on {
+        background: #8fd3ff;
+        color: #0b1c29;
+        padding: 2px 6px;
+      }
+      .present-token {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        font-size: 0.75rem;
+        color: #dff3ff;
+      }
+      .pc-odds {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .pc-odd {
+        font-size: 0.6rem;
+        font-weight: 900;
+        padding: 2px 6px;
+        background: #1b3d57;
+        color: #dff3ff;
+      }
+      .pc-odd.t1 { background: #1c5233; }
+      .pc-odd.t2 { background: #1f4f78; }
+      .pc-odd.t3 { background: #4b2a63; }
+      .pc-odd.t4 { background: #6b5208; }
+      .pc-arrived {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+      }
+      .pc-arrived .present-art {
+        animation: skinDrop 0.42s cubic-bezier(0.6, 0.04, 0.98, 0.335) both;
+      }
+      /* The Blocky Hacker Token: Blocky, binary all over him */
+      .hacker-token {
+        position: relative;
+        width: 40px;
+        height: 80px;
+        flex: none;
+        overflow: hidden;
+        background-size: contain;
+        background-repeat: no-repeat;
+        background-position: center bottom;
+      }
+      .hacker-token.small {
+        width: 24px;
+        height: 48px;
+      }
+      .hacker-token span {
+        position: absolute;
+        inset: 0;
+        font-family: monospace;
+        font-weight: 900;
+        font-size: 8px;
+        line-height: 8px;
+        letter-spacing: 1px;
+        word-break: break-all;
+        color: #39ff14;
+        text-shadow: 1px 1px 0 #000;
+        opacity: 0.85;
+      }
+      .hacker-token.pc-skin span {
+        font-size: 13px;
+        line-height: 13px;
+      }
+
+      /* Opening one: a snowy screen, the present in the middle. It shakes
+         (longer and harder the rarer what's inside: .tier-0 to .tier-4,
+         --open-ms long), the rarer ones jump and flash the screen in their
+         colour, then it bursts into square bits and the reward drops in. */
+      .pc-open {
+        position: fixed;
+        inset: 0;
+        z-index: 3000;
+        background: #0b1520;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        overflow: hidden;
+      }
+      .pc-snow {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      .pc-flash {
+        position: absolute;
+        inset: 0;
+        background: var(--tier, #fff);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .pc-stage {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .pc-open .pc-present {
+        width: 90px;
+        height: 180px;
+        transform-origin: 50% 100%;
+        animation: pc-wait 0.6s steps(2, end) infinite;
+      }
+      @keyframes pc-wait {
+        0%, 100% { rotate: 0deg; }
+        50% { rotate: -2deg; }
+      }
+      .pc-open.go .pc-present {
+        animation: pc-shake 0.24s steps(1, end) infinite;
+      }
+      .pc-open.go.tier-2 .pc-present,
+      .pc-open.go.tier-3 .pc-present {
+        animation:
+          pc-shake 0.2s steps(1, end) infinite,
+          pc-hop 0.7s cubic-bezier(0.2, 0.6, 0.4, 1) 0.6s infinite;
+      }
+      .pc-open.go.tier-4 .pc-present {
+        animation:
+          pc-shake 0.14s steps(1, end) infinite,
+          pc-hop 0.6s cubic-bezier(0.2, 0.6, 0.4, 1) 1.4s infinite,
+          pc-grow var(--open-ms) steps(8, end) both;
+      }
+      @keyframes pc-shake {
+        0% { translate: -4px 0; rotate: -4deg; }
+        50% { translate: 4px 0; rotate: 4deg; }
+      }
+      @keyframes pc-hop {
+        0%, 100% { translate: 0 0; }
+        50% { translate: 0 -40px; }
+      }
+      @keyframes pc-grow {
+        from { scale: 1; }
+        to { scale: 1.35; }
+      }
+      /* Rarer: the screen flashes its colour in hard steps */
+      .pc-open.go.tier-2 .pc-flash { animation: pc-flash 0.9s steps(1, end) 0.9s infinite; }
+      .pc-open.go.tier-3 .pc-flash { animation: pc-flash 0.6s steps(1, end) 0.6s infinite; }
+      .pc-open.go.tier-4 .pc-flash { animation: pc-flash 0.4s steps(1, end) 1.2s infinite; }
+      @keyframes pc-flash {
+        0% { opacity: 0.35; }
+        50% { opacity: 0; }
+      }
+      /* Legendary: everything else goes dark first */
+      .pc-open.go.tier-4 .pc-snow {
+        animation: pc-dark 1.2s steps(4, end) both;
+      }
+      @keyframes pc-dark {
+        to { opacity: 0.15; }
+      }
+      /* (important: over every tier's own shake and flash) */
+      .pc-open.burst .pc-present {
+        animation: pc-pop 0.3s steps(3, end) forwards !important;
+      }
+      .pc-open.burst .pc-flash {
+        animation: pc-flash-once 0.5s steps(5, end) forwards !important;
+      }
+      @keyframes pc-pop {
+        to { scale: 1.6; opacity: 0; }
+      }
+      @keyframes pc-flash-once {
+        0% { opacity: 0.8; }
+        100% { opacity: 0; }
+      }
+      .pc-bits {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+      }
+      .pc-bits i {
+        position: absolute;
+        width: var(--s);
+        height: var(--s);
+        opacity: 0;
+      }
+      .pc-open.burst .pc-bits i {
+        animation: pc-bit 0.9s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+      }
+      @keyframes pc-bit {
+        0% { translate: 0 0; opacity: 1; }
+        80% { opacity: 1; }
+        100% { translate: var(--dx) var(--dy); opacity: 0; }
+      }
+      .pc-result {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        pointer-events: none;
+      }
+      .pc-open.burst .pc-result {
+        pointer-events: auto;
+      }
+      .pc-reward {
+        animation: skinDrop 0.42s cubic-bezier(0.6, 0.04, 0.98, 0.335) 0.15s both;
+      }
+      .pc-coin {
+        width: 90px;
+        height: 90px;
+        box-sizing: border-box;
+        background: #335699;
+        border: 6px solid #2a4a7a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        font-weight: 900;
+        color: #fff;
+      }
+      .pc-skin {
+        width: 90px;
+        height: 180px;
+        background-size: contain;
+        background-repeat: no-repeat;
+        background-position: center bottom;
+        filter: drop-shadow(8px 8px 0 rgba(0, 0, 0, 0.35));
+      }
+      .pc-pass {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        background: #10273a;
+        border: 4px solid #8fd3ff;
+        color: #dff3ff;
+        font-size: 1.4rem;
+        font-weight: 900;
+        letter-spacing: 3px;
+        padding: 18px 26px;
+      }
+      .pc-pass small {
+        font-size: 0.7rem;
+        letter-spacing: 2px;
+        color: #8fb6d3;
+      }
+      .pc-name {
+        font-size: 1.3rem;
+        font-weight: 900;
+        color: #fff;
+        letter-spacing: 1px;
+        text-align: center;
+        animation: cosmeticIn 0.5s both 0.4s;
+      }
+      .pc-note {
+        max-width: 340px;
+        font-size: 0.8rem;
+        color: #8fb6d3;
+        text-align: center;
+        animation: cosmeticIn 0.5s both 0.55s;
+      }
+      .pc-buttons {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: center;
+        animation: cosmeticIn 0.5s both 0.65s;
+      }
+      .pc-buttons .btn {
+        margin: 0;
+      }
+      .pc-open.tier-4.burst .pc-name {
+        color: var(--tier);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .pc-open .pc-present,
+        .pc-open .pc-flash,
+        .pc-open .pc-snow {
+          animation: none !important;
+        }
       }
 
       /* ---- BLOCKTOBER ---------------------------------------------------- */
@@ -2637,6 +3263,56 @@
         --streak-light: #d6c2fa;
         --streak-edge: #6a44a8;
         --streak-ink: #150d24;
+      }
+      /* The daily popup: the new streak in a purple block, dropping in like
+         the intro cube, and the week's days as blocks */
+      .streak-up {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        min-width: min(300px, 70vw);
+      }
+      .streak-up-num {
+        min-width: 72px;
+        padding: 8px 14px;
+        box-sizing: border-box;
+        background: var(--streak);
+        border: 4px solid var(--streak-edge);
+        color: var(--streak-ink);
+        font-size: 2.4rem;
+        font-weight: 900;
+        line-height: 1;
+        text-align: center;
+        animation: skinDrop 0.42s cubic-bezier(0.6, 0.04, 0.98, 0.335) both;
+      }
+      .streak-up-label {
+        font-size: 1rem;
+        font-weight: 900;
+        letter-spacing: 2px;
+        color: var(--streak-light);
+      }
+      .streak-up-week {
+        display: flex;
+        gap: 6px;
+      }
+      .streak-up-day {
+        width: 18px;
+        height: 18px;
+        background: #2a2a2a;
+        border: 2px solid #333;
+      }
+      .streak-up-day.lit {
+        background: var(--streak);
+        border-color: var(--streak-edge);
+      }
+      .streak-up-day.today {
+        animation: skinDrop 0.42s cubic-bezier(0.6, 0.04, 0.98, 0.335) 0.3s both;
+      }
+      .streak-up-why {
+        font-size: 0.75rem;
+        color: #aaa;
+        text-align: center;
       }
       .streak-box {
         position: relative;
@@ -4796,9 +5472,9 @@
         background: #222;
         cursor: pointer;
       }
-      /* Button Color mod: every button but the custom levels menu's
-         category blocks and the SEC button */
-      body.mod-btn-color .btn:not(.sec-btn):not(.clh .btn),
+      /* Main Menu Button Color mod: the main menu's buttons only (not the
+         SEC button); body.mod-btn-color is only set on the main view */
+      body.mod-btn-color #main-menu .btn:not(.sec-btn),
       body.mod-btn-color #main-menu .editor-btn,
       body.mod-btn-color #main-menu .skins-btn,
       body.mod-btn-color #main-menu .shop-btn,
@@ -4811,7 +5487,7 @@
         border-color: var(--mod-btn-edge) !important;
         color: var(--mod-btn-text) !important;
       }
-      body.mod-btn-color .btn:not(.sec-btn):not(.clh .btn):hover,
+      body.mod-btn-color #main-menu .btn:not(.sec-btn):hover,
       body.mod-btn-color #main-menu .editor-btn:hover,
       body.mod-btn-color #main-menu .skins-btn:hover,
       body.mod-btn-color #main-menu .shop-btn:hover,
@@ -7515,6 +8191,280 @@
       @media (prefers-reduced-motion: reduce) {
         .emote-toup-arm,
         .emote-toup-thumb {
+          animation: none;
+        }
+      }
+      /* ---- Blockydays emotes ---- */
+      /* A Happy Carol: the carolers drop in one after another the way the
+         intro cube falls, then sway in steps as they sing; square notes
+         with a stem go up over them and fade */
+      .hc-caroler {
+        position: absolute;
+        background-size: contain;
+        background-repeat: no-repeat;
+        background-position: center bottom;
+        animation:
+          hc-drop 0.36s cubic-bezier(0.6, 0.04, 0.98, 0.335) calc(var(--k) * 0.14s) both,
+          hc-sway 0.9s steps(1, end) calc(0.5s + var(--k) * 0.14s) infinite;
+        transform-origin: 50% 100%;
+      }
+      @keyframes hc-drop {
+        from {
+          translate: 0 calc(var(--fall) * -1);
+          opacity: 0;
+        }
+        1% {
+          opacity: 1;
+        }
+        to {
+          translate: 0 0;
+          opacity: 1;
+        }
+      }
+      @keyframes hc-sway {
+        0% {
+          rotate: -4deg;
+        }
+        50% {
+          rotate: 4deg;
+        }
+      }
+      .hc-caroler:nth-child(even) {
+        animation-direction: normal, reverse;
+      }
+      .hc-note {
+        position: absolute;
+        width: var(--n);
+        height: var(--n);
+        background: #fff;
+        opacity: 0;
+        animation: hc-note 2.4s steps(12, end) calc(0.7s + var(--k) * 0.4s) infinite;
+      }
+      .hc-note::after {
+        content: "";
+        position: absolute;
+        right: 0;
+        bottom: 50%;
+        width: max(2px, calc(var(--n) * 0.28));
+        height: calc(var(--n) * 2);
+        background: inherit;
+      }
+      .hc-note::before {
+        content: "";
+        position: absolute;
+        right: calc(var(--n) * -0.5);
+        top: calc(var(--n) * -1.5);
+        width: calc(var(--n) * 0.5);
+        height: calc(var(--n) * 0.5);
+        background: inherit;
+      }
+      .hc-note.gold {
+        background: #f1c40f;
+      }
+      @keyframes hc-note {
+        0% {
+          translate: 0 0;
+          opacity: 0;
+        }
+        10% {
+          opacity: 1;
+        }
+        50% {
+          translate: calc(var(--n) * 1.5) calc(var(--rise) * -0.5);
+          opacity: 1;
+        }
+        100% {
+          translate: 0 calc(var(--rise) * -1);
+          opacity: 0;
+        }
+      }
+      .emote-pv:not(.play) .hc-caroler {
+        animation: none;
+      }
+      .emote-pv:not(.play) .hc-note {
+        animation-play-state: paused;
+        animation-delay: calc(var(--k) * -0.4s - 0.9s);
+      }
+
+      /* Snowed Out: a blocky cloud (a flat bottom, two square puffs on
+         top), square flakes falling out of it, and the snow piling up in
+         steps from the ground to over the head, where it stays */
+      .so-cloud {
+        position: absolute;
+        background: linear-gradient(#e6ecf1 0 72%, #b9c5cf 72%);
+        clip-path: polygon(0 45%, 18% 45%, 18% 15%, 46% 15%, 46% 0, 74% 0, 74% 30%, 90% 30%, 90% 45%, 100% 45%, 100% 100%, 0 100%);
+        animation: so-cloud 0.3s steps(3, end) both;
+        transform-origin: 50% 100%;
+      }
+      @keyframes so-cloud {
+        from {
+          scale: 0.3 0.3;
+          opacity: 0;
+        }
+        to {
+          scale: 1 1;
+          opacity: 1;
+        }
+      }
+      /* The snow is the page's (weatherFlakesHTML in .so-snow); the snow
+         over you is one plain white rectangle */
+      .so-pile {
+        position: absolute;
+        background: #fff;
+        transform-origin: 50% 100%;
+        animation: so-pile 2.2s steps(9, end) 0.5s both;
+      }
+      @keyframes so-pile {
+        from {
+          scale: 1 0;
+        }
+        to {
+          scale: 1 1;
+        }
+      }
+      .emote-pv:not(.play) :is(.so-cloud, .so-pile) {
+        animation: none;
+      }
+      .emote-pv:not(.play) .so-snow .snow-flake {
+        animation-play-state: paused;
+      }
+
+      /* Build a Snowman: the snow blocks fall in, bottom one first, then
+         flash and are the Snowman, who hops twice and stays */
+      .bs-ball {
+        position: absolute;
+        background: #f4f8fb;
+        box-shadow: inset 0 calc(var(--u) * -2) 0 #c9d9e6;
+        animation:
+          bs-drop 0.34s cubic-bezier(0.6, 0.04, 0.98, 0.335) calc(var(--k) * 0.36s) both,
+          bs-gone 0.12s steps(1, end) 1.4s forwards;
+      }
+      @keyframes bs-drop {
+        from {
+          translate: 0 calc(var(--fall) * -1);
+          opacity: 0;
+        }
+        1% {
+          opacity: 1;
+        }
+        to {
+          translate: 0 0;
+          opacity: 1;
+        }
+      }
+      @keyframes bs-gone {
+        0% {
+          background: #fff;
+          scale: 1.15;
+        }
+        100% {
+          opacity: 0;
+        }
+      }
+      .bs-man {
+        position: absolute;
+        background-size: contain;
+        background-repeat: no-repeat;
+        background-position: center bottom;
+        opacity: 0;
+        animation:
+          bs-appear 0.01s steps(1, end) 1.5s forwards,
+          bs-hop 0.36s cubic-bezier(0.2, 0.6, 0.4, 1) 1.75s 2;
+      }
+      @keyframes bs-appear {
+        to {
+          opacity: 1;
+        }
+      }
+      @keyframes bs-hop {
+        0%,
+        100% {
+          translate: 0 0;
+        }
+        50% {
+          translate: 0 calc(var(--hop) * -1);
+        }
+      }
+      .emote-pv:not(.play) .bs-ball {
+        animation: none;
+        opacity: 0;
+      }
+      .emote-pv:not(.play) .bs-man {
+        animation: none;
+        opacity: 1;
+      }
+
+      /* Present Tower: the presents (present.png, a skin's size) under the
+         block, each grown up out of the ground (scale from its top, set
+         each frame in a level); a red box with a gold ribbon until the
+         picture is in */
+      .pt-present {
+        position: absolute;
+        background: url("present.png") center / 100% 100% no-repeat;
+        transform-origin: 50% 0;
+        visibility: hidden;
+      }
+      body.no-present-art .pt-present {
+        background:
+          linear-gradient(90deg, transparent 40%, #f1c40f 40% 60%, transparent 60%),
+          linear-gradient(transparent 22%, #f1c40f 22% 32%, transparent 32%),
+          #c0392b;
+        box-shadow: inset 0 0 0 max(1px, var(--u)) #8e2a20;
+      }
+      /* On a card: the block and the presents go up together, a present at
+         a time, then back down */
+      .emote-pv.presenttower:not(.play) :is(.emote-pv-block, .emote) {
+        translate: 0 calc(var(--b) * -3) !important;
+      }
+      .emote-pv.presenttower:not(.play) .pt-present {
+        visibility: visible;
+      }
+      .emote-pv.presenttower.play :is(.emote-pv-block, .emote) {
+        animation: pt-lift 3.2s steps(1, end) infinite;
+      }
+      .emote-pv.presenttower.play .pt-present {
+        visibility: visible;
+        animation: pt-grow-0 3.2s steps(1, end) infinite;
+      }
+      .emote-pv.presenttower.play .pt-present:nth-child(2) {
+        animation-name: pt-grow-1;
+      }
+      .emote-pv.presenttower.play .pt-present:nth-child(3) {
+        animation-name: pt-grow-2;
+      }
+      @keyframes pt-lift {
+        0% { translate: 0 0; }
+        10% { translate: 0 calc(var(--b) * -0.5); }
+        13% { translate: 0 calc(var(--b) * -1); }
+        28% { translate: 0 calc(var(--b) * -1.5); }
+        31% { translate: 0 calc(var(--b) * -2); }
+        46% { translate: 0 calc(var(--b) * -2.5); }
+        49%, 88% { translate: 0 calc(var(--b) * -3); }
+        94%, 100% { translate: 0 0; }
+      }
+      @keyframes pt-grow-0 {
+        0% { scale: 1 0; }
+        10% { scale: 1 0.5; }
+        13%, 88% { scale: 1 1; }
+        94%, 100% { scale: 1 0; }
+      }
+      @keyframes pt-grow-1 {
+        0%, 25% { scale: 1 0; }
+        28% { scale: 1 0.5; }
+        31%, 88% { scale: 1 1; }
+        94%, 100% { scale: 1 0; }
+      }
+      @keyframes pt-grow-2 {
+        0%, 43% { scale: 1 0; }
+        46% { scale: 1 0.5; }
+        49%, 88% { scale: 1 1; }
+        94%, 100% { scale: 1 0; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .hc-caroler,
+        .so-cloud,
+        .so-pile,
+        .emote-pv.presenttower.play :is(.emote-pv-block, .emote, .pt-present) {
           animation: none;
         }
       }
@@ -13117,6 +14067,11 @@
           if (l.seller || !l.price) return;
           l.fullPrice = Number(l.price) || 0;
           l.price = salePrice(l.fullPrice);
+          // Blocky Hacker Token: free if you don't have it (boi_buy_listing)
+          if (hackerTokenFree(l)) {
+            l.tokenFree = true;
+            l.price = 0;
+          }
         });
         return listings;
       }
@@ -13478,7 +14433,9 @@
           (free ? " free" : "") +
           '">' +
           (free
-            ? "FREE"
+            ? listing.tokenFree
+              ? '<s class="was">' + listing.fullPrice + "</s>FREE"
+              : "FREE"
             : blueCoinSquareHTML(isMobile ? 13 : 11) +
               (listing.fullPrice && listing.fullPrice !== listing.price
                 ? '<s class="was">' + listing.fullPrice + "</s>"
@@ -13838,7 +14795,7 @@
 
         // One free claim per account. Checked here so the player is told
         // before confirming; the server (boi_buy_listing) is what enforces it.
-        const freeGiveaway = !listing.seller && !listing.price;
+        const freeGiveaway = !listing.seller && !listing.price && !listing.tokenFree;
         if (freeGiveaway && hasClaimedFree(listing.skin_id)) {
           showAlreadyClaimed(listing.skin_id);
           return;
@@ -15852,8 +16809,9 @@
             .join(" &middot; ") +
           "</div>") +
           '<div class="shop-price">' +
-          coin +
-          salePriceText(col.cratePrice) +
+          (hackerTokenFreeCrate()
+            ? '<s class="was">' + col.cratePrice + "</s>FREE"
+            : coin + salePriceText(col.cratePrice)) +
           "</div>" +
           (noneToSell
             ? '<button class="shop-btn-buy" disabled>Sold Out</button>'
@@ -16145,6 +17103,26 @@
             () => {},
           );
           return;
+        }
+
+        // Blocky Hacker Token: one crate free (boi_token_free_crate)
+        if (hackerTokenFreeCrate()) {
+          const { data, error } = await _supabase.rpc("boi_token_free_crate", {
+            p_username: currentUser,
+            p_crate: col.id,
+          });
+          if (error) checkSessionError(error);
+          if (!error && data && data.ok) {
+            presents.freeCrateUsed = true;
+            await loadCrates();
+            showCrateBought(col, "Free with your " + HACKER_TOKEN_NAME + ".");
+            return;
+          }
+          if (data && data.reason === "used") presents.freeCrateUsed = true;
+          else {
+            showPopup("ERROR", "The crate could not be got just now. Try again.", () => {});
+            return;
+          }
         }
 
         await loadBlueCoinWallet(true);
@@ -17010,11 +17988,11 @@
             }
             claimBlocktoberRewards();
           }
-          // ...and on The City's, once it has started
+          // ...and on the season's (The City, Blockydays), once it has started
           if (cityStarted()) {
             await loadCity();
-            if (city.loaded && city.user === currentUser && city.progress <= CITY_GOAL)
-              text += "  ·  The City " + city.progress + "/" + CITY_GOAL;
+            if (cityReady() && city.progress <= cityGoal())
+              text += "  ·  " + activeSeason().title + " " + city.progress + "/" + cityGoal();
             claimCityRewards();
           }
           showTopNotification(text);
@@ -17470,17 +18448,29 @@
         })();
       }
 
-      // ---- THE CITY (SEASON 3) -------------------------------------------
-      // Takes Blocktober's place from 1 Nov 2026; admins see it before then.
-      // Progress is counted as Blocktober's was: the level Blue Coins
-      // (bluecoin_claims campaign:/custom: rows) since the season began. A
-      // paid step is its own row `city:<at>`; owning the Blockpass is the row
-      // `city:blockpass`, bought with Blue Coins (boi_buy_blockpass). `free`
-      // steps are for everyone, the rest need the Blockpass. The server
-      // checks all of it (boi_claim, the_city_setup.sql: boi_city_steps).
-      const CITY_START = new Date(2026, 10, 1);
-      const CITY_KEY = "city:";
-      const CITY_PASS_KEY = CITY_KEY + "blockpass";
+      // ---- BLOCKPASS SEASONS -----------------------------------------------
+      // Season 3, The City (from 1 Nov 2026), then Season 4, Blockydays
+      // (from 2 Dec 2026, midnight in Los Angeles -- Block Friday's time
+      // zone). One season shows at a time, on the event button; admins can
+      // preview the next one before it starts. Progress is counted as
+      // Blocktober's was: the level Blue Coins (bluecoin_claims campaign:/
+      // custom: rows) from the season's start to its end -- and The City's
+      // boost (all of 1 Dec, LA) counts each one twice. A paid step is its own
+      // row `<season>:<at>`; owning a season's Blockpass is the row
+      // `<season>:blockpass`, bought with Blue Coins (boi_buy_blockpass).
+      // `free` steps are for everyone, the rest need the Blockpass. The
+      // server checks all of it (boi_claim, blockydays_setup.sql:
+      // boi_season_steps, boi_season_progress). The screen is the "city"
+      // view for every season; `city` holds the season on screen.
+      const CITY_START = new Date("2026-11-01T07:00:00Z");
+      const BLOCKYDAYS_START = new Date("2026-12-02T08:00:00Z");
+      // The City Boost: 1 Dec 2026, midnight to midnight in Los Angeles,
+      // 2x progress
+      const CITY_BOOST = {
+        from: new Date("2026-12-01T08:00:00Z"),
+        to: BLOCKYDAYS_START,
+        times: 2,
+      };
       // Shown on the button; the server's price is boi_seasons.pass_price
       const CITY_PASS_PRICE = 65;
       // What the Blockpass costs right now (half on Black Friday)
@@ -17529,25 +18519,146 @@
           ],
         },
       ];
-      CITY_PAGES.forEach((p) => (p.end = p.rewards[p.rewards.length - 1].at));
-      const CITY_REWARDS = CITY_PAGES.flatMap((p) => p.rewards);
-      // A step's key is the coin count it was set at. Never change one: it
-      // is the paid row's name.
-      CITY_REWARDS.forEach((r) => (r.key = String(r.at)));
-      const CITY_GOAL = CITY_REWARDS[CITY_REWARDS.length - 1].at;
+      // Blockydays: Santa comes with the Blockpass (step 0); the rest at the
+      // Blue Coins shown. The third page is the Extra Styles.
+      const BLOCKYDAYS_PAGES = [
+        {
+          from: 0,
+          rewards: [
+            { at: 0, skin: "santa" },
+            { at: 5, coins: 5, free: true },
+            { at: 10, item: "loading:blockydays" },
+            { at: 20, item: "emote:happycarol" },
+            { at: 25, coins: 10, free: true },
+            { at: 35, skin: "caroler" },
+            { at: 40, coins: 10, free: true },
+            { at: 50, item: "emote:snowedout" },
+            { at: 55, coins: 15, free: true },
+            { at: 60, skin: "catsanta" },
+          ],
+        },
+        {
+          from: 60,
+          rewards: [
+            { at: 70, item: "emote:buildasnowman" },
+            { at: 80, skin: "snowman" },
+            { at: 90, item: "environment:snowyforest" },
+            { at: 100, skin: "gingerbreadman" },
+            { at: 110, item: "emote:presenttower" },
+            { at: 120, skin: "coolguypresent" },
+          ],
+        },
+        {
+          from: 120,
+          name: "Extra Styles",
+          rewards: [
+            { at: 140, skin: "coolguysnowflakes" },
+            { at: 160, skin: "coolguysantasuit" },
+            { at: 180, skin: "mssanta" },
+          ],
+        },
+      ];
+      function makeSeason(s) {
+        s.pages.forEach((p) => (p.end = p.rewards[p.rewards.length - 1].at));
+        s.rewards = s.pages.flatMap((p) => p.rewards);
+        // A step's key is the coin count it was set at. Never change one: it
+        // is the paid row's name.
+        s.rewards.forEach((r) => (r.key = String(r.at)));
+        s.goal = s.rewards[s.rewards.length - 1].at;
+        s.prefix = s.key + ":";
+        s.passKey = s.prefix + "blockpass";
+        return s;
+      }
+      const SEASONS = [
+        makeSeason({
+          key: "city",
+          title: "The City",
+          number: 3,
+          start: CITY_START,
+          end: BLOCKYDAYS_START,
+          startsText: "Starts 1 Nov",
+          boost: CITY_BOOST,
+          pages: CITY_PAGES,
+          more: "More coming soon!",
+        }),
+        makeSeason({
+          key: "blockydays",
+          title: "Blockydays",
+          number: 4,
+          start: BLOCKYDAYS_START,
+          startsText: "Starts 2 Dec",
+          pages: BLOCKYDAYS_PAGES,
+        }),
+      ];
+      function seasonByKey(key) {
+        return SEASONS.find((s) => s.key === key) || null;
+      }
+      // The server's clock once the shop's sale clock is in (the device's
+      // until then)
+      function seasonNow() {
+        const t = blackFridayNow();
+        return t === null ? Date.now() : t;
+      }
+      function seasonStarted(s) {
+        return seasonNow() >= s.start.getTime();
+      }
+      // The season on now: the newest that has started
+      function liveSeason() {
+        let on = SEASONS[0];
+        SEASONS.forEach((s) => {
+          if (seasonStarted(s)) on = s;
+        });
+        return on;
+      }
+      // Admins are in the next season before it starts (Blockydays before
+      // 2 Dec); the preview bar's BACK TO ... sets this to null to see the
+      // live one instead, PREVIEW to the key again (session only).
+      // undefined = the default: the next season.
+      let seasonPreview = undefined;
+      function nextSeason() {
+        return SEASONS.find((s) => !seasonStarted(s)) || null;
+      }
+      // The season the screen, the event button and the claims are for
+      function activeSeason() {
+        if (currentUser && currentUserIsAdmin && seasonPreview !== null) {
+          const up = nextSeason();
+          const s = seasonPreview ? seasonByKey(seasonPreview) : up;
+          if (s && !seasonStarted(s)) return s;
+        }
+        return liveSeason();
+      }
+      // The pages, rewards and goal of the season on screen
+      function cityPages() {
+        return activeSeason().pages;
+      }
+      function cityRewards() {
+        return activeSeason().rewards;
+      }
+      function cityGoal() {
+        return activeSeason().goal;
+      }
       // The page being worked through (the last, once done)
       function cityPageAt(progress) {
-        const i = CITY_PAGES.findIndex((p) => progress < p.end);
-        return i === -1 ? CITY_PAGES.length - 1 : i;
+        const pages = cityPages();
+        const i = pages.findIndex((p) => progress < p.end);
+        return i === -1 ? pages.length - 1 : i;
       }
       // The page on screen; null follows your progress
       let cityPage = null;
 
       function cityStarted() {
-        return Date.now() >= CITY_START.getTime();
+        return seasonStarted(activeSeason());
       }
       function cityVisible() {
-        return cityStarted() || !!(currentUser && currentUserIsAdmin);
+        return seasonStarted(liveSeason()) || !!(currentUser && currentUserIsAdmin);
+      }
+      // The boost, while it is still to come or on
+      function cityBoostShown(s) {
+        return !!(s.boost && seasonNow() < s.boost.to.getTime());
+      }
+      function cityBoostOn(s) {
+        const t = seasonNow();
+        return !!(s.boost && t >= s.boost.from.getTime() && t < s.boost.to.getTime());
       }
       // The menu's event button: the season once it shows, else Blocktober
       // while it is on
@@ -17559,6 +18670,7 @@
 
       const city = {
         user: null,
+        season: null,
         loaded: false,
         loadedAt: 0,
         progress: 0,
@@ -17566,9 +18678,14 @@
         // The keys of the steps that are paid
         claimed: new Set(),
       };
+      // Read for this account and this season
+      function cityReady() {
+        return city.loaded && city.user === currentUser && city.season === activeSeason().key;
+      }
 
       async function loadCity(maxAgeMs) {
         const user = currentUser;
+        const S = activeSeason();
         if (!user || !_supabase) {
           city.user = null;
           city.loaded = false;
@@ -17577,48 +18694,64 @@
           city.claimed = new Set();
           return city;
         }
-        if (maxAgeMs && city.loaded && city.user === user && Date.now() - city.loadedAt < maxAgeMs)
-          return city;
+        if (city.season !== S.key) {
+          city.loaded = false;
+          city.claimed = new Set();
+          city.pass = false;
+          city.progress = 0;
+        }
+        if (maxAgeMs && cityReady() && Date.now() - city.loadedAt < maxAgeMs) return city;
         await blueCoinsReady;
         if (!blueCoinClaimsSupported) return city;
         try {
-          const steps = BLOCKTOBER_STEP_KEYS.map((prefix) =>
-            _supabase
+          const count = (prefix, from, to) => {
+            let q = _supabase
               .from("bluecoin_claims")
               .select("id", { count: "exact", head: true })
               .eq("username", user)
               .like("level_key", prefix + "%")
-              .gte("created_at", CITY_START.toISOString()),
-          );
+              .gte("created_at", from.toISOString());
+            if (to) q = q.lt("created_at", to.toISOString());
+            return q;
+          };
+          const steps = BLOCKTOBER_STEP_KEYS.map((prefix) => count(prefix, S.start, S.end));
+          // The boost's coins, counted again (times - 1 more)
+          const boosted = S.boost
+            ? BLOCKTOBER_STEP_KEYS.map((prefix) => count(prefix, S.boost.from, S.boost.to))
+            : [];
           const paid = _supabase
             .from("bluecoin_claims")
             .select("level_key")
             .eq("username", user)
-            .like("level_key", CITY_KEY + "%");
-          const results = await Promise.all(steps.concat([paid]));
-          if (currentUser !== user) return city;
+            .like("level_key", S.prefix + "%");
+          const results = await Promise.all(steps.concat(boosted, [paid]));
+          if (currentUser !== user || activeSeason() !== S) return city;
           // A failed read keeps what was known rather than showing zero
           if (results.some((r) => r.error)) return city;
           const rows = results.pop().data || [];
           if (city.user !== user) city.claimed = new Set();
           city.user = user;
-          city.progress = results.reduce((n, r) => n + (r.count || 0), 0);
+          city.season = S.key;
+          const sum = (list) => list.reduce((n, r) => n + (r.count || 0), 0);
+          city.progress =
+            sum(results.slice(0, steps.length)) +
+            (S.boost ? sum(results.slice(steps.length)) * (S.boost.times - 1) : 0);
           city.pass = false;
           rows.forEach((r) => {
-            if (r.level_key === CITY_PASS_KEY) city.pass = true;
-            else city.claimed.add(String(r.level_key).slice(CITY_KEY.length));
+            if (r.level_key === S.passKey) city.pass = true;
+            else city.claimed.add(String(r.level_key).slice(S.prefix.length));
           });
           city.loaded = true;
           city.loadedAt = Date.now();
         } catch (e) {
-          console.warn("The City progress could not be read:", e);
+          console.warn(S.title + " progress could not be read:", e);
         }
         return city;
       }
 
       function cityDue() {
-        if (!city.loaded || city.user !== currentUser) return [];
-        return CITY_REWARDS.filter(
+        if (!cityReady()) return [];
+        return cityRewards().filter(
           (r) => r.at <= city.progress && (r.free || city.pass) && !city.claimed.has(r.key),
         );
       }
@@ -17639,7 +18772,7 @@
               await claimDueCityRewards();
             } while (cityClaimAgain);
           } catch (e) {
-            console.warn("The City reward failed:", e);
+            console.warn("The season reward failed:", e);
           } finally {
             cityClaimRun = null;
           }
@@ -17655,9 +18788,10 @@
         if (!cityDue().length && !lostCitySkins().length) return;
         // A copy of the page from before an update must not write skins
         if (await blockIfStale()) return;
+        const S = activeSeason();
         for (const reward of cityDue()) {
-          if (currentUser !== user) return;
-          await payCityReward(user, reward);
+          if (currentUser !== user || activeSeason() !== S) return;
+          await payCityReward(user, reward, S);
         }
         if (currentUser === user) await restoreLostCitySkins(user);
       }
@@ -17665,8 +18799,8 @@
       // Skin steps whose claim row was written but whose skin never reached
       // the account (the tab closed or the skins write failed in between)
       function lostCitySkins() {
-        if (!city.loaded || city.user !== currentUser) return [];
-        return CITY_REWARDS.filter(
+        if (!cityReady()) return [];
+        return cityRewards().filter(
           (r) => r.skin && city.claimed.has(r.key) && !currentUserSkins.includes(r.skin),
         );
       }
@@ -17674,6 +18808,7 @@
       // Gives those back, unless the account sold, gave or traded the skin
       // away or an admin took it (a shop row or an admin removal names it)
       async function restoreLostCitySkins(user) {
+        const S = activeSeason();
         for (const reward of lostCitySkins()) {
           const [sold, removed] = await Promise.all([
             _supabase.from("shop").select("id").eq("seller", user).eq("skin_id", reward.skin).limit(1),
@@ -17697,39 +18832,55 @@
           }, true);
           if (currentUser !== user) return;
           if (res && res.ok && added)
-            showSkinUnlock(reward.skin, "For collecting " + reward.at + " Blue Coins in The City.", {
-              title: "THE CITY",
-            });
+            showSkinUnlock(
+              reward.skin,
+              reward.at
+                ? "For collecting " + reward.at + " Blue Coins in " + S.title + "."
+                : "For getting the Blockpass.",
+              { title: S.title.toUpperCase() },
+            );
         }
       }
 
-      async function payCityReward(user, reward) {
-        const claim = await serverClaim(CITY_KEY + reward.key);
+      async function payCityReward(user, reward, S) {
+        S = S || activeSeason();
+        const claim = await serverClaim(S.prefix + reward.key);
         if (!claim.ok) {
           // "already": paid before, here or on another device
-          if (claim.reason === "already") city.claimed.add(reward.key);
+          if (claim.reason === "already" && city.season === S.key) city.claimed.add(reward.key);
           return false;
         }
-        city.claimed.add(reward.key);
+        if (city.season === S.key) city.claimed.add(reward.key);
         if (currentUser !== user) return true;
-        const why = "For collecting " + reward.at + " Blue Coins in The City.";
+        const why = "For collecting " + reward.at + " Blue Coins in " + S.title + ".";
+        const title = S.title.toUpperCase();
         if (reward.coins) {
           const paid = claim.coins || 0;
           blueCoinWallet.balance =
             typeof claim.balance === "number" ? claim.balance : blueCoinWallet.balance + paid;
           updateBlueCoinDisplays();
-          showBlueCoinReward("THE CITY", paid, why);
+          showBlueCoinReward(title, paid, why);
         } else if (reward.skin) {
           await grantOwnSkin(reward.skin);
           showSkinUnlock(reward.skin, reward.at ? why : "For getting the Blockpass.", {
-            title: "THE CITY",
+            title,
           });
         } else if (reward.item) {
-          const got = await grantCosmetic(reward.item, CITY_KEY + reward.key);
-          if (got === "ok" && currentUser === user)
-            showCosmeticUnlock(reward.item, why, { title: "THE CITY" });
+          const got = await grantCosmetic(reward.item, S.prefix + reward.key);
+          if (got === "ok" && currentUser === user) showCosmeticUnlock(reward.item, why, { title });
         }
         return true;
+      }
+
+      // A season's name from its key (the server says which season a code
+      // or SEC claim gave), the one on screen if it doesn't say
+      function seasonTitle(key) {
+        const s = (key && seasonByKey(key)) || activeSeason();
+        return s.title;
+      }
+      // A Blockpass has just been given for `key`'s season
+      function gotSeasonPass(user, key) {
+        if (city.user === user && (!key || city.season === key)) city.pass = true;
       }
 
       // Buying the Blockpass: the price comes off and the pass row is
@@ -17740,6 +18891,7 @@
         if (!currentUser) return openLoginModal();
         if (cityBuying || city.pass) return;
         if (blockIfSalePreview()) return;
+        const S = activeSeason();
         if (blueCoinWallet.balance < cityPassPrice()) {
           showPopup(
             "BLOCKPASS",
@@ -17752,7 +18904,7 @@
         showConfirmPopup(
           "BLOCKPASS",
           "Get the Blockpass for " + cityPassPrice() +
-            " Blue Coins? It unlocks every Blockpass reward in The City.",
+            " Blue Coins? It unlocks every Blockpass reward in " + S.title + ".",
           async () => {
             const user = currentUser;
             cityBuying = true;
@@ -17762,6 +18914,7 @@
               if (await blockIfStale()) return;
               const { data, error } = await _supabase.rpc("boi_buy_blockpass", {
                 p_username: user,
+                p_season: S.key,
               });
               if (error) checkSessionError(error);
               res = error ? { ok: false, reason: "error" } : data || { ok: false, reason: "error" };
@@ -17772,13 +18925,13 @@
             }
             if (currentUser !== user) return;
             if (res.ok || res.reason === "already") {
-              if (city.user === user) city.pass = true;
+              gotSeasonPass(user, S.key);
               if (typeof res.balance === "number") {
                 blueCoinWallet.balance = res.balance;
                 updateBlueCoinDisplays();
               }
               if (res.ok)
-                showPopup("BLOCKPASS", "You have the Blockpass for The City!", () => {});
+                showPopup("BLOCKPASS", "You have the Blockpass for " + S.title + "!", () => {});
               claimCityRewards();
             } else {
               showPopup(
@@ -17786,8 +18939,10 @@
                 res.reason === "short"
                   ? "Not enough Blue Coins."
                   : res.reason === "not-started"
-                    ? "The City hasn't started yet."
-                    : "The Blockpass couldn't be bought just now. Nothing was taken.",
+                    ? S.title + " hasn't started yet."
+                    : res.reason === "over"
+                      ? S.title + " is over."
+                      : "The Blockpass couldn't be bought just now. Nothing was taken.",
                 () => {},
               );
             }
@@ -17797,7 +18952,7 @@
       }
 
       // The server makes the code (boi_make_blockpass_code: admins only,
-      // reward "blockpass", one use)
+      // reward "blockpass" -- the season on when it is redeemed -- one use)
       async function makeBlockpassCode(btn) {
         if (!_supabase || !currentUser) return;
         btn.disabled = true;
@@ -17816,7 +18971,8 @@
           } catch (e) {}
           showPopup(
             "GIFT CODE",
-            data.code + "\n\nOne use: whoever redeems it gets the Blockpass. Copied.",
+            data.code +
+              "\n\nOne use: whoever redeems it gets the Blockpass for the season on then. Copied.",
             () => {},
           );
         } finally {
@@ -17835,14 +18991,76 @@
         return reward.coins + " Blue Coins";
       }
 
+      // "05H 12M 09S" (with days when there are any) until `ms` from now
+      function seasonClockText(ms) {
+        const s = Math.max(0, Math.floor(ms / 1000));
+        const d = Math.floor(s / 86400);
+        const pad = (n) => String(n).padStart(2, "0");
+        return (
+          (d ? d + "D " : "") +
+          pad(Math.floor((s % 86400) / 3600)) + "H " +
+          pad(Math.floor((s % 3600) / 60)) + "M " +
+          pad(s % 60) + "S"
+        );
+      }
+      // The City Boost box: how long until it starts, then how long is left
+      function cityBoostText(S) {
+        const t = seasonNow();
+        const on = cityBoostOn(S);
+        return (on ? "ENDS IN " : "STARTS IN ") +
+          seasonClockText((on ? S.boost.to : S.boost.from).getTime() - t);
+      }
+      function cityBoostHTML(S) {
+        if (!cityBoostShown(S)) return "";
+        const on = cityBoostOn(S);
+        return (
+          '<div class="city-boost' + (on ? " on" : "") + '">' +
+          '<div class="city-boost-title">' + escapeHtml(S.title) + " Boost</div>" +
+          '<div class="city-boost-sub">' + S.boost.times + "x progress" +
+          (on ? " &middot; every level Blue Coin counts twice" : " &middot; all of 1 Dec") +
+          "</div>" +
+          '<div class="city-boost-clock" data-boost-clock>' + cityBoostText(S) + "</div>" +
+          "</div>"
+        );
+      }
+      // Admins, at the top of the page while the next season hasn't
+      // started: a bar to preview it (the whole page, the event button and
+      // the snow, as players will see it) and to come back
+      function seasonPreviewHTML() {
+        if (!currentUser || !currentUserIsAdmin) return "";
+        const upcoming = nextSeason();
+        if (!upcoming) return "";
+        const on = activeSeason() === upcoming;
+        return (
+          '<div class="season-preview-bar' + (on ? " on" : "") + '">' +
+          '<div class="city-boost-title">' +
+          (on ? "Previewing " : "Admin preview: ") + escapeHtml(upcoming.title) +
+          "</div>" +
+          '<div class="city-boost-sub">Season ' + upcoming.number + " &middot; only admins see this</div>" +
+          '<div class="city-boost-clock" data-preview-clock>STARTS IN ' +
+          seasonClockText(upcoming.start.getTime() - seasonNow()) + "</div>" +
+          '<button type="button" class="btn admin-btn" data-season-preview="' + upcoming.key + '">' +
+          (on
+            ? "BACK TO " + escapeHtml(liveSeason().title.toUpperCase())
+            : "PREVIEW " + escapeHtml(upcoming.title.toUpperCase())) +
+          "</button></div>"
+        );
+      }
+
       function cityHTML() {
+        const S = activeSeason();
+        const pages = S.pages;
         const signedIn = !!currentUser;
-        const ready = signedIn && city.loaded && city.user === currentUser;
-        const progress = ready ? Math.min(city.progress, CITY_GOAL) : 0;
+        const ready = signedIn && cityReady();
+        const progress = ready ? Math.min(city.progress, S.goal) : 0;
         const pass = ready && city.pass;
-        // One page at a time: its own stretch of street and its rewards
-        const pageIndex = cityPage == null ? cityPageAt(progress) : cityPage;
-        const page = CITY_PAGES[pageIndex];
+        const snowy = S.key === "blockydays";
+        // One page at a time: its own stretch of the line and its rewards
+        const pageIndex = Math.min(
+          pages.length - 1,
+          cityPage == null ? cityPageAt(progress) : cityPage,
+        );
+        const page = pages[pageIndex];
         const span = page.end - page.from;
         const onPage = Math.max(0, Math.min(progress - page.from, span));
         const steps = page.rewards.reduce((m, r) => m.set(r.at, r), new Map());
@@ -17857,7 +19075,7 @@
             (step ? "<span>" + i + "</span>" : "") +
             "</div>";
         }
-        const next = CITY_REWARDS.find((r) => r.at > progress && (r.free || pass));
+        const next = S.rewards.find((r) => r.at > progress && (r.free || pass));
         const cards = page.rewards.map((r) => {
           const paid = ready && city.claimed.has(r.key);
           const open = r.free || pass;
@@ -17909,7 +19127,9 @@
             (vars ? ' style="' + vars + '"' : "") +
             '><div class="city-tier ' + (r.free ? "free" : "pass") + '">' +
             (r.free ? "Free" : "Blockpass") +
-            '</div><div class="bt-card-at">' + r.at + "</div>" +
+            '</div><div class="bt-card-at">' +
+            (r.at === 0 && !r.free ? "Instant" : r.at) +
+            "</div>" +
             stage +
             '<div class="bt-card-name">' + escapeHtml(cityRewardName(r)) + "</div>" +
             '<div class="bt-chip">' + escapeHtml(chip) + "</div></div>"
@@ -17925,8 +19145,7 @@
             ">" +
             (cityBuying
               ? "..."
-              : "GET FOR " +
-                (cityPassPrice() !== CITY_PASS_PRICE
+              : (cityPassPrice() !== CITY_PASS_PRICE
                   ? '<s class="was">' + CITY_PASS_PRICE + "</s> "
                   : "") +
                 cityPassPrice() +
@@ -17934,49 +19153,62 @@
             "</button></div>";
 
         return (
+          seasonPreviewHTML() +
           '<div class="bt-head">' +
           '<div class="bt-count">' +
           '<div class="bt-count-num">' +
           (ready ? progress : signedIn ? "..." : "-") +
           "<small>/" + page.end + "</small></div>" +
           '<div class="bt-count-label">' +
-          (!signedIn ? "Sign in to take part" : "Level Blue Coins") +
+          (!signedIn
+            ? "Sign in to take part"
+            : cityBoostOn(S)
+              ? "Level Blue Coins (2x today)"
+              : "Level Blue Coins") +
           "</div></div>" +
-          '<div class="city-season">Season 3' +
-          (cityStarted() ? "" : "<small>Starts 1 Nov (admins only)</small>") +
+          '<div class="city-season">Season ' + S.number +
+          (snowy ? "<b>" + escapeHtml(S.title) + "</b>" : "") +
+          (seasonStarted(S) ? "" : "<small>" + S.startsText + " (admins only)</small>") +
           "</div>" +
           passBox +
           "</div>" +
+          cityBoostHTML(S) +
           // The pages, as plain buttons
           '<div class="city-pages">' +
-          CITY_PAGES.map(
+          pages.map(
             (p, i) =>
               '<button type="button" class="btn city-page-btn' +
               (i === pageIndex ? " on" : "") +
-              '" data-city-page="' + i + '">PAGE ' + (i + 1) + "</button>",
+              '" data-city-page="' + i + '">' +
+              escapeHtml((p.name || "Page " + (i + 1)).toUpperCase()) +
+              "</button>",
           ).join("") +
           "</div>" +
           '<div class="bt-pass">' +
-          // The skyline, and the street at its feet: the page's stretch of
-          // the progress line, with your block standing on it where you
-          // have got to (at its start or end when you are on another page)
+          // The City: the skyline over a street. Blockydays: just the snowy
+          // ground. The page's stretch of the progress line is laid in it,
+          // your block standing on it where you have got to (at its start or
+          // end when you are on another page)
           '<div class="city-street">' +
-          citySkylineSVG() +
+          (snowy ? "" : citySkylineSVG()) +
           '<div class="city-road">' +
           '<div class="city-walker" style="left:calc(8px + (100% - 16px) * ' +
           (onPage / span).toFixed(4) +
           ");" +
           skinPreviewCSS(signedIn ? emoteSkin() : "default") +
           '"></div>' +
-          '<div class="bt-line" role="progressbar" aria-label="The City progress" aria-valuemin="' +
+          '<div class="bt-line" role="progressbar" aria-label="' + escapeHtml(S.title) +
+          ' progress" aria-valuemin="' +
           page.from + '" aria-valuemax="' + page.end + '" aria-valuenow="' +
           Math.max(page.from, Math.min(progress, page.end)) + '">' + line + "</div>" +
           "</div></div>" +
           '<div class="bt-rewards city-rewards" style="--cols:' +
-          (page.rewards.length % 5 === 0 ? 5 : 6) + '">' + cards + "</div></div>" +
-          (pageIndex === CITY_PAGES.length - 1
-            ? '<div class="city-more">More coming soon!</div>'
-            : "")
+          (page.rewards.length % 5 === 0 ? 5 : page.rewards.length < 5 ? page.rewards.length : 6) +
+          '">' + cards + "</div></div>" +
+          (pageIndex === pages.length - 1 && S.more
+            ? '<div class="city-more">' + escapeHtml(S.more) + "</div>"
+            : "") +
+          (snowy ? presentsHTML() : "")
         );
       }
 
@@ -18019,11 +19251,146 @@
         return citySkyline;
       }
 
+      // ---- BLOCKY SNOW (and rain) ----
+      // One look for every snowfall: the Blockydays page, the Snowed Out
+      // emote and levels' Weather Zones (and the editor's copy of this).
+      // Flakes are flat white squares, each its own size, column, drift,
+      // see-through-ness and speed (confettiRand: the same for everyone),
+      // falling straight down at a steady speed. Everywhere the flakes are
+      // the page's: the same px sizes and drift, falling just as fast (a
+      // page flake falls the screen's height in its time) and as thick (the
+      // page has SNOW_FLAKES over the screen), whatever the zoom.
+      const SNOW_SIZES = [4, 6, 6, 8, 10];
+      const SNOW_FLAKES = 70;
+      function snowFlakeSpec(k, seed) {
+        const r = (n) => confettiRand(k + (seed || 0) * 1000, n);
+        const dur = 7 + r(32) * 9;
+        return {
+          size: SNOW_SIZES[Math.floor(r(31) * SNOW_SIZES.length)],
+          x: r(33),
+          drift: Math.round((r(34) - 0.5) * 80),
+          opacity: 0.55 + r(35) * 0.45,
+          dur,
+          // Where in its fall it is when it first shows (0-1)
+          phase: r(36),
+        };
+      }
+      // A weather zone's intensity, 1-10. At WEATHER_INTENSITY (the
+      // default) it is exactly the page's snow; each step up or down is more
+      // or fewer flakes ((intensity / default)^1.5 as many: 10 is 4x) falling
+      // a little faster or slower.
+      const WEATHER_INTENSITY = 4;
+      function weatherIntensity(n) {
+        n = Math.round(Number(n));
+        return isFinite(n) && n >= 1 ? Math.min(10, n) : WEATHER_INTENSITY;
+      }
+      // The flakes for a box w by h px (put them in an element with
+      // overflow hidden): as many as the page has over that much screen
+      // (times the intensity), at least `least`. "rain": thin pale-blue
+      // streaks, three times as fast, straight down.
+      function weatherFlakesHTML(type, w, h, seed, least, intensity) {
+        const rain = type === "rain";
+        const level = weatherIntensity(intensity);
+        const thick = Math.pow(level / WEATHER_INTENSITY, 1.5);
+        const speed = 1 + (level - WEATHER_INTENSITY) * 0.08;
+        const screenW = Math.max(320, window.innerWidth || 1280);
+        const screenH = Math.max(320, window.innerHeight || 720);
+        const count = Math.max(
+          least || 3,
+          Math.min(
+            500,
+            Math.round(((w * h) / (screenW * screenH)) * SNOW_FLAKES * thick * (rain ? 1.5 : 1)),
+          ),
+        );
+        // A page flake falls 105% of the screen's height in its time
+        const fallPx = screenH * 1.05 * speed;
+        let html = "";
+        for (let i = 0; i < count; i++) {
+          const f = snowFlakeSpec(i, seed);
+          const fw = rain ? 2 : f.size;
+          const fh = rain ? f.size * 2.5 : f.size;
+          const dur = Math.max(0.3, (f.dur * (h + fh)) / fallPx / (rain ? 3 : 1));
+          html +=
+            '<i class="snow-flake' + (rain ? " rain" : "") + '" style="left:' +
+            (f.x * 100).toFixed(2) + "%;width:" + fw + "px;height:" + fh + "px;" +
+            "--drift:" + (rain ? 0 : Math.round((f.drift * (h + fh)) / fallPx)) + "px;" +
+            "--fall:" + (h + fh) + "px;" +
+            "opacity:" + f.opacity.toFixed(2) + ";" +
+            "animation-duration:" + dur.toFixed(2) + "s;" +
+            "animation-delay:" + (-f.phase * dur).toFixed(2) + 's"></i>';
+        }
+        return html;
+      }
+
+      // Blockydays: blocky snow falling over the whole screen while the
+      // season's page is open, kept in #main-menu, so a level started from
+      // the page hides it, and showMenu takes it away on leaving.
+      function addSnowfall() {
+        const menu = document.getElementById("main-menu");
+        if (!menu || menu.querySelector(".snowfall")) return;
+        const snow = document.createElement("div");
+        snow.className = "snowfall";
+        snow.setAttribute("aria-hidden", "true");
+        let html = "";
+        for (let k = 0; k < SNOW_FLAKES; k++) {
+          const f = snowFlakeSpec(k);
+          html +=
+            '<i style="left:' + (f.x * 100).toFixed(2) + "%;" +
+            "width:" + f.size + "px;height:" + f.size + "px;" +
+            "--drift:" + f.drift + "px;" +
+            "opacity:" + f.opacity.toFixed(2) + ";" +
+            "animation-duration:" + f.dur.toFixed(2) + "s;" +
+            "animation-delay:" + (-f.phase * f.dur).toFixed(2) + 's"></i>';
+        }
+        snow.innerHTML = html;
+        menu.appendChild(snow);
+      }
+      function removeSnowfall() {
+        document.querySelectorAll(".snowfall").forEach((n) => n.remove());
+      }
+
       function drawCity() {
         const view = document.getElementById("city-view");
         if (!view) return;
+        const S = activeSeason();
+        view.classList.toggle("season-blockydays", S.key === "blockydays");
+        const subtitle = document.getElementById("menu-subtitle");
+        if (subtitle && currentMenuView === "city") subtitle.textContent = S.title.toUpperCase();
+        if (S.key === "blockydays") addSnowfall();
+        else removeSnowfall();
         view.innerHTML = cityHTML();
         playCosmeticOnHover(view, ".bt-card");
+      }
+
+      // Every second while the page is open: the boost's clock, and a
+      // redraw when the boost or a season starts or ends
+      let cityTicker = null;
+      function cityTick() {
+        if (currentMenuView !== "city" || !document.getElementById("city-view")) {
+          clearInterval(cityTicker);
+          cityTicker = null;
+          return;
+        }
+        const S = activeSeason();
+        const sig = S.key + "|" + cityBoostShown(S) + "|" + cityBoostOn(S) + "|" + seasonStarted(S);
+        if (cityTick.sig && cityTick.sig !== sig) {
+          cityTick.sig = sig;
+          cityPage = null;
+          drawCity();
+          if (currentUser)
+            loadCity().then(() => {
+              if (currentMenuView === "city") drawCity();
+            });
+          return;
+        }
+        cityTick.sig = sig;
+        const clock = document.querySelector("#city-view [data-boost-clock]");
+        if (clock) clock.textContent = cityBoostText(S);
+        const nextClock = document.querySelector("#city-view [data-preview-clock]");
+        const upcoming = nextSeason();
+        if (nextClock && upcoming)
+          nextClock.textContent =
+            "STARTS IN " + seasonClockText(upcoming.start.getTime() - seasonNow());
       }
 
       function renderCity(container) {
@@ -18042,12 +19409,21 @@
         view.className = "bt-view city-view";
         // Opens on the page you are working through
         cityPage = null;
-        // The Blockpass is half price on Black Friday (server's clock)
+        // The server's clock (the Blockpass is half price on Black Friday,
+        // and the boost and seasons go by it)
         loadBlackFridayClock().then(() => {
-          if (currentMenuView === "city" && blackFridayShown()) drawCity();
+          if (currentMenuView === "city") drawCity();
         });
         view.addEventListener("click", (e) => {
           if (e.target.closest("[data-city-buy]")) return buyBlockpass();
+          if (e.target.closest("[data-present-open]")) return openPresentCrate();
+          const previewBtn = e.target.closest("[data-season-preview]");
+          if (previewBtn) {
+            const key = previewBtn.dataset.seasonPreview;
+            seasonPreview = activeSeason().key === key ? null : key;
+            window.scrollTo(0, 0);
+            return showMenu("city");
+          }
           const pageBtn = e.target.closest("[data-city-page]");
           if (pageBtn) {
             cityPage = Number(pageBtn.dataset.cityPage);
@@ -18072,9 +19448,10 @@
           container.appendChild(signIn);
         }
 
-        // Admins: a one-use code that gifts the Blockpass (redeemed in
-        // Settings > Redeem Code)
         if (currentUser && currentUserIsAdmin) {
+          // (The next season's preview is the bar at the top of the page.)
+          // A one-use code that gifts the Blockpass (redeemed in Settings >
+          // Redeem Code)
           const giftBtn = document.createElement("button");
           giftBtn.className = "btn admin-btn";
           giftBtn.textContent = "MAKE BLOCKPASS GIFT CODE";
@@ -18092,14 +19469,321 @@
         container.appendChild(backBtn);
 
         drawCity();
+        cityTick.sig = null;
+        if (!cityTicker) cityTicker = setInterval(cityTick, 1000);
         if (!currentUser) return;
         (async () => {
+          if (activeSeason().key === "blockydays") loadPresents();
           await loadCity();
           if (currentMenuView !== "city") return;
           drawCity();
           // Steps reached before opening it, or whose payout was cut off
           if (cityDue().length) claimCityRewards();
         })();
+      }
+
+      // ---- PRESENT CRATES (Blockydays) --------------------------------------
+      // A Present Crate every day you play during Blockydays (three on
+      // Christmas Day), days on the Los Angeles calendar like everything
+      // else. (One every 40 level Blue Coins, 2x on Sundays, was taken out.) The server gives them (boi_present_status, which
+      // also says how things stand) and opens them (boi_open_present: the
+      // roll is made there, never here). present_crates_setup.sql.
+      // The art is present.png, the Present Tower's presents.
+      // What can come out, rarest last, and how big a moment each is (tier
+      // 0-4: the rarer, the longer and bigger the opening)
+      const PRESENT_REWARDS = {
+        bc5: { coins: 5, tier: 0, odds: 65 },
+        bc10: { coins: 10, tier: 0, odds: 11 },
+        bc15: { coins: 15, tier: 1, odds: 5 },
+        blockybronze: { skin: "blockybronze", tier: 1, odds: 8 },
+        blockysilver: { skin: "blockysilver", tier: 2, odds: 5 },
+        blockpass: { pass: true, tier: 2, odds: 4 },
+        bc100: { coins: 100, tier: 3, odds: 1 },
+        blockygold: { skin: "blockygold", tier: 4, odds: 0.5 },
+        hackertoken: { token: true, tier: 4, odds: 0.5 },
+      };
+      // How long each tier's opening runs before the present bursts (ms),
+      // and its colour
+      const PRESENT_TIERS = [
+        { ms: 1200, color: "#dff3ff" },
+        { ms: 1900, color: "#2ecc71" },
+        { ms: 2800, color: "#4aa3df" },
+        { ms: 3800, color: "#9b59b6" },
+        { ms: 5200, color: "#f1c40f" },
+      ];
+      const HACKER_TOKEN_NAME = "Blocky Hacker Token";
+
+      const presents = {
+        user: null,
+        loaded: false,
+        on: false,
+        unopened: 0,
+        token: false,
+        tokenOn: false,
+        freeCrateUsed: false,
+        pass: false,
+      };
+      // Asks the server for the crates now due and how things stand.
+      // `fromLogin`: the sign-in's call, which says so when today's crate
+      // has just arrived.
+      async function loadPresents(fromLogin) {
+        const user = currentUser;
+        if (!user || !_supabase) {
+          presents.user = null;
+          presents.loaded = false;
+          return presents;
+        }
+        try {
+          const { data, error } = await _supabase.rpc("boi_present_status", {
+            p_username: user,
+          });
+          if (error) checkSessionError(error);
+          if (error || !data || !data.ok || currentUser !== user) return presents;
+          const hadToken = presents.user === user && presents.tokenOn;
+          Object.assign(presents, {
+            user,
+            loaded: true,
+            on: !!data.on,
+            unopened: Number(data.unopened) || 0,
+            token: !!data.token,
+            tokenOn: !!data.tokenOn,
+            freeCrateUsed: !!data.freeCrateUsed,
+            pass: !!data.pass,
+          });
+          const today = data.gotLogin ? Number(data.loginCrates) || 1 : 0;
+          if (today && fromLogin) showPresentArrived(today);
+          else if (today || data.newCoins > 0)
+            showTopNotification(
+              "+" + (today + (Number(data.newCoins) || 0)) + " Present Crate",
+            );
+          // The Token changes the shop's prices
+          if (presents.tokenOn !== hadToken && currentMenuView === "shop") showMenu("shop");
+          if (currentMenuView === "city") drawCity();
+        } catch (e) {
+          console.warn("Present crates could not be read:", e);
+        }
+        return presents;
+      }
+      function presentsReady() {
+        return presents.loaded && presents.user === currentUser;
+      }
+
+      // The Token: the game's own shop listings free for what you don't
+      // have, and one crate free, while Blockydays is on
+      function hackerTokenOn() {
+        return presentsReady() && presents.tokenOn;
+      }
+      function hackerTokenFreeCrate() {
+        return hackerTokenOn() && !presents.freeCrateUsed;
+      }
+      // Free for you with the Token: a game listing (not a crate) of
+      // something you don't already have
+      function hackerTokenFree(listing) {
+        if (!hackerTokenOn() || listing.seller || !(Number(listing.price) > 0)) return false;
+        const id = listing.skin_id;
+        if (isCrateItem(id)) return false;
+        if (isBundleItem(id)) return true;
+        if (isCosmeticItem(id)) return !ownsCosmetic(id);
+        return !currentUserSkins.includes(id);
+      }
+
+      // A present the size of a skin: present.png (red with a gold ribbon
+      // until that's in), as the Present Tower draws them
+      function presentArtHTML(cls) {
+        checkPresentArt();
+        return '<div class="present-art' + (cls ? " " + cls : "") + '"></div>';
+      }
+      // The Token: Blocky with binary all over him
+      let hackerBinary = null;
+      function hackerTokenHTML(cls) {
+        if (!hackerBinary) {
+          hackerBinary = "";
+          for (let k = 0; k < 240; k++) hackerBinary += confettiRand(k, 41) > 0.5 ? "1" : "0";
+        }
+        return (
+          '<div class="hacker-token' + (cls ? " " + cls : "") + '" style="' +
+          skinPreviewCSS("default") + '"><span>' + hackerBinary + "</span></div>"
+        );
+      }
+      function presentRewardName(key) {
+        const r = PRESENT_REWARDS[key];
+        if (!r) return key;
+        if (r.coins) return r.coins + " Blue Coins";
+        if (r.skin) return skinDisplayName(r.skin);
+        if (r.pass) return "Blockydays Blockpass";
+        return HACKER_TOKEN_NAME;
+      }
+      function presentRewardArtHTML(key) {
+        const r = PRESENT_REWARDS[key];
+        if (!r) return "";
+        if (r.coins) return '<div class="pc-coin">' + r.coins + "</div>";
+        if (r.skin)
+          return '<div class="pc-skin" style="' + skinPreviewCSS(r.skin) + '"></div>';
+        if (r.pass) return '<div class="pc-pass">BLOCKPASS<small>Blockydays</small></div>';
+        return hackerTokenHTML("pc-skin");
+      }
+
+      // Today's crate (3 on Christmas Day), said once at sign-in
+      function showPresentArrived(n) {
+        n = n || 1;
+        popupManager.show({
+          title: n > 1 ? "PRESENT CRATES" : "PRESENT CRATE",
+          html:
+            '<div class="pc-arrived">' + presentArtHTML("big") +
+            "<div>" +
+            (n > 1
+              ? "Merry Christmas! Your " + n + " Present Crates for today are here."
+              : "Your Present Crate for today is here.") +
+            "</div></div>",
+          buttons: [
+            { text: "OPEN IT", onClick: () => openPresentCrate() },
+            { text: "LATER", class: "secondary", onClick: () => {} },
+          ],
+        });
+      }
+
+      // The Blockydays page's Present Crates box: what you have to open
+      function presentsHTML() {
+        if (!currentUser) return "";
+        const ready = presentsReady();
+        const n = ready ? presents.unopened : 0;
+        return (
+          '<div class="present-box">' +
+          '<div class="present-title">Present Crates</div>' +
+          '<div class="present-main">' +
+          '<div class="present-stack">' + presentArtHTML() +
+          (n > 1 ? '<div class="present-count">&times;' + n + "</div>" : "") +
+          "</div>" +
+          '<div class="present-info">' +
+          '<div class="present-have">' +
+          (!ready ? "..." : n ? n + " to open" : "None to open") +
+          "</div>" +
+          '<button type="button" class="btn present-open" data-present-open' +
+          (n ? "" : " disabled") + ">OPEN</button>" +
+          "</div></div>" +
+          (ready && presents.token
+            ? '<div class="present-token">' + hackerTokenHTML("small") +
+              "<div><b>" + HACKER_TOKEN_NAME + "</b><br>" +
+              (presents.tokenOn
+                ? "Everything in the shop you don't own is free this season" +
+                  (presents.freeCrateUsed ? "." : ", and one crate.")
+                : "Works once Blockydays is on.") +
+              "</div></div>"
+            : "") +
+          "</div>"
+        );
+      }
+
+      // Opening: the server rolls and gives it; meanwhile the present sits
+      // in the middle of a snowy screen. The rarer what's inside, the
+      // longer it shakes and the bigger it goes (PRESENT_TIERS), then it
+      // bursts and what was inside drops in.
+      let presentOpening = false;
+      async function openPresentCrate() {
+        if (!currentUser) return openLoginModal();
+        if (presentOpening) return;
+        if (await blockIfStale()) return;
+        presentOpening = true;
+        const user = currentUser;
+        const view = document.createElement("div");
+        view.className = "pc-open";
+        view.innerHTML =
+          '<div class="pc-snow">' +
+          weatherFlakesHTML("snow", window.innerWidth, window.innerHeight, 3) +
+          '</div><div class="pc-flash"></div><div class="pc-stage">' +
+          presentArtHTML("pc-present") + '<div class="pc-bits"></div></div>' +
+          '<div class="pc-result"></div>';
+        document.body.appendChild(view);
+        let res = null;
+        try {
+          const { data, error } = await _supabase.rpc("boi_open_present", { p_username: user });
+          if (error) checkSessionError(error);
+          res = !error && data ? data : { ok: false, reason: "error" };
+        } catch (e) {
+          res = { ok: false, reason: "error" };
+        }
+        if (!res.ok || !PRESENT_REWARDS[res.reward]) {
+          view.remove();
+          presentOpening = false;
+          showPopup(
+            "PRESENT CRATE",
+            res.reason === "none"
+              ? "You have no Present Crates to open."
+              : "The crate couldn't be opened just now. It's still yours.",
+            () => {},
+          );
+          loadPresents();
+          return;
+        }
+        const reward = PRESENT_REWARDS[res.reward];
+        const tier = PRESENT_TIERS[reward.tier];
+        view.classList.add("tier-" + reward.tier);
+        view.style.setProperty("--tier", tier.color);
+        view.style.setProperty("--open-ms", tier.ms + "ms");
+        // The burst's square bits: more the rarer
+        const bits = 8 + reward.tier * 6;
+        let html = "";
+        for (let k = 0; k < bits; k++) {
+          const a = (k / bits) * Math.PI * 2 + confettiRand(k, 51);
+          const d = 90 + confettiRand(k, 52) * (80 + reward.tier * 60);
+          html +=
+            '<i style="--dx:' + Math.round(Math.cos(a) * d) + "px;--dy:" +
+            Math.round(Math.sin(a) * d) + "px;--s:" + (6 + Math.round(confettiRand(k, 53) * 10)) +
+            "px;background:" + (k % 3 ? tier.color : "#fff") + '"></i>';
+        }
+        view.querySelector(".pc-bits").innerHTML = html;
+        view.classList.add("go");
+
+        // Brought up to date here while it plays
+        if (typeof res.balance === "number") blueCoinWallet.balance = res.balance;
+        presents.unopened = Number(res.left) || 0;
+        if (reward.pass) {
+          presents.pass = true;
+          gotSeasonPass(user, "blockydays");
+        }
+        if (reward.token) {
+          presents.token = true;
+          loadPresents();
+        }
+        if (reward.skin) {
+          try {
+            await ensureOwnSkin(reward.skin);
+          } catch (e) {}
+          refreshCurrentUserCollections();
+        }
+
+        setTimeout(() => {
+          if (!view.isConnected) return;
+          updateBlueCoinDisplays();
+          view.classList.add("burst");
+          const result = view.querySelector(".pc-result");
+          result.innerHTML =
+            '<div class="pc-reward">' + presentRewardArtHTML(res.reward) + "</div>" +
+            '<div class="pc-name">' + escapeHtml(presentRewardName(res.reward)) + "</div>" +
+            (reward.skin && skinCopies(currentUserSkins, reward.skin) > 1
+              ? '<div class="pc-note">Another copy</div>'
+              : reward.token
+                ? '<div class="pc-note">Everything in the shop you don\'t own is free for all of Blockydays, and one crate.</div>'
+                : reward.pass
+                  ? '<div class="pc-note">Every Blockpass reward in Blockydays is yours to reach.</div>'
+                  : "") +
+            '<div class="pc-buttons">' +
+            (presents.unopened
+              ? '<button type="button" class="btn" data-pc-again>OPEN ANOTHER (' + presents.unopened + ")</button>"
+              : "") +
+            '<button type="button" class="btn" data-pc-done>NICE</button></div>';
+          presentOpening = false;
+          result.onclick = (e) => {
+            if (e.target.closest("[data-pc-again]")) {
+              view.remove();
+              openPresentCrate();
+            } else if (e.target.closest("[data-pc-done]")) {
+              view.remove();
+              if (currentMenuView === "city") drawCity();
+            }
+          };
+          if (reward.pass) claimCityRewards();
+        }, tier.ms);
       }
 
       // ---- IN THE DARK ----------------------------------------------------
@@ -19803,6 +21487,8 @@
           // Signed out or switched account while this was running
           if (String(currentUser || "").trim() !== name) return;
           currentUserStreak = streak;
+          showStreakUpIfNew(name, today, streak);
+          loadPresents(true);
           const el = document.getElementById("dashboard-streak-val");
           if (el) el.textContent = streakLabel(streak);
           if (streakRewardsKnown()) updateStreakRewardFlags();
@@ -19856,6 +21542,53 @@
           }
         })();
         return dailyLoginInFlight;
+      }
+
+      // Once a day, the first time the day's login is counted on this
+      // device: a popup with the new streak (it goes up a day, or starts
+      // again at 1)
+      function showStreakUpIfNew(name, today, streak) {
+        if (!(streak >= 1)) return;
+        const key = "boi_streak_shown:" + name;
+        let seen = null;
+        try {
+          seen = JSON.parse(safeStorage.getItem(key) || "null");
+        } catch (e) {}
+        if (seen && seen.day === today) return;
+        try {
+          safeStorage.setItem(key, JSON.stringify({ day: today, streak }));
+        } catch (e) {}
+        showStreakPopup(streak);
+      }
+      function showStreakPopup(streak) {
+        // The week so far: a block for each day of it, today's dropping in
+        const inWeek = ((streak - 1) % 7) + 1;
+        let week = "";
+        for (let d = 1; d <= 7; d++)
+          week +=
+            '<i class="streak-up-day' + (d < inWeek ? " lit" : d === inWeek ? " lit today" : "") +
+            '"></i>';
+        popupManager.show({
+          title: "STREAK",
+          className: "streak-up-popup",
+          html:
+            '<div class="streak-up">' +
+            '<div class="streak-up-num">' + streak + "</div>" +
+            '<div class="streak-up-label">' + "DAY STREAK" + "</div>" +
+            '<div class="streak-up-week">' + week + "</div>" +
+            '<div class="streak-up-why">' +
+            (streak === 1
+              ? "A new streak. Play again tomorrow to keep it going."
+              : "Play again tomorrow to keep it going.") +
+            "</div></div>",
+          buttons: [
+            {
+              text: "NICE",
+              style: "background:var(--streak); border-color:var(--streak-edge); color:var(--streak-ink);",
+              onClick: () => {},
+            },
+          ],
+        });
       }
 
       function streakLabel(streak) {
@@ -20311,8 +22044,9 @@
           const coins = /^bluecoins:(\d+)$/i.exec(reward);
           if (coins) return redeemCoinCode(code, Number(coins[1]), useOne);
 
-          // The City's Blockpass, gifted: "blockpass"
-          if (/^blockpass(:city)?$/i.test(reward)) return redeemBlockpassCode(code);
+          // A season's Blockpass, gifted: "blockpass" (the season on then)
+          // or "blockpass:<season>"
+          if (/^blockpass(:[a-z]+)?$/i.test(reward)) return redeemBlockpassCode(code);
 
           // An emote or loading screen: "emote:<id>" / "loading:<id>"
           if (isCosmeticItem(reward)) {
@@ -20428,8 +22162,8 @@
           throw claim.error || new Error(claim.reason || "not redeemed");
         }
         if (currentUser !== user) return;
-        if (city.user === user) city.pass = true;
-        showPopup("BLOCKPASS", "You have the Blockpass for The City!", () => {});
+        gotSeasonPass(user, claim.season);
+        showPopup("BLOCKPASS", "You have the Blockpass for " + seasonTitle(claim.season) + "!", () => {});
         if (cityVisible()) claimCityRewards();
         if (currentMenuView === "city") drawCity();
       }
@@ -22315,7 +24049,7 @@
         const r = String(reward || "");
         const coins = /^bluecoins:(\d+)$/i.exec(r);
         if (coins) return coins[1] + " Blue Coins";
-        if (/^blockpass(:city)?$/i.test(r)) return "Blockpass";
+        if (/^blockpass(:[a-z]+)?$/i.test(r)) return "Blockpass";
         if (isCosmeticItem(r))
           return cosmeticKind(r) ? cosmeticName(r) + " (" + cosmeticLabel(r) + ")" : r;
         const skin = typeof skin_definitions === "object" && skin_definitions[r];
@@ -23605,11 +25339,11 @@
             }
             showBlueCoinReward("SEC", res.amount, "Your SEC Blue Coins for this month", () => {});
           } else if (key === "blockpass") {
-            if (city.user === user) city.pass = true;
+            gotSeasonPass(user, res.season);
             try {
               claimCityRewards();
             } catch (e) {}
-            showPopup("SEC", "You have the Blockpass for The City!", () => {});
+            showPopup("SEC", "You have the Blockpass for " + seasonTitle(res.season) + "!", () => {});
           } else if (key === "style") {
             // The server put it on the account; this brings the list here in line
             try {
@@ -27790,6 +29524,28 @@
           .filter(Boolean);
       }
 
+      // Weather zones (the editor's Weather Effects): snow or rain falling
+      // inside the zone, drawn as the Blockydays page's snow (drawWeather).
+      // Only a look -- nothing is pushed or slowed.
+      const WEATHER_TYPES = ["snow", "rain"];
+      function normalizeWeatherZones(zones) {
+        if (!Array.isArray(zones)) return [];
+        return zones
+          .map((z) => {
+            if (!z) return null;
+            const r = {
+              x1: Math.min(z.x1, z.x2),
+              y1: Math.min(z.y1, z.y2),
+              x2: Math.max(z.x1, z.x2),
+              y2: Math.max(z.y1, z.y2),
+              type: WEATHER_TYPES.includes(z.type) ? z.type : "snow",
+              intensity: weatherIntensity(z.intensity),
+            };
+            return [r.x1, r.y1, r.x2, r.y2].every((n) => isFinite(n)) ? r : null;
+          })
+          .filter(Boolean);
+      }
+
       function isImageBackgroundValue(value) {
         return (
           typeof value === "string" &&
@@ -28159,6 +29915,7 @@
         this.gravityZones = normalizeGravityZones(levelData.gravityZones);
         this.windZones = normalizeWindZones(levelData.windZones);
         this.grinderZones = normalizeGrinderZones(levelData.grinderZones);
+        this.weatherZones = normalizeWeatherZones(levelData.weatherZones);
 
         // Water is deliberately NOT a grid type and NOT an actor. Keeping it
         // as a set of cells on the level is what makes the rest of the rules
@@ -30661,6 +32418,7 @@
         // to build the whole background a second time -- on every death.
         this.level.backgroundDirty = false;
         this.world.appendChild(this.drawWater());
+        this.world.appendChild(this.drawWeather());
         this.drawFrame();
 
         this.resizeHandler = () => {
@@ -30801,6 +32559,32 @@
         });
 
         return this.areaBgLayer;
+      };
+
+      // Weather zones: each a box over the level (over the blocks and the
+      // players, like the page's snow over its screen) with its flakes
+      // falling inside it. Made again only when the scale changes.
+      DOMDisplay.prototype.drawWeather = function () {
+        const s = this.scale;
+        if (this.weatherLayer && this.weatherScale === s) return this.weatherLayer;
+        if (this.weatherLayer) this.weatherLayer.remove();
+        this.weatherScale = s;
+        this.weatherLayer = element("div", "weather-layer");
+        const zones = this.level.weatherZones || [];
+        zones.forEach((z, i) => {
+          const el = element("div", "weather-zone weather-" + z.type);
+          const left = Math.round(z.x1 * s);
+          const top = Math.round(z.y1 * s);
+          const w = Math.round((z.x2 + 1) * s) - left;
+          const h = Math.round((z.y2 + 1) * s) - top;
+          el.style.left = left + "px";
+          el.style.top = top + "px";
+          el.style.width = w + "px";
+          el.style.height = h + "px";
+          el.innerHTML = weatherFlakesHTML(z.type, w, h, i + 1, 3, z.intensity);
+          this.weatherLayer.appendChild(el);
+        });
+        return this.weatherLayer;
       };
 
       function getTextureFlags(cfg) {
@@ -34560,6 +36344,9 @@
             this.drawAreaBackgrounds(),
             this.world.firstChild,
           );
+          // Weather is drawn to the scale; only redrawn when that changes
+          const weather = this.drawWeather();
+          if (!weather.parentNode) this.world.appendChild(weather);
           this.level.backgroundDirty = false;
           // The reflection skin keeps its own shrunk copy of the same walls.
           this.level.reflectionTerrain = null;
@@ -35030,6 +36817,16 @@
           color: "#b03a2e",
           tag: "Peanut Man",
         },
+        // Blockydays (season 4) Blockpass rewards. A Happy Carol: Silent
+        // Night plays, carolers (caroler.png) drop in round you and music
+        // notes go up. Snowed Out: a cloud over you snows you in to the top
+        // of your head. Build a Snowman: three snow blocks stack up beside
+        // you and become a Snowman (snowman.png), who hops twice. Present
+        // Tower: presents (present.png, a skin's size) stack up under you.
+        happycarol: { name: "A Happy Carol", color: "#14ae5c", tag: "Blockydays" },
+        snowedout: { name: "Snowed Out", color: "#5b8db8", tag: "Blockydays" },
+        buildasnowman: { name: "Build a Snowman", color: "#3f7fae", tag: "Blockydays" },
+        presenttower: { name: "Present Tower", color: "#1f6b3a", tag: "Blockydays" },
         // Box balloons let go from beside you, floating up and away. The
         // colourful ones go up into a sky; one colour's own colour is a
         // darker shade of it, so the balloons still stand out.
@@ -35062,6 +36859,10 @@
         toup: true,
         smokepeanut: true,
         explodingpeanut: true,
+        happycarol: true,
+        snowedout: true,
+        buildasnowman: true,
+        presenttower: true,
       };
       Object.keys(EMOTE_DEFINITIONS).forEach((id) => {
         if (EMOTE_DRAWN[emoteBase(id)]) EMOTE_DRAWN[id] = true;
@@ -35435,6 +37236,28 @@
             PEANUT_BITS.map(
               (b) => '<i class="pn-bit" style="background:' + b[4] + '"></i>',
             ).join("");
+        } else if (id === "happycarol") {
+          const art = "background-image:url('" + skinImageFile("caroler") + "');";
+          el.innerHTML =
+            CAROL_SPOTS.map(
+              (c, k) => '<i class="hc-caroler" style="' + art + "--k:" + k + '"></i>',
+            ).join("") +
+            CAROL_NOTES.map(
+              (n, k) => '<i class="hc-note' + (k % 2 ? " gold" : "") + '" style="--k:' + k + '"></i>',
+            ).join("");
+        } else if (id === "snowedout") {
+          el.innerHTML =
+            '<div class="so-pile"></div><div class="so-snow"></div><div class="so-cloud"></div>';
+        } else if (id === "buildasnowman") {
+          el.innerHTML =
+            '<i class="bs-ball" style="--k:0"></i><i class="bs-ball" style="--k:1"></i>' +
+            '<i class="bs-ball" style="--k:2"></i>' +
+            '<i class="bs-man" style="background-image:url(\'' + skinImageFile("snowman") + '\')"></i>';
+        } else if (id === "presenttower") {
+          checkPresentArt();
+          let html = "";
+          for (let k = 0; k < PT_COUNT; k++) html += '<i class="pt-present" style="--k:' + k + '"></i>';
+          el.innerHTML = html;
         } else if (id === "bluecoinmog") {
           const mine = coins == null;
           el.innerHTML =
@@ -35470,7 +37293,13 @@
           else if (id === "toup") layOutToUp(el, w, h, s, flipped);
           else if (id === "smokepeanut" || id === "explodingpeanut")
             layOutPeanut(el, w, h, s, flipped);
+          else if (id === "happycarol") layOutCarol(el, w, h, s, flipped);
+          else if (id === "snowedout") layOutSnowedOut(el, w, h, s, flipped);
+          else if (id === "buildasnowman") layOutSnowman(el, w, h, s, flipped);
+          else if (id === "presenttower") layOutPresents(el, w, h, s, flipped);
         }
+        // The presents grow up out of the ground as the block goes up
+        if (id === "presenttower" && el.emoteAt != null) presentFrame(el);
         // Its words stay on the ground while the block goes up and down
         if (id === "givemetuff" && el.emoteAt != null) tuffFrame(el, h, s, flipped);
         if (el.emoteX !== x || el.emoteY !== y) {
@@ -35843,6 +37672,232 @@
           }
         }
       }
+      // ---- Blockydays emotes ----
+      // A Happy Carol: carolers a skin's size, two either side (blocks out
+      // from the block's left edge), and notes going up over them
+      const CAROL_SPOTS = [-1.35, -0.7, 0.7, 1.35];
+      const CAROL_NOTES = [0, 1, 2, 3, 4, 5];
+      function layOutCarol(el, w, h, s, flipped) {
+        el.style.width = w + "px";
+        el.style.height = h + "px";
+        el.style.transform = flipped ? "scaleY(-1)" : "";
+        el.style.setProperty("--fall", Math.round(1.6 * s) + "px");
+        el.style.setProperty("--rise", Math.round(1.1 * s) + "px");
+        el.querySelectorAll(".hc-caroler").forEach((c, k) => {
+          c.style.width = w + "px";
+          c.style.height = h + "px";
+          c.style.left = Math.round(CAROL_SPOTS[k] * s) + "px";
+          c.style.top = "0px";
+        });
+        const n = Math.max(4, Math.round(0.13 * s));
+        el.style.setProperty("--n", n + "px");
+        el.querySelectorAll(".hc-note").forEach((note, k) => {
+          // Over a caroler's head, or yours, in turn
+          const spot = k < CAROL_SPOTS.length ? CAROL_SPOTS[k] * s : 0;
+          note.style.left = Math.round(spot + w / 2 - n / 2 + (k % 2 ? n : -n)) + "px";
+          note.style.top = Math.round(-0.2 * s - n) + "px";
+        });
+      }
+      // Silent Night, played square-wave like the game's own synth, once
+      // through while you carol: [note (semitones from middle C), beats]
+      const CAROL_TUNE = [
+        [7, 1.5], [9, 0.5], [7, 1], [4, 3], [7, 1.5], [9, 0.5], [7, 1], [4, 3],
+        [14, 2], [14, 1], [11, 3], [12, 2], [12, 1], [7, 3],
+        [9, 2], [9, 1], [12, 1.5], [11, 0.5], [9, 1], [7, 1.5], [9, 0.5], [7, 1], [4, 3],
+        [9, 2], [9, 1], [12, 1.5], [11, 0.5], [9, 1], [7, 1.5], [9, 0.5], [7, 1], [4, 3],
+        [14, 2], [14, 1], [17, 1.5], [14, 0.5], [11, 1], [12, 3], [16, 3],
+        [12, 1.5], [7, 0.5], [4, 1], [7, 1.5], [5, 0.5], [2, 1], [0, 6],
+      ];
+      const CAROL_BEAT = 0.42;
+      let carolMusic = null;
+      function startCarolMusic(e) {
+        stopCarolMusic();
+        try {
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const vol = 0.06 * ((gameSettings.volume == null ? 100 : gameSettings.volume) / 100);
+          if (vol <= 0) return;
+          const out = audioCtx.createGain();
+          out.gain.value = vol;
+          out.connect(audioCtx.destination);
+          let t = audioCtx.currentTime + 0.05;
+          const oscs = [];
+          CAROL_TUNE.forEach(([semi, beats]) => {
+            const len = beats * CAROL_BEAT;
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = "square";
+            o.frequency.value = 261.63 * Math.pow(2, semi / 12);
+            g.gain.setValueAtTime(0, t);
+            g.gain.linearRampToValueAtTime(1, t + 0.02);
+            g.gain.setValueAtTime(1, t + len * 0.8);
+            g.gain.linearRampToValueAtTime(0, t + len * 0.95);
+            o.connect(g);
+            g.connect(out);
+            o.start(t);
+            o.stop(t + len);
+            oscs.push(o);
+            t += len;
+          });
+          // The level's music goes quiet underneath while it plays
+          const ducked = currentAudio && !currentAudio.paused ? currentAudio : null;
+          const was = ducked ? ducked.volume : 0;
+          if (ducked) ducked.volume = was * 0.25;
+          carolMusic = {
+            e,
+            out,
+            oscs,
+            ducked,
+            was,
+            // Ends with the emote, or with the tune
+            watch: setInterval(() => {
+              if (emotePlaying !== e || audioCtx.currentTime > t) stopCarolMusic();
+            }, 200),
+          };
+        } catch (err) {
+          carolMusic = null;
+        }
+      }
+      function stopCarolMusic() {
+        const m = carolMusic;
+        if (!m) return;
+        carolMusic = null;
+        clearInterval(m.watch);
+        m.oscs.forEach((o) => {
+          try {
+            o.stop();
+          } catch (err) {}
+        });
+        try {
+          m.out.disconnect();
+        } catch (err) {}
+        if (m.ducked && m.ducked.volume < m.was) m.ducked.volume = m.was;
+      }
+
+      // Snowed Out: a blocky cloud over your head, snow falling out of it,
+      // and the snow piling up from the ground until it covers you to the
+      // top of your head
+      // As many flakes as the page's snow would have there, at least this
+      const SNOWOUT_FLAKES = 10;
+      const SNOWOUT_GAP = 0.45;
+      const SNOWOUT_CLOUD = [1.2, 0.36];
+      function layOutSnowedOut(el, w, h, s, flipped) {
+        el.style.width = w + "px";
+        el.style.height = h + "px";
+        el.style.transform = flipped ? "scaleY(-1)" : "";
+        const u = Math.max(1, Math.round(0.04 * s));
+        const cw = Math.round(SNOWOUT_CLOUD[0] * s);
+        const ch = Math.round(SNOWOUT_CLOUD[1] * s);
+        const ctop = -Math.round(SNOWOUT_GAP * s) - ch;
+        const cleft = Math.round(w / 2 - cw / 2);
+        const cloud = el.querySelector(".so-cloud");
+        if (cloud) {
+          cloud.style.width = cw + "px";
+          cloud.style.height = ch + "px";
+          cloud.style.left = cleft + "px";
+          cloud.style.top = ctop + "px";
+        }
+        // A plain white rectangle, a little wider than you and over your head
+        const pile = el.querySelector(".so-pile");
+        if (pile) {
+          const pw = w + 4 * u;
+          const ph = h + 3 * u;
+          pile.style.width = pw + "px";
+          pile.style.height = ph + "px";
+          pile.style.left = -2 * u + "px";
+          pile.style.top = h - ph + "px";
+        }
+        // The page's snow, falling from the cloud's bottom to the ground
+        const snow = el.querySelector(".so-snow");
+        if (snow) {
+          const drop = h - (ctop + ch);
+          snow.style.left = cleft + "px";
+          snow.style.top = ctop + ch + "px";
+          snow.style.width = cw + "px";
+          snow.style.height = drop + "px";
+          snow.innerHTML = weatherFlakesHTML("snow", cw, drop, 7, SNOWOUT_FLAKES);
+        }
+      }
+
+      // Build a Snowman: three snow blocks, each a third of your height,
+      // stacked beside you (SNOWMAN_GAP blocks off your right side); then
+      // they are the Snowman, a skin's size, who hops twice
+      const SNOWMAN_GAP = 0.3;
+      function layOutSnowman(el, w, h, s, flipped) {
+        el.style.width = w + "px";
+        el.style.height = h + "px";
+        el.style.transform = flipped ? "scaleY(-1)" : "";
+        const q = Math.max(3, Math.round(h / 3));
+        const x = w + Math.round(SNOWMAN_GAP * s);
+        el.style.setProperty("--fall", Math.round(1.4 * s) + "px");
+        el.style.setProperty("--hop", Math.round(0.22 * s) + "px");
+        el.querySelectorAll(".bs-ball").forEach((b, k) => {
+          b.style.width = q + "px";
+          b.style.height = q + "px";
+          b.style.left = Math.round(x + w / 2 - q / 2) + "px";
+          b.style.top = h - q * (k + 1) + "px";
+        });
+        const man = el.querySelector(".bs-man");
+        if (man) {
+          man.style.width = w + "px";
+          man.style.height = h + "px";
+          man.style.left = x + "px";
+          man.style.top = "0px";
+        }
+      }
+
+      // Present Tower: PT_COUNT presents, each a skin's size, pushed up out
+      // of the ground one after another, the block riding on top. In a
+      // level the block's lift (emotePose) and each present's growth
+      // (presentFrame) follow the emote's clock; a card plays it in CSS.
+      const PT_COUNT = 3;
+      const PT_START_MS = 250;
+      const PT_STEP_MS = 520;
+      const PT_RISE_MS = 240;
+      // How far present k has come up out of the ground, 0 to 1, in steps
+      function presentRise(t, k) {
+        const u = (t - (PT_START_MS + k * PT_STEP_MS)) / PT_RISE_MS;
+        return Math.max(0, Math.min(1, Math.floor(u * 4) / 4));
+      }
+      // How many presents tall the tower is, t ms in
+      function presentLift(t) {
+        let n = 0;
+        for (let k = 0; k < PT_COUNT; k++) n += presentRise(t, k);
+        return n;
+      }
+      function layOutPresents(el, w, h, s, flipped) {
+        el.style.width = w + "px";
+        el.style.height = h + "px";
+        el.style.transform = flipped ? "scaleY(-1)" : "";
+        el.style.setProperty("--ph", h + "px");
+        // Under the (lifted) block: the first is right under it, the
+        // newest at the bottom
+        el.querySelectorAll(".pt-present").forEach((p, k) => {
+          p.style.width = w + "px";
+          p.style.height = h + "px";
+          p.style.left = "0px";
+          p.style.top = h * (k + 1) + "px";
+        });
+      }
+      function presentFrame(el) {
+        const t = performance.now() - el.emoteAt;
+        el.querySelectorAll(".pt-present").forEach((p, k) => {
+          const r = presentRise(t, k);
+          if (p.ptRise === r) return;
+          p.ptRise = r;
+          p.style.scale = "1 " + r;
+          p.style.visibility = r > 0 ? "visible" : "hidden";
+        });
+      }
+      // present.png isn't in the folder yet: until it is, the presents are
+      // drawn as red boxes with a gold ribbon
+      let presentArt = null;
+      function checkPresentArt() {
+        if (presentArt) return;
+        presentArt = new Image();
+        presentArt.onerror = () => document.body.classList.add("no-present-art");
+        presentArt.src = "present.png";
+      }
+
       // No Defaults: the small default skin stands centred over the block's
       // head (hangs under it on the ceiling, still the right way up), a red
       // cross corner to corner over it
@@ -35947,6 +38002,8 @@
         if (id === "bluecoinmog")
           return Math.round(MOG_GAP * s + Math.max(8, MOG_TEXT * s) * 1.7) + 4;
         if (id === "nodefaults") return Math.round((NODEF_GAP + NODEF_SCALE) * s) + 4;
+        if (id === "happycarol") return Math.round(1.3 * s);
+        if (id === "snowedout") return Math.round((SNOWOUT_GAP + SNOWOUT_CLOUD[1]) * s) + 4;
         return 0;
       }
       // A LIVE racer's In The Dark goes under the level's things and the
@@ -36011,6 +38068,7 @@
             spin: (dir < 0 ? 360 : -360) * u * u * (3 - 2 * u),
           };
         }
+        if (id === "presenttower") return { lift: presentLift(t) };
         if (id === "tongueshake") {
           const u = Math.min(1, t / TS_GROW_MS);
           return { grow: 1 + (TS_GROW - 1) * u * (2 - u) };
@@ -36088,6 +38146,7 @@
         const e = { id, at: performance.now(), level, player: p, dir };
         emotePlaying = e;
         sendEmoteLive(e);
+        if (emoteBase(id) === "happycarol") startCarolMusic(e);
         // The mog shows your wallet: if it isn't in yet, LIVE racers get the
         // number again once it is (your own sign follows the wallet anyway)
         if (id === "bluecoinmog" && !blueCoinWallet.loaded)
@@ -36116,6 +38175,7 @@
       function stopEmote() {
         if (!emotePlaying) return;
         emotePlaying = null;
+        stopCarolMusic();
         if (window.BoiLive && window.BoiLive.emote) window.BoiLive.emote("");
       }
 
@@ -36447,7 +38507,10 @@
                 ? 1.35 + BALLOON_PREVIEW_UP
                 : base === "inthedark"
                   ? 1.6
-                  : base === "bluecoinmog" || base === "nodefaults"
+                  : base === "presenttower"
+                    ? 1.3 + PT_COUNT
+                  : base === "bluecoinmog" || base === "nodefaults" || base === "snowedout" ||
+                      base === "happycarol"
                     ? 1.75
                     : 1.45;
         const b = Math.round(
@@ -41101,16 +43164,15 @@
         { id: "hitboxColors", name: "Hitboxes Customization" },
         { id: "sortPlus", name: "Sort+" },
         { id: "titleText", name: "Title Text" },
-        { id: "buttonColor", name: "Button Color" },
+        { id: "buttonColor", name: "Main Menu Button Color" },
       ];
 
-      // Button Color: every .btn takes the colour, except the custom levels
-      // menu's category blocks and the SEC button (see .mod-btn-color CSS)
+      // Main Menu Button Color: the main menu's buttons take the colour --
+      // on the main view only, never other screens (see .mod-btn-color CSS)
       function applyButtonColorMod() {
-        // (the custom levels screen keeps its own colours)
         const on =
           modOn("buttonColor") &&
-          currentMenuView !== "custom" &&
+          currentMenuView === "main" &&
           /^#[0-9a-f]{6}$/i.test(modSettings.buttonColor || "");
         document.body.classList.toggle("mod-btn-color", !!on);
         const root = document.documentElement.style;
@@ -41767,6 +43829,8 @@
         const subtitle = document.getElementById("menu-subtitle");
         container.innerHTML = "";
         container.classList.remove("m-host");
+        // Blockydays' snow is only on its page (drawCity puts it back)
+        if (view !== "city") removeSnowfall();
 
         // #menu-content is shared by every screen, and most of them size
         // themselves by writing inline styles onto it. Those styles used to
@@ -41820,16 +43884,18 @@
         const blControls = document.querySelector(".bottom-left-controls");
         if (blControls)
           blControls.style.display = view === "main" ? "flex" : "none";
-        // The event's button is only there while there is one: The City
-        // (season 3) once it shows, Blocktober before that
+        // The event's button is only there while there is one: the season
+        // (The City, then Blockydays) once it shows, Blocktober before that
         const eventBtn = document.querySelector(".event-btn");
         if (eventBtn) {
           const ev = currentEventView();
+          const season = ev === "city" ? activeSeason() : null;
           eventBtn.style.display = ev ? "" : "none";
-          eventBtn.classList.toggle("city", ev === "city");
+          eventBtn.classList.toggle("city", !!season && season.key === "city");
+          eventBtn.classList.toggle("blockydays", !!season && season.key === "blockydays");
           eventBtn.onclick = () => showMenu(currentEventView() || "main");
           const label = eventBtn.querySelector("span");
-          if (label) label.textContent = ev === "city" ? "The City" : "Blocktober";
+          if (label) label.textContent = season ? season.title : "Blocktober";
         }
 
         const loginBtn = document.querySelector(".login-btn");
@@ -41964,16 +44030,21 @@
             mobShopBtn.onclick = () => showMenu("shop");
             container.appendChild(mobShopBtn);
 
-            // The City (season 3), beside Beats in the bottom corner: a
-            // skyline drawn in blocks, windows cut out of the towers
+            // The season, beside Beats in the bottom corner. The City: a
+            // skyline drawn in blocks, windows cut out of the towers.
+            // Blockydays: a snowflake made of blocks.
             if (currentEventView() === "city") {
+              const snowy = activeSeason().key === "blockydays";
               const mobEventBtn = document.createElement("button");
               mobEventBtn.className =
                 "mobile-icon-btn event-btn-mobile mobile-fixed-btn";
-              mobEventBtn.setAttribute("aria-label", "The City");
+              mobEventBtn.setAttribute("aria-label", activeSeason().title);
               mobEventBtn.style.cssText =
-                "position: fixed; bottom: calc(20px + var(--safe-b)); left: calc(80px + var(--safe-l)); width: 50px; height: 50px; z-index: 100; display:flex; border-color:#f1c40f; color:#f1c40f;";
-              mobEventBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M2 11h6v10H2zM9 3h7v18H9zM17 8h5v13h-5zM4 13h2v2H4zM11 5h3v2h-3zM11 9h3v2h-3zM11 13h3v2h-3zM19 10h1v2h-1zM19 14h1v2h-1z"/></svg>`;
+                "position: fixed; bottom: calc(20px + var(--safe-b)); left: calc(80px + var(--safe-l)); width: 50px; height: 50px; z-index: 100; display:flex; " +
+                (snowy ? "border-color:#8fd3ff; color:#dff3ff;" : "border-color:#f1c40f; color:#f1c40f;");
+              mobEventBtn.innerHTML = snowy
+                ? `<svg viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges"><path d="M11 2h2v20h-2zM2 11h20v2H2zM8 3h2v2H8zM14 3h2v2h-2zM8 19h2v2H8zM14 19h2v2h-2zM3 8h2v2H3zM3 14h2v2H3zM19 8h2v2h-2zM19 14h2v2h-2zM6 6h2v2H6zM16 6h2v2h-2zM6 16h2v2H6zM16 16h2v2h-2z"/></svg>`
+                : `<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M2 11h6v10H2zM9 3h7v18H9zM17 8h5v13h-5zM4 13h2v2H4zM11 5h3v2h-3zM11 9h3v2h-3zM11 13h3v2h-3zM19 10h1v2h-1zM19 14h1v2h-1z"/></svg>`;
               mobEventBtn.onclick = () => showMenu("city");
               container.appendChild(mobEventBtn);
             } else if (blocktoberRunning()) {
@@ -43084,7 +45155,7 @@
           renderBlocktober(container);
         } else if (view === "city") {
           if (!cityVisible()) return showMenu("main");
-          subtitle.textContent = "THE CITY";
+          subtitle.textContent = activeSeason().title.toUpperCase();
           renderCity(container);
         } else if (view === "friends") {
           subtitle.textContent = "FRIENDS";
@@ -50743,6 +52814,9 @@
         { id: "thecity", name: "The City", img: "thecityloading.png", artist: "Torgaar", theCity: true },
         { id: "tobreakerxboi", name: "ToBreaker x Block Over It", img: "tobreakerxblockoverit.png", frames: ["tobreakerxblockoverit.png", "tobreakerxblockoverit2.png"], artist: "Torgaar", tag: "ToBreaker" },
         { id: "mrolsen", name: "Mr. Olsen", img: "mrolsenloading.png", artist: "Torgaar", tag: "Icons" },
+        // Blockydays (season 4) Blockpass reward (blockydaysloading.png
+        // isn't made yet)
+        { id: "blockydays", name: "Blockydays", img: "blockydaysloading.png", artist: "Torgaar", tag: "Blockydays" },
       ];
       const FREE_LOADING_SCREENS = ["fluffy"];
       const RANDOM_LOADING_SCREEN = "random";
@@ -51298,6 +53372,79 @@
             }),
           }),
         );
+      })();
+      // Snowy Forest (Blockydays' Blockpass reward): three snowy pine trees
+      // on snowy ground under a night sky. 1st on the tallest (middle)
+      // tree's top, 2nd on the left one, 3rd on the right; everyone else on
+      // the ground between the trunks. Built here, row by row.
+      (() => {
+        const W = 32;
+        const GROUND = 17;
+        const rows = [];
+        for (let y = 0; y <= GROUND; y++) rows.push(new Array(W).fill(" "));
+        const paint = { leaves: [], trunk: [], snow: [] };
+        const put = (x, y, kind) => {
+          rows[y][x] = "x";
+          paint[kind].push(x + "," + y);
+        };
+        for (let x = 0; x < W; x++) put(x, GROUND, "snow");
+        // A pine: two blocks wide at the top, a block wider each side every
+        // two rows, snow on its top row, the trunk down to the ground
+        const tree = (x0, top, tiers) => {
+          for (let i = 0; i < tiers * 2; i++) {
+            const half = Math.floor(i / 2);
+            for (let x = x0 - half; x <= x0 + 1 + half; x++)
+              put(x, top + i, i === 0 || i % 2 === 0 && (x === x0 - half || x === x0 + 1 + half) ? "snow" : "leaves");
+          }
+          for (let y = top + tiers * 2; y < GROUND; y++) {
+            put(x0, y, "trunk");
+            put(x0 + 1, y, "trunk");
+          }
+        };
+        tree(15, 3, 4);
+        tree(5, 7, 3);
+        tree(26, 9, 3);
+        rows[GROUND - 1][9] = "@";
+        ENVIRONMENTS.push({
+          id: "snowyforest",
+          name: "Snowy Forest",
+          artist: "Torgaar",
+          tag: "Blockydays",
+          data: {
+            name: "Snowy Forest",
+            gravity: 21,
+            // A heavy snowfall over the whole forest
+            weatherZones: [{ x1: 0, y1: 0, x2: W - 1, y2: GROUND, type: "snow", intensity: 9 }],
+            visualFont: "Courier New",
+            background: "#0d1b2a",
+            colors: {
+              "#1f6b3a": paint.leaves.join(" "),
+              "#6b3f1f": paint.trunk.join(" "),
+              "#f4f8fb": paint.snow.join(" "),
+            },
+            plan: rows.map((r) => r.join("")),
+            // The packed format, so the colours above are read (plain rows
+            // read the same)
+            fmt: "boi1",
+          },
+          // The ground, clear of the trunks
+          spots: [1.25, 2.25, 9.25, 10.25, 12.25, 19.25, 21.25, 23.25, 29.25, 30.25].map(
+            (x) => ({ x, y: GROUND - 1 }),
+          ),
+          // On the tree tops: the middle (x 15-16, row 3), the left (x 5-6,
+          // row 7), the right (x 26-27, row 9)
+          podium: [
+            { x: 15.75, y: 2 },
+            { x: 5.75, y: 6 },
+            { x: 26.75, y: 8 },
+          ],
+          // Each number on its tree's trunk
+          podiumLabels: [
+            { text: "1", x: 16, y: 13.5 },
+            { text: "2", x: 6, y: 14.5 },
+            { text: "3", x: 27, y: 16 },
+          ],
+        });
       })();
       const FREE_ENVIRONMENTS = ["default"];
 
