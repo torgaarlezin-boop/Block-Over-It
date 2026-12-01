@@ -1205,7 +1205,7 @@ window.SKIN_DEFINITIONS = {
   blockygold: {
     name: "Blocky (Gold)",
     collection: "Blocky",
-    copies: "1/1",
+    copies: "N/A",
     color: "#d4af37",
     artist: "Block Over It Dimension",
     tag: "Blockydays"
@@ -1213,7 +1213,7 @@ window.SKIN_DEFINITIONS = {
   blockysilver: {
     name: "Blocky (Silver)",
     collection: "Blocky",
-    copies: "1/3",
+    copies: "N/A",
     color: "#c0c0c0",
     artist: "Block Over It Dimension",
     tag: "Blockydays"
@@ -1221,7 +1221,7 @@ window.SKIN_DEFINITIONS = {
   blockybronze: {
     name: "Blocky (Bronze)",
     collection: "Blocky",
-    copies: "1/5",
+    copies: "N/A",
     color: "#cd7f32",
     artist: "Block Over It Dimension",
     tag: "Blockydays"
@@ -1290,21 +1290,21 @@ window.SKIN_DEFINITIONS = {
     name: "Gingerbread Man",
     artist: "Deacon",
     tag: "Blockydays",
-    copies: "1/4",
+    copies: "N/A",
     color: "#8D5732"
   },
   snowman: {
     name: "Snowman",
     artist: "Deacon",
     tag: "Blockydays",
-    copies: "1/4",
+    copies: "N/A",
     color: "#ffffff"
   },
   caroler: {
     name: "Caroler",
     artist: "Deacon",
     tag: "Blockydays",
-    copies: "1/4",
+    copies: "N/A",
     color: "#14ae5c"
   },
   coolguybackrooms: {
@@ -1379,11 +1379,12 @@ window.SKIN_DEFINITIONS = {
     collection: "Dino"
   },
   catsanta: {
-    name: "Cat (Santa)",
+    name: "Cat (Santa Hat)",
     artist: "Shadow & Torgaar",
-    copies: "1/3",
+    copies: "N/A",
     color: "#e7191f",
-    collection: "Cat"
+    collection: "Cat",
+    tag: "Blockydays"
   },
   shadow: {
     name: "Cat (Santa Shadow)",
@@ -1513,7 +1514,7 @@ window.SKIN_DEFINITIONS = {
     tag: "Scribbled",
   },
   rainbowsanta: {
-    name: "Rainbow Monster (Santa)",
+    name: "Rainbow Monster (Santa Hat)",
     artist: "Shadow & Chairlord",
     copies: "1/5",
     color: "#e7191f",
@@ -1548,7 +1549,7 @@ window.SKIN_DEFINITIONS = {
     tag: "Animal Gangsters"
   },
   blockysanta: {
-    name: "Blocky (Santa)",
+    name: "Blocky (Santa Hat)",
     artist: "Shadow",
     copies: "1/5",
     color: "#e7191f",
@@ -1556,7 +1557,7 @@ window.SKIN_DEFINITIONS = {
     tag: "Blockydays",
   },
   emotionssanta: {
-    name: "Emotions (Santa)",
+    name: "Emotions (Santa Hat)",
     artist: "Shadow, Ejohnson, & Torgaar",
     copies: "1/5",
     color: "#e7191f",
@@ -1564,7 +1565,7 @@ window.SKIN_DEFINITIONS = {
     tag: ["Blockydays", "SEC Styles"],
   },
   clownsanta: {
-    name: "Clown (Santa)",
+    name: "Clown (Santa Hat)",
     artist: "Shadow & Torgaar",
     copies: "1/5",
     color: "#e7191f",
@@ -1572,7 +1573,7 @@ window.SKIN_DEFINITIONS = {
     tag: "Blockydays",
   },
   coolguysanta: {
-    name: "Cool Guy (Santa)",
+    name: "Cool Guy (Santa Hat)",
     artist: "Shadow & Torgaar",
     copies: "1/5",
     color: "#e7191f",
@@ -1588,6 +1589,44 @@ window.SKIN_DEFINITIONS = {
     color: "#ffffff",
     collection: "Cool Guy",
     tag: "Starry",
+  },
+  santa: {
+    name: "Santa",
+    copies: "N/A",
+    color: "#e7191f",
+    tag: "Blockydays",
+    artist: "Deacon, Crosby, and Torgaar"
+  },
+  coolguypresent: {
+    name: "Cool Guy (Present)",
+    copies: "N/A",
+    color: "#c0392b",
+    collection: "Cool Guy",
+    tag: "Blockydays",
+    artist: "Deacon, Crosby, and Torgaar"
+  },
+  coolguysnowflakes: {
+    name: "Cool Guy (Snowflakes)",
+    copies: "N/A",
+    color: "#0d99ff",
+    collection: "Cool Guy",
+    tag: "Blockydays",
+    artist: "Torgaar"
+  },
+  coolguysantasuit: {
+    name: "Cool Guy (Santa)",
+    copies: "N/A",
+    color: "#e7191f",
+    collection: "Cool Guy",
+    tag: "Blockydays",
+    artist: "Deacon, Crosby, and Torgaar"
+  },
+  mssanta: {
+    name: "Ms. Santa",
+    copies: "N/A",
+    color: "#e7191f",
+    tag: "Blockydays",
+    artist: "Deacon"
   }
 
 
