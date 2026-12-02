@@ -977,6 +977,7 @@ window.SKIN_DEFINITIONS = {
     artist: "Chairlord",
     collection: "Chairlord",
     firstPlace: true,
+    animated: true
   },
   chairlordremastered: {
     name: "Chairlord (Remastered)",
@@ -985,7 +986,8 @@ window.SKIN_DEFINITIONS = {
     gold: true,
     artist: "Chairlord",
     collection: "Chairlord",
-    tag: "Icons"
+    tag: "Icons",
+    animated: true
   },
   jdoglime: {
     name: "Cool Guy (Jdog Lime)",
@@ -1208,7 +1210,8 @@ window.SKIN_DEFINITIONS = {
     copies: "N/A",
     color: "#d4af37",
     artist: "Block Over It Dimension",
-    tag: "Blockydays"
+    tag: "Blockydays",
+    animated: true
   },
   blockysilver: {
     name: "Blocky (Silver)",
@@ -1216,7 +1219,8 @@ window.SKIN_DEFINITIONS = {
     copies: "N/A",
     color: "#c0c0c0",
     artist: "Block Over It Dimension",
-    tag: "Blockydays"
+    tag: "Blockydays",
+    animated: true
   },
   blockybronze: {
     name: "Blocky (Bronze)",
@@ -1224,7 +1228,8 @@ window.SKIN_DEFINITIONS = {
     copies: "N/A",
     color: "#cd7f32",
     artist: "Block Over It Dimension",
-    tag: "Blockydays"
+    tag: "Blockydays",
+    animated: true
   },
   dinowarrior: {
     name: "Dino (Warrior)",
@@ -1580,8 +1585,6 @@ window.SKIN_DEFINITIONS = {
     collection: "Cool Guy",
     tag: "Blockydays",
   },
-  // Picture: coolguystarry.png. Sold in the Starry section of the shop
-  // (with the Starry Night environment) when that is switched on.
   coolguystarry: {
     name: "Cool Guy (Starry)",
     artist: "Torgaar",
@@ -1605,16 +1608,7 @@ window.SKIN_DEFINITIONS = {
     tag: "Blockydays",
     artist: "Deacon, Crosby, and Torgaar"
   },
-  // Plain Blocky with snow falling over him, live (the game's "snow" skin
-  // effect: skinFx). Replaced Cool Guy (Snowflakes), 2026-12-01.
-  blockysnow: {
-    name: "Blocky (Snow)",
-    collection: "Blocky",
-    copies: "N/A",
-    color: "#335699",
-    tag: "Blockydays",
-    artist: "Torgaar"
-  },
+
   coolguysantasuit: {
     name: "Cool Guy (Santa)",
     copies: "N/A",
@@ -1629,7 +1623,16 @@ window.SKIN_DEFINITIONS = {
     color: "#e7191f",
     tag: "Blockydays",
     artist: "Deacon"
-  }
+  },
+  blockysnow: {
+    name: "Blocky (Snow)",
+    collection: "Blocky",
+    copies: "N/A",
+    color: "#335699",
+    tag: "Blockydays",
+    artist: "Torgaar",
+    animated: true
+  },
 
 
 
