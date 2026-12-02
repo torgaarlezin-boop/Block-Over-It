@@ -189,7 +189,43 @@
           transform: translateX(var(--glint-repeat));
         }
       }
+      /* Blocky (Snow): flakes falling through the block (SKIN_SNOW_HTML).
+         Each <i> is a column as tall as the block, slid from above it to
+         below it with transform (percentages of its own height), its flake
+         a square at its top. */
+      .skin-snow {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        contain: strict;
+      }
+      .skin-snow i {
+        position: absolute;
+        top: 0;
+        height: 100%;
+        transform: translateY(-20%);
+        animation: skin-snow-fall linear infinite;
+      }
+      .skin-snow i::before {
+        content: "";
+        display: block;
+        width: 100%;
+        aspect-ratio: 1;
+        background: #fff;
+      }
+      @keyframes skin-snow-fall {
+        from {
+          transform: translateY(-20%);
+        }
+        to {
+          transform: translateY(100%);
+        }
+      }
       @media (prefers-reduced-motion: reduce) {
+        .skin-snow i {
+          animation-duration: 12s !important;
+        }
         .metal-shine.glint::after,
         .metal-glint-layer {
           animation: none;
@@ -2661,6 +2697,28 @@
         color: #0b1c29;
         padding: 2px 6px;
       }
+      /* Official levels toward the next crate: a white rectangle each,
+         filled once beaten */
+      .present-bar {
+        display: flex;
+        gap: 3px;
+        width: 100%;
+        max-width: 300px;
+      }
+      .present-bar i {
+        flex: 1;
+        min-width: 4px;
+        height: 14px;
+        box-sizing: border-box;
+        border: 2px solid #fff;
+      }
+      .present-bar i.on {
+        background: #fff;
+      }
+      .present-levels {
+        font-size: 0.7rem;
+        color: #8fb6d3;
+      }
       .present-token {
         display: flex;
         gap: 12px;
@@ -2726,141 +2784,23 @@
         line-height: 13px;
       }
 
-      /* Opening one: a snowy screen, the present in the middle. It shakes
-         (longer and harder the rarer what's inside: .tier-0 to .tier-4,
-         --open-ms long), the rarer ones jump and flash the screen in their
-         colour, then it bursts into square bits and the reward drops in. */
-      .pc-open {
-        position: fixed;
-        inset: 0;
-        z-index: 3000;
-        background: #0b1520;
+      /* Opening one (openPresentCrate) is a crate's walk-in room and "You
+         Got" screen with snow over everything: .present-snow over the room
+         and #crate-reveal.present, which shows coins, a Blockpass or the
+         Token in place of a skin */
+      .present-snow {
+        z-index: 450;
+      }
+      #crate-reveal.present.cosmetic .cr-skin {
+        width: auto;
+        height: auto;
+        background: none;
         display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 18px;
-        overflow: hidden;
-      }
-      .pc-snow {
-        position: absolute;
-        inset: 0;
-        overflow: hidden;
-        pointer-events: none;
-      }
-      .pc-flash {
-        position: absolute;
-        inset: 0;
-        background: var(--tier, #fff);
-        opacity: 0;
-        pointer-events: none;
-      }
-      .pc-stage {
-        position: relative;
-        display: flex;
-        align-items: center;
+        align-items: flex-end;
         justify-content: center;
       }
-      .pc-open .pc-present {
-        width: 90px;
-        height: 180px;
-        transform-origin: 50% 100%;
-        animation: pc-wait 0.6s steps(2, end) infinite;
-      }
-      @keyframes pc-wait {
-        0%, 100% { rotate: 0deg; }
-        50% { rotate: -2deg; }
-      }
-      .pc-open.go .pc-present {
-        animation: pc-shake 0.24s steps(1, end) infinite;
-      }
-      .pc-open.go.tier-2 .pc-present,
-      .pc-open.go.tier-3 .pc-present {
-        animation:
-          pc-shake 0.2s steps(1, end) infinite,
-          pc-hop 0.7s cubic-bezier(0.2, 0.6, 0.4, 1) 0.6s infinite;
-      }
-      .pc-open.go.tier-4 .pc-present {
-        animation:
-          pc-shake 0.14s steps(1, end) infinite,
-          pc-hop 0.6s cubic-bezier(0.2, 0.6, 0.4, 1) 1.4s infinite,
-          pc-grow var(--open-ms) steps(8, end) both;
-      }
-      @keyframes pc-shake {
-        0% { translate: -4px 0; rotate: -4deg; }
-        50% { translate: 4px 0; rotate: 4deg; }
-      }
-      @keyframes pc-hop {
-        0%, 100% { translate: 0 0; }
-        50% { translate: 0 -40px; }
-      }
-      @keyframes pc-grow {
-        from { scale: 1; }
-        to { scale: 1.35; }
-      }
-      /* Rarer: the screen flashes its colour in hard steps */
-      .pc-open.go.tier-2 .pc-flash { animation: pc-flash 0.9s steps(1, end) 0.9s infinite; }
-      .pc-open.go.tier-3 .pc-flash { animation: pc-flash 0.6s steps(1, end) 0.6s infinite; }
-      .pc-open.go.tier-4 .pc-flash { animation: pc-flash 0.4s steps(1, end) 1.2s infinite; }
-      @keyframes pc-flash {
-        0% { opacity: 0.35; }
-        50% { opacity: 0; }
-      }
-      /* Legendary: everything else goes dark first */
-      .pc-open.go.tier-4 .pc-snow {
-        animation: pc-dark 1.2s steps(4, end) both;
-      }
-      @keyframes pc-dark {
-        to { opacity: 0.15; }
-      }
-      /* (important: over every tier's own shake and flash) */
-      .pc-open.burst .pc-present {
-        animation: pc-pop 0.3s steps(3, end) forwards !important;
-      }
-      .pc-open.burst .pc-flash {
-        animation: pc-flash-once 0.5s steps(5, end) forwards !important;
-      }
-      @keyframes pc-pop {
-        to { scale: 1.6; opacity: 0; }
-      }
-      @keyframes pc-flash-once {
-        0% { opacity: 0.8; }
-        100% { opacity: 0; }
-      }
-      .pc-bits {
-        position: absolute;
-        left: 50%;
-        top: 50%;
-      }
-      .pc-bits i {
-        position: absolute;
-        width: var(--s);
-        height: var(--s);
-        opacity: 0;
-      }
-      .pc-open.burst .pc-bits i {
-        animation: pc-bit 0.9s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
-      }
-      @keyframes pc-bit {
-        0% { translate: 0 0; opacity: 1; }
-        80% { opacity: 1; }
-        100% { translate: var(--dx) var(--dy); opacity: 0; }
-      }
-      .pc-result {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 12px;
-        pointer-events: none;
-      }
-      .pc-open.burst .pc-result {
-        pointer-events: auto;
-      }
-      .pc-reward {
-        animation: skinDrop 0.42s cubic-bezier(0.6, 0.04, 0.98, 0.335) 0.15s both;
+      #crate-reveal.present .cr-tag {
+        max-width: 340px;
       }
       .pc-coin {
         width: 90px;
@@ -2900,42 +2840,6 @@
         letter-spacing: 2px;
         color: #8fb6d3;
       }
-      .pc-name {
-        font-size: 1.3rem;
-        font-weight: 900;
-        color: #fff;
-        letter-spacing: 1px;
-        text-align: center;
-        animation: cosmeticIn 0.5s both 0.4s;
-      }
-      .pc-note {
-        max-width: 340px;
-        font-size: 0.8rem;
-        color: #8fb6d3;
-        text-align: center;
-        animation: cosmeticIn 0.5s both 0.55s;
-      }
-      .pc-buttons {
-        display: flex;
-        gap: 10px;
-        flex-wrap: wrap;
-        justify-content: center;
-        animation: cosmeticIn 0.5s both 0.65s;
-      }
-      .pc-buttons .btn {
-        margin: 0;
-      }
-      .pc-open.tier-4.burst .pc-name {
-        color: var(--tier);
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .pc-open .pc-present,
-        .pc-open .pc-flash,
-        .pc-open .pc-snow {
-          animation: none !important;
-        }
-      }
-
       /* ---- BLOCKTOBER ---------------------------------------------------- */
       .bt-view {
         width: 100%;
@@ -3285,34 +3189,6 @@
         line-height: 1;
         text-align: center;
         animation: skinDrop 0.42s cubic-bezier(0.6, 0.04, 0.98, 0.335) both;
-      }
-      .streak-up-label {
-        font-size: 1rem;
-        font-weight: 900;
-        letter-spacing: 2px;
-        color: var(--streak-light);
-      }
-      .streak-up-week {
-        display: flex;
-        gap: 6px;
-      }
-      .streak-up-day {
-        width: 18px;
-        height: 18px;
-        background: #2a2a2a;
-        border: 2px solid #333;
-      }
-      .streak-up-day.lit {
-        background: var(--streak);
-        border-color: var(--streak-edge);
-      }
-      .streak-up-day.today {
-        animation: skinDrop 0.42s cubic-bezier(0.6, 0.04, 0.98, 0.335) 0.3s both;
-      }
-      .streak-up-why {
-        font-size: 0.75rem;
-        color: #aaa;
-        text-align: center;
       }
       .streak-box {
         position: relative;
@@ -13501,7 +13377,9 @@
           target.dataset.bcTipState === "ready" ? "ready" : "blocked",
         );
         tip.innerHTML =
-          '<div class="bc-tip-head">Blue Coin</div>' +
+          '<div class="bc-tip-head">' +
+          (target.dataset.bcTipHead || "Blue Coin").replace(/&/g, "&amp;").replace(/</g, "&lt;") +
+          "</div>" +
           text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
         // Sit above the badge when there is room, otherwise below, and never
@@ -17571,6 +17449,8 @@
                 )
               : cosmeticPreviewHTML(skinId);
         } else skinEl.style.cssText = skinPreviewCSS(skinId);
+        skinEl.boiSkinShine = null;
+        if (!cosmetic) syncSkinShine(skinEl, skinFx(skinId));
         document.getElementById("crate-reveal-name").textContent =
           skinDisplayName(skinId);
         const tag = document.getElementById("crate-reveal-tag");
@@ -17607,7 +17487,8 @@
       function closeCrateReveal(quiet) {
         const el = document.getElementById("crate-reveal");
         if (!el.classList.contains("visible")) return;
-        el.classList.remove("visible");
+        el.classList.remove("visible", "present");
+        presentSnow(false);
         if (!quiet) showMenu(crateReturnView || "shop");
       }
 
@@ -18552,7 +18433,7 @@
           from: 120,
           name: "Extra Styles",
           rewards: [
-            { at: 140, skin: "coolguysnowflakes" },
+            { at: 140, skin: "blockysnow" },
             { at: 160, skin: "coolguysantasuit" },
             { at: 180, skin: "mssanta" },
           ],
@@ -19331,6 +19212,11 @@
         const snow = document.createElement("div");
         snow.className = "snowfall";
         snow.setAttribute("aria-hidden", "true");
+        snow.innerHTML = snowfallHTML();
+        menu.appendChild(snow);
+      }
+      // The page's flakes for a .snowfall
+      function snowfallHTML() {
         let html = "";
         for (let k = 0; k < SNOW_FLAKES; k++) {
           const f = snowFlakeSpec(k);
@@ -19342,11 +19228,10 @@
             "animation-duration:" + f.dur.toFixed(2) + "s;" +
             "animation-delay:" + (-f.phase * f.dur).toFixed(2) + 's"></i>';
         }
-        snow.innerHTML = html;
-        menu.appendChild(snow);
+        return html;
       }
       function removeSnowfall() {
-        document.querySelectorAll(".snowfall").forEach((n) => n.remove());
+        document.querySelectorAll(".snowfall:not(.present-snow)").forEach((n) => n.remove());
       }
 
       function drawCity() {
@@ -19485,7 +19370,10 @@
       // ---- PRESENT CRATES (Blockydays) --------------------------------------
       // A Present Crate every day you play during Blockydays (three on
       // Christmas Day), days on the Los Angeles calendar like everything
-      // else. (One every 40 level Blue Coins, 2x on Sundays, was taken out.) The server gives them (boi_present_status, which
+      // else, and one for every 30 official levels you beat in the season.
+      // They never stack: a crate only comes while you have none to open
+      // (one due meanwhile waits for that). (One every 40 level Blue
+      // Coins, 2x on Sundays, was taken out.) The server gives them (boi_present_status, which
       // also says how things stand) and opens them (boi_open_present: the
       // roll is made there, never here). present_crates_setup.sql.
       // The art is present.png, the Present Tower's presents.
@@ -19502,15 +19390,6 @@
         blockygold: { skin: "blockygold", tier: 4, odds: 0.5 },
         hackertoken: { token: true, tier: 4, odds: 0.5 },
       };
-      // How long each tier's opening runs before the present bursts (ms),
-      // and its colour
-      const PRESENT_TIERS = [
-        { ms: 1200, color: "#dff3ff" },
-        { ms: 1900, color: "#2ecc71" },
-        { ms: 2800, color: "#4aa3df" },
-        { ms: 3800, color: "#9b59b6" },
-        { ms: 5200, color: "#f1c40f" },
-      ];
       const HACKER_TOKEN_NAME = "Blocky Hacker Token";
 
       const presents = {
@@ -19522,11 +19401,20 @@
         tokenOn: false,
         freeCrateUsed: false,
         pass: false,
+        // Official levels beaten towards the next crate (of levelsPer)
+        levelsToward: 0,
+        levelsPer: 30,
+        // Due but waiting for yours to be opened
+        waiting: 0,
+        // Official levels that count again only after 24 hours: id -> ms
+        cooldowns: new Map(),
       };
       // Asks the server for the crates now due and how things stand.
       // `fromLogin`: the sign-in's call, which says so when today's crate
       // has just arrived.
-      async function loadPresents(fromLogin) {
+      // `fromLevel`: called after an official level was beaten, which says
+      // so when it earned one.
+      async function loadPresents(fromLogin, fromLevel) {
         const user = currentUser;
         if (!user || !_supabase) {
           presents.user = null;
@@ -19549,13 +19437,22 @@
             tokenOn: !!data.tokenOn,
             freeCrateUsed: !!data.freeCrateUsed,
             pass: !!data.pass,
+            levelsToward: Number(data.levelsToward) || 0,
+            levelsPer: Number(data.levelsPer) || 30,
+            waiting: Number(data.waiting) || 0,
+            cooldowns: new Map(
+              (Array.isArray(data.cooldowns) ? data.cooldowns : []).map((c) => [
+                String(c.id),
+                Date.parse(c.until) || 0,
+              ]),
+            ),
           });
           const today = data.gotLogin ? Number(data.loginCrates) || 1 : 0;
-          if (today && fromLogin) showPresentArrived(today);
-          else if (today || data.newCoins > 0)
-            showTopNotification(
-              "+" + (today + (Number(data.newCoins) || 0)) + " Present Crate",
-            );
+          const forLevels = Number(data.levelCrates) || 0;
+          if (today && fromLogin) showAppPopup(() => showPresentArrived(today));
+          else if (forLevels && fromLevel)
+            showAppPopup(() => showPresentArrived(1, presents.levelsPer));
+          else if (today || forLevels) showTopNotification("+1 Present Crate");
           // The Token changes the shop's prices
           if (presents.tokenOn !== hadToken && currentMenuView === "shop") showMenu("shop");
           if (currentMenuView === "city") drawCity();
@@ -19563,6 +19460,56 @@
           console.warn("Present crates could not be read:", e);
         }
         return presents;
+      }
+      // A BEATEN tag on an official level says, on hover, when beating it
+      // again counts toward a Present Crate (each level once a day)
+      function presentBeatAttr(lvl) {
+        return lvl && lvl.official_rating && lvl.id != null
+          ? ' data-beaten-level="' + escapeHtml(String(lvl.id)) + '"'
+          : "";
+      }
+      function presentCooldownText(id) {
+        const until = presents.cooldowns.get(String(id)) || 0;
+        const left = until - Date.now();
+        if (left <= 0) return "Ready - beat this level to count it";
+        const m = Math.ceil(left / 60000);
+        return (
+          "Counts again in " +
+          (m >= 60 ? Math.floor(m / 60) + "h " : "") + (m % 60) + "m"
+        );
+      }
+      // The Blue Coin tag's own hover panel (#bc-tip, showBlueCoinTip):
+      // filled in just before it shows (capture, so ahead of its listeners),
+      // green when a win counts, orange while the level cools down
+      const presentTagTip = (e) => {
+        const tag = e.target.closest && e.target.closest("[data-beaten-level]");
+        if (!tag) return;
+        if (!presentsReady() || !presents.on) {
+          delete tag.dataset.bcTip;
+          return;
+        }
+        const id = tag.getAttribute("data-beaten-level");
+        tag.dataset.bcTip = presentCooldownText(id);
+        tag.dataset.bcTipHead = "Present Crate";
+        tag.dataset.bcTipState =
+          (presents.cooldowns.get(String(id)) || 0) > Date.now() ? "blocked" : "ready";
+      };
+      document.addEventListener("mouseover", presentTagTip, true);
+      document.addEventListener("click", presentTagTip, true);
+      async function countPresentLevel(levelId) {
+        const user = currentUser;
+        if (!user || !_supabase) return;
+        try {
+          const { data, error } = await _supabase.rpc("boi_present_level_beat", {
+            p_username: user,
+            p_level: parseInt(levelId),
+          });
+          if (error) checkSessionError(error);
+          if (error || !data || !data.ok || currentUser !== user) return;
+          if (data.counted) loadPresents(false, true);
+        } catch (e) {
+          console.warn("Present Crate level could not be counted:", e);
+        }
       }
       function presentsReady() {
         return presents.loaded && presents.user === currentUser;
@@ -19623,17 +19570,20 @@
         return hackerTokenHTML("pc-skin");
       }
 
-      // Today's crate (3 on Christmas Day), said once at sign-in
-      function showPresentArrived(n) {
+      // Today's crate (3 on Christmas Day), said once at sign-in; or one
+      // for `levels` official levels beaten
+      function showPresentArrived(n, levels) {
         n = n || 1;
         popupManager.show({
           title: n > 1 ? "PRESENT CRATES" : "PRESENT CRATE",
           html:
             '<div class="pc-arrived">' + presentArtHTML("big") +
             "<div>" +
-            (n > 1
-              ? "Merry Christmas! Your " + n + " Present Crates for today are here."
-              : "Your Present Crate for today is here.") +
+            (levels
+              ? "You beat " + levels + " official levels. Here's a Present Crate."
+              : n > 1
+                ? "Merry Christmas! Your " + n + " Present Crates for today are here. Open one and the next comes."
+                : "Your Present Crate for today is here.") +
             "</div></div>",
           buttons: [
             { text: "OPEN IT", onClick: () => openPresentCrate() },
@@ -19651,13 +19601,24 @@
           '<div class="present-box">' +
           '<div class="present-title">Present Crates</div>' +
           '<div class="present-main">' +
-          '<div class="present-stack">' + presentArtHTML() +
-          (n > 1 ? '<div class="present-count">&times;' + n + "</div>" : "") +
-          "</div>" +
+          '<div class="present-stack">' + presentArtHTML() + "</div>" +
           '<div class="present-info">' +
           '<div class="present-have">' +
-          (!ready ? "..." : n ? n + " to open" : "None to open") +
+          (!ready ? "..." : n ? "One to open" : "None to open") +
           "</div>" +
+          (ready
+            ? '<div class="present-bar" title="' + presents.levelsToward + "/" +
+              presents.levelsPer + ' official levels">' +
+              Array.from({ length: presents.levelsPer }, (_, i) =>
+                "<i" + (i < presents.levelsToward ? ' class="on"' : "") + "></i>",
+              ).join("") +
+              "</div>" +
+              '<div class="present-levels">' + presents.levelsToward + "/" +
+              presents.levelsPer + " official levels to the next</div>" +
+              (n && presents.waiting
+                ? '<div class="present-levels">Open it to get your next one</div>'
+                : "")
+            : "") +
           '<button type="button" class="btn present-open" data-present-open' +
           (n ? "" : " disabled") + ">OPEN</button>" +
           "</div></div>" +
@@ -19674,26 +19635,128 @@
         );
       }
 
-      // Opening: the server rolls and gives it; meanwhile the present sits
-      // in the middle of a snowy screen. The rarer what's inside, the
-      // longer it shakes and the bigger it goes (PRESENT_TIERS), then it
-      // bursts and what was inside drops in.
+      // Opening one is opening a crate (startCrateOpening): one flat room,
+      // the present at the far end, walk into it, and the "You Got" screen.
+      // Only here the ground is snow and snow falls over everything, the
+      // reveal too (presentSnow). The server rolls what's inside
+      // (boi_open_present) when you reach it; leaving first costs nothing.
       let presentOpening = false;
-      async function openPresentCrate() {
+      let presentRun = null;
+      // Snow over the whole screen while a present is being opened: the
+      // page's own flakes (snowfallHTML), over the room and the reveal
+      function presentSnow(on) {
+        let snow = document.getElementById("present-snow");
+        if (!on) {
+          if (snow) snow.remove();
+          return;
+        }
+        if (snow) return;
+        snow = document.createElement("div");
+        snow.id = "present-snow";
+        snow.className = "snowfall present-snow";
+        snow.setAttribute("aria-hidden", "true");
+        snow.innerHTML = snowfallHTML();
+        document.body.appendChild(snow);
+      }
+      function openPresentCrate() {
         if (!currentUser) return openLoginModal();
+        if (presentOpening || presentRun) return;
+        if (pageFreshness.stale) {
+          showReloadForUpdate(true);
+          return;
+        }
+        if (presentsReady() && !presents.unopened) {
+          showPopup("PRESENT CRATE", "You have no Present Crates to open.", () => {});
+          return;
+        }
+        // Back to where it was opened from (the reveal's DONE)
+        if (currentMenuView) crateReturnView = currentMenuView;
+        closeCrateReveal(true);
+
+        const W = 26;
+        const plan = [
+          " ".repeat(W),
+          " ".repeat(W),
+          " ".repeat(W),
+          " ".repeat(W),
+          "  @" + " ".repeat(W - 3),
+          "x".repeat(W),
+        ];
+        const presentX = 23;
+        const presentY = 4;
+        // The ground is snow
+        const colors = {};
+        for (let x = 0; x < W; x++) colors[x + ",5"] = "#f4f8fb";
+
+        clearGame();
+        currentLevelData = null;
+        document.getElementById("main-menu").style.display = "none";
+        document.body.classList.add("in-game");
+        if (document.body.classList.contains("mobile-mode")) updateMobileButtonSize();
+
+        const level = new Level({
+          plan,
+          colors,
+          gravity: 27,
+          disableZoom: true,
+          background: "#111",
+        });
+        const display = new DOMDisplay(document.getElementById("game-container"), level);
+        activeLevelDisplay = display;
+
+        const hud = document.getElementById("hud");
+        hud.style.display = "block";
+        hud.innerText = "ESC";
+
+        checkPresentArt();
+        const block = document.createElement("div");
+        block.className = "present-art crate-in-level";
+        display.world.appendChild(block);
+        presentSnow(true);
+
+        const run = (presentRun = { display });
+        showTopNotification("Walk right into the present");
+        let lastScale = 0;
+        runAnimation((step) => {
+          // Escape, a menu, a reload: the present stays unopened
+          if (presentRun !== run || run.display !== activeLevelDisplay) {
+            if (presentRun === run) presentRun = null;
+            if (!presentOpening) presentSnow(false);
+            return false;
+          }
+          level.animate(step, getInputs());
+          display.drawFrame(step);
+          const s = display.scale;
+          if (s !== lastScale) {
+            lastScale = s;
+            block.style.left = presentX * s + "px";
+            block.style.top = presentY * s + "px";
+            block.style.width = s + "px";
+            block.style.height = s + "px";
+          }
+          const player = level.player;
+          if (player && player.pos.x + player.size.x >= presentX) {
+            presentRun = null;
+            finishPresentOpening();
+            return false;
+          }
+        });
+      }
+
+      async function finishPresentOpening() {
         if (presentOpening) return;
-        if (await blockIfStale()) return;
         presentOpening = true;
         const user = currentUser;
-        const view = document.createElement("div");
-        view.className = "pc-open";
-        view.innerHTML =
-          '<div class="pc-snow">' +
-          weatherFlakesHTML("snow", window.innerWidth, window.innerHeight, 3) +
-          '</div><div class="pc-flash"></div><div class="pc-stage">' +
-          presentArtHTML("pc-present") + '<div class="pc-bits"></div></div>' +
-          '<div class="pc-result"></div>';
-        document.body.appendChild(view);
+        const leave = (title, text) => {
+          presentSnow(false);
+          clearGame();
+          document.getElementById("hud").style.display = "none";
+          document.body.classList.remove("in-game");
+          const back = () => showMenu(crateReturnView || "city");
+          if (title) showPopup(title, text, back);
+          else back();
+        };
+        showTopNotification("Opening...");
         let res = null;
         try {
           const { data, error } = await _supabase.rpc("boi_open_present", { p_username: user });
@@ -19703,87 +19766,99 @@
           res = { ok: false, reason: "error" };
         }
         if (!res.ok || !PRESENT_REWARDS[res.reward]) {
-          view.remove();
           presentOpening = false;
-          showPopup(
+          leave(
             "PRESENT CRATE",
             res.reason === "none"
               ? "You have no Present Crates to open."
-              : "The crate couldn't be opened just now. It's still yours.",
-            () => {},
+              : "The present couldn't be opened just now. It's still yours.",
           );
           loadPresents();
           return;
         }
         const reward = PRESENT_REWARDS[res.reward];
-        const tier = PRESENT_TIERS[reward.tier];
-        view.classList.add("tier-" + reward.tier);
-        view.style.setProperty("--tier", tier.color);
-        view.style.setProperty("--open-ms", tier.ms + "ms");
-        // The burst's square bits: more the rarer
-        const bits = 8 + reward.tier * 6;
-        let html = "";
-        for (let k = 0; k < bits; k++) {
-          const a = (k / bits) * Math.PI * 2 + confettiRand(k, 51);
-          const d = 90 + confettiRand(k, 52) * (80 + reward.tier * 60);
-          html +=
-            '<i style="--dx:' + Math.round(Math.cos(a) * d) + "px;--dy:" +
-            Math.round(Math.sin(a) * d) + "px;--s:" + (6 + Math.round(confettiRand(k, 53) * 10)) +
-            "px;background:" + (k % 3 ? tier.color : "#fff") + '"></i>';
-        }
-        view.querySelector(".pc-bits").innerHTML = html;
-        view.classList.add("go");
-
-        // Brought up to date here while it plays
         if (typeof res.balance === "number") blueCoinWallet.balance = res.balance;
+        updateBlueCoinDisplays();
         presents.unopened = Number(res.left) || 0;
         if (reward.pass) {
           presents.pass = true;
           gotSeasonPass(user, "blockydays");
+          claimCityRewards();
         }
-        if (reward.token) {
-          presents.token = true;
-          loadPresents();
-        }
+        if (reward.token) presents.token = true;
         if (reward.skin) {
           try {
             await ensureOwnSkin(reward.skin);
           } catch (e) {}
           refreshCurrentUserCollections();
         }
+        // A crate held back while this one waited comes now (no stacking)
+        await loadPresents();
+        presentOpening = false;
+        if (currentUser !== user) return leave();
+        showPresentReveal(res.reward);
+      }
 
-        setTimeout(() => {
-          if (!view.isConnected) return;
-          updateBlueCoinDisplays();
-          view.classList.add("burst");
-          const result = view.querySelector(".pc-result");
-          result.innerHTML =
-            '<div class="pc-reward">' + presentRewardArtHTML(res.reward) + "</div>" +
-            '<div class="pc-name">' + escapeHtml(presentRewardName(res.reward)) + "</div>" +
-            (reward.skin && skinCopies(currentUserSkins, reward.skin) > 1
-              ? '<div class="pc-note">Another copy</div>'
-              : reward.token
-                ? '<div class="pc-note">Everything in the shop you don\'t own is free for all of Blockydays, and one crate.</div>'
-                : reward.pass
-                  ? '<div class="pc-note">Every Blockpass reward in Blockydays is yours to reach.</div>'
-                  : "") +
-            '<div class="pc-buttons">' +
-            (presents.unopened
-              ? '<button type="button" class="btn" data-pc-again>OPEN ANOTHER (' + presents.unopened + ")</button>"
-              : "") +
-            '<button type="button" class="btn" data-pc-done>NICE</button></div>';
-          presentOpening = false;
-          result.onclick = (e) => {
-            if (e.target.closest("[data-pc-again]")) {
-              view.remove();
-              openPresentCrate();
-            } else if (e.target.closest("[data-pc-done]")) {
-              view.remove();
-              if (currentMenuView === "city") drawCity();
-            }
-          };
-          if (reward.pass) claimCityRewards();
-        }, tier.ms);
+      // The crate's "You Got" screen for whatever was in the present, the
+      // snow still falling
+      function showPresentReveal(key) {
+        const reward = PRESENT_REWARDS[key];
+        clearGame();
+        document.getElementById("hud").style.display = "none";
+        document.body.classList.remove("in-game");
+        presentSnow(true);
+
+        const color = reward.skin
+          ? (skin_definitions[reward.skin] || {}).color || "#444"
+          : reward.coins
+            ? "#1b2d4a"
+            : reward.pass
+              ? "#10273a"
+              : "#0d2b14";
+        const el = document.getElementById("crate-reveal");
+        el.style.background = color;
+        el.style.color = accentInk(color);
+        el.classList.toggle("cosmetic", !reward.skin);
+        el.classList.remove("loading-screen");
+        el.classList.add("present");
+
+        const skinEl = document.getElementById("crate-reveal-skin");
+        if (reward.skin) {
+          skinEl.innerHTML = "";
+          skinEl.style.cssText = skinPreviewCSS(reward.skin);
+          syncSkinShine(skinEl, skinFx(reward.skin));
+        } else {
+          skinEl.boiSkinShine = null;
+          skinEl.style.cssText = "";
+          skinEl.innerHTML = presentRewardArtHTML(key);
+        }
+        document.getElementById("crate-reveal-name").textContent = presentRewardName(key);
+        document.getElementById("crate-reveal-tag").textContent =
+          reward.skin && skinCopies(currentUserSkins, reward.skin) > 1
+            ? "Another copy"
+            : reward.token
+              ? "Everything in the shop you don't own is free for all of Blockydays, and one crate."
+              : reward.pass
+                ? "Every Blockpass reward in Blockydays is yours to reach."
+                : "Present Crate";
+
+        const buttons = document.getElementById("crate-reveal-buttons");
+        buttons.innerHTML = "";
+        const add = (text, onClick) => {
+          const b = document.createElement("button");
+          b.className = "btn";
+          b.textContent = text;
+          b.onclick = onClick;
+          buttons.appendChild(b);
+        };
+        if (reward.skin)
+          add("USE", () => {
+            equipSkin(reward.skin);
+            closeCrateReveal();
+          });
+        if (presents.unopened) add("OPEN ANOTHER", () => openPresentCrate());
+        add("DONE", () => closeCrateReveal());
+        el.classList.add("visible");
       }
 
       // ---- IN THE DARK ----------------------------------------------------
@@ -21544,6 +21619,25 @@
         return dailyLoginInFlight;
       }
 
+      // In the phone app the game is hidden until something of it is on
+      // screen, so a popup it raises on its own (the daily streak, today's
+      // Present Crate) would go unseen: it waits here and the app is asked
+      // to show the game (boi-popup -> boi-open "popups" -> flushAppPopups).
+      const appPopupQueue = [];
+      function showAppPopup(show) {
+        if (window.BOI_EMBEDDED && !window.BOI_EMBED_SESSION && window.boiEmbedNote) {
+          appPopupQueue.push(show);
+          if (appPopupQueue.length === 1) window.boiEmbedNote({ type: "boi-popup" });
+          return;
+        }
+        show();
+      }
+      function flushAppPopups() {
+        const waiting = appPopupQueue.splice(0);
+        waiting.forEach((show) => show());
+        return waiting.length > 0;
+      }
+
       // Once a day, the first time the day's login is counted on this
       // device: a popup with the new streak (it goes up a day, or starts
       // again at 1)
@@ -21558,33 +21652,27 @@
         try {
           safeStorage.setItem(key, JSON.stringify({ day: today, streak }));
         } catch (e) {}
-        showStreakPopup(streak);
+        showAppPopup(() => showStreakPopup(streak));
       }
+      // Just the streak and OK. The number is in the colour of the next
+      // streak skin you'll unlock (STREAK_REWARDS; past the last, the last).
       function showStreakPopup(streak) {
-        // The week so far: a block for each day of it, today's dropping in
-        const inWeek = ((streak - 1) % 7) + 1;
-        let week = "";
-        for (let d = 1; d <= 7; d++)
-          week +=
-            '<i class="streak-up-day' + (d < inWeek ? " lit" : d === inWeek ? " lit today" : "") +
-            '"></i>';
+        const next =
+          STREAK_REWARDS.find((r) => r.at > streak) ||
+          STREAK_REWARDS[STREAK_REWARDS.length - 1];
+        const [light, dark] = next.stripes;
         popupManager.show({
           title: "STREAK",
           className: "streak-up-popup",
           html:
             '<div class="streak-up">' +
-            '<div class="streak-up-num">' + streak + "</div>" +
-            '<div class="streak-up-label">' + "DAY STREAK" + "</div>" +
-            '<div class="streak-up-week">' + week + "</div>" +
-            '<div class="streak-up-why">' +
-            (streak === 1
-              ? "A new streak. Play again tomorrow to keep it going."
-              : "Play again tomorrow to keep it going.") +
-            "</div></div>",
+            '<div class="streak-up-num" style="background:' + light +
+            ";border-color:" + dark + ";color:" + accentInk(light) + '">' +
+            streak + "</div></div>",
           buttons: [
             {
-              text: "NICE",
-              style: "background:var(--streak); border-color:var(--streak-edge); color:var(--streak-ink);",
+              text: "OK",
+              style: "background:" + light + "; border-color:" + dark + "; color:" + accentInk(light) + ";",
               onClick: () => {},
             },
           ],
@@ -27934,8 +28022,12 @@
       // style string alone (they already run hop/drop animations)
       const METAL_SKIN_BANDS =
         "linear-gradient(135deg, rgba(255,255,255,0.5) 0 16%, rgba(255,255,255,0.16) 16% 44%, rgba(255,255,255,0) 44% 70%, rgba(0,0,0,0.2) 70%)";
-      // A plain skin's moving effect: "metal" (metallic Blockies) or null
+      // Plain skins whose moving effect is snow falling over them
+      const SNOW_SKINS = ["blockysnow"];
+      // A plain skin's moving effect: "metal" (metallic Blockies), "snow"
+      // (Blocky (Snow)) or null
       function skinFx(id) {
+        if (SNOW_SKINS.includes(id)) return "snow";
         return isMetalSkin(id) ? "metal" : null;
       }
       // The effect's still look, for a style string, plus the marker that
@@ -27943,8 +28035,28 @@
       function skinFxCSS(id) {
         const fx = skinFx(id);
         if (!fx) return "";
+        if (fx === "snow") return "--skin-fx:snow;";
         return "background-image:" + METAL_SKIN_BANDS + ";--skin-fx:" + fx + ";";
       }
+      // Blocky (Snow)'s flakes: a heavy fall of white squares falling through
+      // the block, each a full-height column slid down by transform only
+      // (no layout or paint per frame), so any number of them on screen
+      // stays cheap. Same for everyone (fixed spots and timings).
+      const SKIN_SNOW_HTML = (() => {
+        let html = "";
+        // Very heavy snow (user): 32 flakes, fast, spread over the width
+        const N = 32;
+        for (let k = 0; k < N; k++) {
+          const f = snowFlakeSpec(k, 9);
+          const dur = 0.9 + (f.dur - 7) / 9 * 0.8;
+          html +=
+            '<i style="left:' + (2 + ((k + f.x) / N) * 88).toFixed(1) + "%;width:" +
+            (8 + (f.size - 4) * 1.4) + "%;opacity:" + f.opacity.toFixed(2) +
+            ";animation-duration:" + dur.toFixed(2) + "s;animation-delay:" +
+            (-f.phase * dur).toFixed(2) + 's"></i>';
+        }
+        return html;
+      })();
       // Puts a skin's effect on an element showing it, or takes it off.
       // `kind` is skinFx's answer ("metal"); true means "metal";
       // anything falsy takes it off.
@@ -27957,6 +28069,13 @@
           el.boiSkinShine = s = null;
         }
         if (!kind) return;
+        if (!s && kind === "snow") {
+          s = document.createElement("div");
+          s.className = "skin-shine skin-snow";
+          s.innerHTML = SKIN_SNOW_HTML;
+          s.boiFx = kind;
+          el.boiSkinShine = s;
+        }
         if (!s) {
           s = document.createElement("div");
           s.className = "metal-shine glint skin-shine";
@@ -39147,6 +39266,10 @@
         // crate itself is only spent when the block is reached, so dropping
         // the run mid-walk simply leaves it unopened.
         crateRun = null;
+        // A present's room the same; its snow goes with it (the reveal puts
+        // it back)
+        presentRun = null;
+        if (!presentOpening) presentSnow(false);
         if (activeAnimationFrame) {
           cancelAnimationFrame(activeAnimationFrame);
           activeAnimationFrame = null;
@@ -39705,6 +39828,8 @@
           // Only after the write: the server checks the stored beaten list.
           // Runs on a re-beat too, for collections finished before rewards.
           claimRewardsCompletedBy(levelData.dbId);
+          // Toward a Present Crate: an official level counts once a day
+          if (activeSeason().key === "blockydays") countPresentLevel(levelData.dbId);
         } catch (e) {
           console.error("Failed to update beaten levels:", e);
         }
@@ -49130,7 +49255,7 @@
             ? '<span class="lvl-tag" style="background:#e74c3c; color:#fff; font-size:0.55rem; padding:2px 7px; font-weight:900; letter-spacing:1px;">IMPOSSIBLE</span>'
             : "") +
           (status
-            ? '<span class="status-badge status-beaten" style="font-size:0.55rem; padding:2px 6px;">BEATEN</span>'
+            ? '<span class="status-badge status-beaten"' + presentBeatAttr(lvl) + ' style="font-size:0.55rem; padding:2px 6px;">BEATEN</span>'
             : "") +
           (status && status.hasBlueCoin
             ? communityBlueCoinTagHTML(lvl, {
@@ -50406,7 +50531,7 @@
                               ${ultraTag(lvl, "0.6rem", "2px 8px")}
                                       ${lvl.impossible ? '<span class="lvl-tag" style="background:#e74c3c; color:white; font-size:0.6rem; padding:2px 8px; border-radius:0; font-weight:900; letter-spacing:1px;">IMPOSSIBLE</span>' : ""}
                                       <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                                        ${isBeaten ? '<span class="status-badge status-beaten" style="font-size:0.6rem; padding:2px 6px; display:flex; align-items:center; gap:3px;"><svg width="10" height="10" fill="currentColor" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg> BEATEN</span>' : ""}
+                                        ${isBeaten ? '<span class="status-badge status-beaten"' + presentBeatAttr(lvl) + ' style="font-size:0.6rem; padding:2px 6px; display:flex; align-items:center; gap:3px;"><svg width="10" height="10" fill="currentColor" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg> BEATEN</span>' : ""}
                                         ${hasBlue ? communityBlueCoinTagHTML(lvl, { style: "font-size:0.6rem; padding:2px 6px; display:flex; align-items:center; gap:3px;" }) : ""}
                                       </div>
                                       ${lvl.featured ? '<span class="lvl-tag" style="background:#3b82f6; color:white; font-size:0.6rem; padding:2px 8px; border-radius:0; font-weight:900; letter-spacing:1px;">FEATURED</span>' : ""}
@@ -50870,7 +50995,7 @@
                               ${currentLvl.legendary ? '<span class="lvl-tag" style="background:#1e3a8a; color:white; font-size:0.7rem; padding:2px 10px; border-radius:0; font-weight:900; letter-spacing:1px; box-shadow: 0 0 10px #3b82f6;">LEGENDARY</span>' : formerLegendaryTag(currentLvl, "0.7rem", "2px 10px")}
                               ${ultraTag(currentLvl, "0.7rem", "2px 10px")}
                               <div style="display:flex; align-items:center; gap:8px;">
-                                ${isBeaten ? '<div class="status-badge status-beaten" style="display:flex; align-items:center; gap:4px;"><svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg> BEATEN</div>' : ""}
+                                ${isBeaten ? '<div class="status-badge status-beaten"' + presentBeatAttr(currentLvl) + ' style="display:flex; align-items:center; gap:4px;"><svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg> BEATEN</div>' : ""}
                                 ${hasBlue ? communityBlueCoinTagHTML(currentLvl, { block: true, style: "display:flex; align-items:center; gap:4px;" }) : ""}
                               </div>
                               ${currentLvl.impossible ? '<span class="lvl-tag" style="background:#e74c3c; color:white; font-size:0.7rem; padding:2px 10px; border-radius:0; font-weight:900; letter-spacing:1px;">IMPOSSIBLE</span>' : ""}
@@ -56231,7 +56356,7 @@
                 ultraTag(lvl, fs, pad);
               if (status)
                 tags +=
-                  '<span class="status-badge status-beaten" style="font-size:' + fs + "; padding:" + pad +
+                  '<span class="status-badge status-beaten"' + presentBeatAttr(lvl) + ' style="font-size:' + fs + "; padding:" + pad +
                   '; display:inline-flex; align-items:center; gap:4px;"><svg width="12" height="12" fill="currentColor" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg> BEATEN</span>';
               if (status && status.hasBlueCoin)
                 tags += communityBlueCoinTagHTML(lvl, {
@@ -56738,7 +56863,19 @@
               .map(String),
             chapters: chapterState(),
             account: accountState(),
+            // The season's page, for the app's button (null while there is
+            // none to show this account)
+            season: seasonState(),
           };
+        }
+        function seasonState() {
+          try {
+            if (currentEventView() !== "city") return null;
+            const s = activeSeason();
+            return { key: s.key, title: s.title };
+          } catch (e) {
+            return null;
+          }
         }
         // What the Account screen shows, for the app's profile tab (drawn
         // there the way the Account screen draws it)
@@ -57095,6 +57232,12 @@
               return;
             }
             if (m.view === "profile") return openUserProfile(m.name, "main");
+            // The daily popups (streak, Present Crate) that came up while
+            // the game was hidden
+            if (m.view === "popups") {
+              if (!flushAppPopups()) close();
+              return;
+            }
             if (m.view === "link") {
               const link = readPageLink(m.search || "");
               if (!link) return close();
@@ -57116,7 +57259,7 @@
         let lastSent = "";
         function sendIfChanged() {
           const st = state();
-          const sig = JSON.stringify([st.user, st.skin, st.skins.map((k) => k.id + k.count), st.account]);
+          const sig = JSON.stringify([st.user, st.skin, st.skins.map((k) => k.id + k.count), st.account, st.season]);
           if (sig === lastSent) return;
           lastSent = sig;
           post(st);

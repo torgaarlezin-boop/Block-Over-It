@@ -1360,6 +1360,17 @@
         background: var(--blue);
         border-color: var(--blue-edge);
       }
+      /* The season's page, in its own colours (as the game's event button) */
+      .btn.season-city {
+        background: #3a2f0a;
+        border-color: #f1c40f;
+        color: #ffe680;
+      }
+      .btn.season-blockydays {
+        background: #10273a;
+        border-color: #8fd3ff;
+        color: #dff3ff;
+      }
       .btn-col {
         display: flex;
         flex-direction: column;
@@ -2851,6 +2862,11 @@
           });
         }
         else if (m.type === "boi-live") onLive(m);
+        // The game has a popup of its own waiting (the daily streak, today's
+        // Present Crate): show the game for it
+        else if (m.type === "boi-popup") {
+          if (!frameOpen) openView("popups");
+        }
         else if (m.type === "boi-live-failed") toast(m.reason ? String(m.reason).slice(0, 40) : "COULD NOT JOIN");
       });
 
@@ -4788,8 +4804,13 @@
         // The last card: the other ways to play
         const more = document.createElement("div");
         more.className = "card chapter";
+        const season = gameState && gameState.season;
         more.innerHTML =
           '<div class="body"><h2 class="ch-title">MORE</h2><div class="btn-col">' +
+          (season
+            ? '<button class="btn season-btn season-' + esc(season.key) + '" data-v="city">' +
+              esc(String(season.title).toUpperCase()) + "</button>"
+            : "") +
           '<button class="btn" data-v="other-modes">OTHER MODES</button>' +
           '<button class="btn" data-v="live">LIVE</button>' +
           '<button class="btn" data-v="leaderboards-new">LEADERBOARDS</button>' +
@@ -4902,6 +4923,10 @@
         }
         html +=
           '<div class="acct-btns">' +
+          (gameState && gameState.season
+            ? '<button class="btn season-btn season-' + esc(gameState.season.key) + '" data-v="city">' +
+              esc(String(gameState.season.title).toUpperCase()) + "</button>"
+            : "") +
           '<button class="btn" data-v="friends">FRIENDS</button>' +
           '<button class="btn" data-v="news">NEWS</button>' +
           '<button class="btn" data-v="mobile-settings">SETTINGS</button>' +
