@@ -255,7 +255,41 @@
                     transform: translateX(230%) skewX(-25deg);
                 }
             }
+            /* Blocky (Snow): white squares falling through the block, by
+               transform only (the game's .skin-snow) */
+            .skin-shine.snow {
+                background: none;
+                contain: strict;
+            }
+            .skin-shine.snow::after {
+                display: none;
+            }
+            .skin-shine.snow i {
+                position: absolute;
+                top: 0;
+                height: 100%;
+                transform: translateY(-20%);
+                animation: skin-snow-fall linear infinite;
+            }
+            .skin-shine.snow i::before {
+                content: "";
+                display: block;
+                width: 100%;
+                aspect-ratio: 1;
+                background: #fff;
+            }
+            @keyframes skin-snow-fall {
+                from {
+                    transform: translateY(-20%);
+                }
+                to {
+                    transform: translateY(100%);
+                }
+            }
             @media (prefers-reduced-motion: reduce) {
+                .skin-shine.snow i {
+                    animation-duration: 12s !important;
+                }
                 .skin-shine::after {
                     animation: none;
                     display: none;
@@ -1115,11 +1149,23 @@
             }
             // A plain skin's moving effect: "metal" or null
             function skinFx(id) {
+                if (id === "blockysnow") return "snow";
                 return isMetalSkin(id) ? "metal" : null;
             }
-            // Adds or removes a skin's effect on a preview (`kind` from
-            // skinFx; true = "metal"). Every effect runs on the page's one
-            // clock, so they all move together.
+            // Blocky (Snow)'s flakes
+            const SKIN_SNOW_HTML = (() => {
+                // Very heavy snow: 32 fast flakes over the width
+                let html = "";
+                for (let k = 0; k < 32; k++) {
+                    const r = (n) => ((Math.sin((k + 1) * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1;
+                    const d = 0.9 + r(1) * 0.8;
+                    html += '<i style="left:' + (2 + ((k + r(2)) / 32) * 88).toFixed(1) +
+                        "%;width:" + (8 + Math.floor(r(3) * 5) * 2) + "%;opacity:" + (0.55 + r(4) * 0.45).toFixed(2) +
+                        ";animation-duration:" + d.toFixed(2) + "s;animation-delay:" + (-r(5) * d).toFixed(2) + 's"></i>';
+                }
+                return html;
+            })();
+
             function syncSkinShine(el, kind) {
                 if (kind === true) kind = "metal";
                 let s = el.querySelector(":scope > .skin-shine");
@@ -1130,7 +1176,8 @@
                 if (!kind) return;
                 if (!s) {
                     s = document.createElement("div");
-                    s.className = "skin-shine";
+                    s.className = "skin-shine" + (kind === "snow" ? " snow" : "");
+                    if (kind === "snow") s.innerHTML = SKIN_SNOW_HTML;
                     s.style.setProperty(
                         "--metal-delay",
                         -((performance.now() / 1000) % 4.5) + "s",
@@ -1176,8 +1223,6 @@
                 { key: "blocktober", cls: "blocktober", label: "Blocktober" },
                 { key: "theCity", cls: "the-city", label: "The City" },
             ];
-
-            // A skin's own `tag`, which can say anything: one string, or several.
             function customTags(data) {
                 const raw = data && data.tag;
                 if (!raw) return [];

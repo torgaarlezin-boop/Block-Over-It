@@ -1605,11 +1605,13 @@ window.SKIN_DEFINITIONS = {
     tag: "Blockydays",
     artist: "Deacon, Crosby, and Torgaar"
   },
-  coolguysnowflakes: {
-    name: "Cool Guy (Snowflakes)",
+  // Plain Blocky with snow falling over him, live (the game's "snow" skin
+  // effect: skinFx). Replaced Cool Guy (Snowflakes), 2026-12-01.
+  blockysnow: {
+    name: "Blocky (Snow)",
+    collection: "Blocky",
     copies: "N/A",
-    color: "#0d99ff",
-    collection: "Cool Guy",
+    color: "#335699",
     tag: "Blockydays",
     artist: "Torgaar"
   },
@@ -1715,6 +1717,7 @@ window.SOLID_SKIN_COLORS = {
   blockygold: "#D4AF37",
   blockysilver: "#C0C0C0",
   blockybronze: "#CD7F32",
+  blockysnow: "#335699",
 };
 
 window.skinFileExtension = function (id) {
