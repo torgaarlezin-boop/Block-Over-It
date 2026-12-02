@@ -18605,7 +18605,14 @@
             .select("level_key")
             .eq("username", user)
             .like("level_key", S.prefix + "%");
-          const results = await Promise.all(steps.concat(boosted, [paid]));
+          // Progress an admin gave (boi_season_bonus); 0 if it can't be read
+          const bonus = _supabase
+            .rpc("boi_season_bonus_get", { p_username: user, p_season: S.key })
+            .then((r) => (r.error ? 0 : Number(r.data) || 0), () => 0);
+          const [results, extra] = await Promise.all([
+            Promise.all(steps.concat(boosted, [paid])),
+            bonus,
+          ]);
           if (currentUser !== user || activeSeason() !== S) return city;
           // A failed read keeps what was known rather than showing zero
           if (results.some((r) => r.error)) return city;
@@ -18616,7 +18623,8 @@
           const sum = (list) => list.reduce((n, r) => n + (r.count || 0), 0);
           city.progress =
             sum(results.slice(0, steps.length)) +
-            (S.boost ? sum(results.slice(steps.length)) * (S.boost.times - 1) : 0);
+            (S.boost ? sum(results.slice(steps.length)) * (S.boost.times - 1) : 0) +
+            extra;
           city.pass = false;
           rows.forEach((r) => {
             if (r.level_key === S.passKey) city.pass = true;
@@ -19627,7 +19635,7 @@
               "<div><b>" + HACKER_TOKEN_NAME + "</b><br>" +
               (presents.tokenOn
                 ? "Everything in the shop you don't own is free this season" +
-                  (presents.freeCrateUsed ? "." : ", and one crate.")
+                  "."
                 : "Works once Blockydays is on.") +
               "</div></div>"
             : "") +
@@ -19837,7 +19845,7 @@
           reward.skin && skinCopies(currentUserSkins, reward.skin) > 1
             ? "Another copy"
             : reward.token
-              ? "Everything in the shop you don't own is free for all of Blockydays, and one crate."
+              ? "Everything in the shop you don't own is free for all of Blockydays."
               : reward.pass
                 ? "Every Blockpass reward in Blockydays is yours to reach."
                 : "Present Crate";
