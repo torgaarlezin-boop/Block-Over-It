@@ -3401,6 +3401,34 @@
         border: 2px solid #2a4a7a;
         padding: 10px 18px;
       }
+      /* Hovering the balance opens the split: Blue Coins and Holiday coins */
+      .shop-balance {
+        flex-wrap: wrap;
+      }
+      .shop-balance-split {
+        display: none;
+        flex-basis: 100%;
+        /* never wider than the closed box, so the tabs stay put */
+        contain: inline-size;
+        white-space: nowrap;
+        border-top: 2px solid #2a4a7a;
+        padding-top: 6px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #9fb3cf;
+        line-height: 1.6;
+      }
+      .shop-balance:hover .shop-balance-split {
+        display: block;
+      }
+      .shop-balance-split b {
+        color: #4d8ce0;
+        margin-left: 6px;
+      }
+      .shop-balance-split .holiday,
+      .shop-balance-split .holiday b {
+        color: #e0443a;
+      }
       .shop-balance .bc-square {
         margin-right: 2px;
       }
@@ -13132,6 +13160,11 @@
       // A server answer that carries the holiday count
       function noteHoliday(res) {
         if (res && typeof res.holiday === "number") blueCoinWallet.holiday = res.holiday;
+        // A Hacker Token buy (boi_buy_listing's token) is locked from now on
+        if (res && res.token && res.item) {
+          tokenItems.user = currentUser;
+          tokenItems.items.add(res.item);
+        }
       }
 
       function resetBlueCoinWallet() {
@@ -13318,6 +13351,7 @@
         "daily-limit": ["DAILY LIMIT", "You've reached today's limit. Try again tomorrow."],
         "no-spare": ["NO SPARE COPY", "You have no copy of that free to give. Any you have listed are set aside."],
         "not-giftable": ["CAN'T BE GIVEN", "That can't be given to another player."],
+        "not-tradeable": ["CAN'T BE SOLD", "That can't go to another player."],
         nouser: ["NO SUCH PLAYER", "There is no account with that name."],
         self: ["THAT'S YOU", "You can't send things to yourself."],
       };
@@ -13419,8 +13453,13 @@
         // data-bluecoin-balance="game": what the game's own shop takes,
         // Holiday coins included
         document.querySelectorAll("[data-bluecoin-balance]").forEach((el) => {
+          const kind = el.dataset.bluecoinBalance;
           el.textContent =
-            el.dataset.bluecoinBalance === "game" ? gameCoins() : blueCoinWallet.balance;
+            kind === "game"
+              ? gameCoins()
+              : kind === "holiday"
+                ? blueCoinWallet.holiday
+                : blueCoinWallet.balance;
         });
       }
 
@@ -13647,7 +13686,31 @@
         "coolguyyellowstripes",
         "coolguyredstripes",
         "coolguypurplestripes",
+        // Present Crate skins (also refused by the server, boi_item_locked)
+        "blockybronze",
+        "blockysilver",
+        "blockygold",
       ]);
+      // What you got free with the Blocky Hacker Token (token_items): yours
+      // to keep, never to sell, offer or give. Other players' copies of the
+      // same skin are unaffected, so this is only checked for your own.
+      const tokenItems = { user: null, items: new Set() };
+      async function loadTokenItems() {
+        const user = currentUser;
+        if (!user || !_supabase) return;
+        try {
+          const { data, error } = await _supabase
+            .from("token_items")
+            .select("item")
+            .eq("username", user);
+          if (error || currentUser !== user) return;
+          tokenItems.user = user;
+          tokenItems.items = new Set((data || []).map((r) => r.item));
+        } catch (e) {}
+      }
+      function tokenLocked(id) {
+        return tokenItems.user === currentUser && tokenItems.items.has(id);
+      }
       // Whether a skin may be listed, offered or given to someone
       function skinIsTradeable(id) {
         if (NON_TRADEABLE_SKINS.has(id)) return false;
@@ -13812,7 +13875,7 @@
       // back in the default skin (dropWornSkinIfGone).
       function spareSkinCopies(id, listedCounts) {
         // An unlock is never spare: it can't change hands
-        if (!skinIsTradeable(id)) return 0;
+        if (!skinIsTradeable(id) || tokenLocked(id)) return 0;
         let n = skinCopies(currentUserSkins, id);
         if (listedCounts) n -= listedCounts.get(id) || 0;
         return Math.max(0, n);
@@ -14956,7 +15019,8 @@
         if (withEnvironments)
           ownedEnvironments().forEach((key) => {
             const id = ENVIRONMENT_ITEM + key;
-            if (playerSellable(id) && !listed.get(id)) out.push({ id, spare: 1 });
+            if (playerSellable(id) && !tokenLocked(id) && !listed.get(id))
+              out.push({ id, spare: 1 });
           });
         return out;
       }
@@ -16684,8 +16748,9 @@
       // ...and how many of those are free to trade. A crate is never worn, so
       // every one of them is spare unless it is already promised to a listing.
       function spareItemCopies(id, listedCounts) {
-        // Emotes, loading screens and bundles are never traded
-        if (isCosmeticItem(id) || isBundleItem(id)) return 0;
+        // Emotes, loading screens and bundles are never traded, nor what
+        // the Hacker Token got you
+        if (isCosmeticItem(id) || isBundleItem(id) || tokenLocked(id)) return 0;
         const col = crateItemCollection(id);
         if (!col) return spareSkinCopies(id, listedCounts);
         const listed = (listedCounts && listedCounts.get(id)) || 0;
@@ -17065,6 +17130,9 @@
           if (error) checkSessionError(error);
           if (!error && data && data.ok) {
             presents.freeCrateUsed = true;
+            // That crate can't be sold or given (token_items)
+            tokenItems.user = currentUser;
+            tokenItems.items.add(crateItemId(col.id));
             await loadCrates();
             showCrateBought(col, "Free with your " + HACKER_TOKEN_NAME + ".");
             return;
@@ -17611,7 +17679,11 @@
           '<div><div class="shop-balance-num" data-bluecoin-balance' +
           (shopState.tab === "game" ? '="game">' + gameCoins() : ">" + blueCoinWallet.balance) +
           "</div>" +
-          '<div class="shop-balance-label">Blue Coins</div></div></div>' +
+          '<div class="shop-balance-label">Blue Coins</div></div>' +
+          '<div class="shop-balance-split">' +
+          "<div>Blue Coins<b data-bluecoin-balance>" + blueCoinWallet.balance + "</b></div>" +
+          '<div class="holiday">Holiday coins<b data-bluecoin-balance="holiday">' + blueCoinWallet.holiday + "</b></div>" +
+          "</div></div>" +
           '<div class="shop-tabs">' +
           [
             ["game", "Main Shop"],
@@ -19512,6 +19584,7 @@
           return presents;
         }
         try {
+          loadTokenItems();
           const { data, error } = await _supabase.rpc("boi_present_status", {
             p_username: user,
           });
@@ -41103,7 +41176,7 @@
       }
       function skinViewTagsHTML(id, headline) {
         const chips = defTagChips(skin_definitions[id] || {}, headline);
-        if (!skinIsTradeable(id) && id !== "default")
+        if ((!skinIsTradeable(id) || tokenLocked(id)) && id !== "default")
           chips.push(tagChip("no-trade", "Can't be sold"));
         return chips.length
           ? '<div class="sv-chips">' + chips.join("") + "</div>"
