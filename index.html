@@ -2094,6 +2094,31 @@
         border-color: #6ea8ff;
         color: #fff;
       }
+      /* The Blockpass: a square icon beside the shop, in pass gold */
+      .pass-btn {
+        background: #3a2f0a;
+        border: 2px solid #f1c40f;
+        color: #f1c40f;
+        cursor: pointer;
+        width: 44px;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+      }
+      .pass-btn svg {
+        width: 24px;
+        height: 24px;
+      }
+      .pass-btn:hover {
+        background: #4a3c0d;
+        border-color: #eee;
+        color: #fff;
+      }
+      body.mobile-mode .pass-btn {
+        display: none !important;
+      }
       /* The event sits beside the shop in Blocktober's orange (the same
          colours as its tag on skins). */
       .event-btn {
@@ -11550,6 +11575,13 @@
           <span>Shop</span>
         </button>
         <button
+          class="pass-btn"
+          style="display: none"
+          aria-label="Blockpass"
+          title="Blockpass"
+          onclick="openBlockpass()"
+        ><svg viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path fill-rule="evenodd" d="M2 6h20v4a2 2 0 0 0 0 4v4H2v-4a2 2 0 0 0 0-4zM9 9h6v2H9zM8 13h8v2H8z"/></svg></button>
+        <button
           class="event-btn"
           style="display: none"
           onclick="showMenu('blocktober')"
@@ -17508,75 +17540,6 @@
         );
       }
 
-      // The Blockpass section at the top of the Main Shop: the season on
-      // now, what the pass unlocks, its price and the same buy as the
-      // season page (buyBlockpass). Only while a season shows.
-      function shopPassSectionHTML(isMobile) {
-        if (!cityVisible()) return "";
-        const S = activeSeason();
-        const paid = S.rewards.filter((r) => !r.free);
-        const skins = paid.filter((r) => r.skin).map((r) => r.skin);
-        const items = paid.filter((r) => r.item);
-        const count = (pre) => items.filter((r) => r.item.indexOf(pre) === 0).length;
-        const coins = paid.reduce((n, r) => n + (r.coins || 0), 0);
-        const parts = [];
-        if (skins.length) parts.push(skins.length + " skin" + (skins.length > 1 ? "s" : ""));
-        if (count("emote:")) parts.push(count("emote:") + " emote" + (count("emote:") > 1 ? "s" : ""));
-        if (count("loading:")) parts.push(count("loading:") + " loading screen" + (count("loading:") > 1 ? "s" : ""));
-        if (count("environment:")) parts.push(count("environment:") + " environment" + (count("environment:") > 1 ? "s" : ""));
-        if (coins) parts.push(coins + " Blue Coins");
-        // The pass's top skin stands on the card
-        const face = skins[skins.length - 1] || "default";
-        const owned = cityReady() && city.pass;
-        const price = cityPassPrice();
-        const short = price - blueCoinWallet.balance;
-        const started = cityStarted();
-        let action;
-        if (owned) action = '<button class="shop-btn-buy" disabled>Owned</button>';
-        else if (!started) action = '<button class="shop-btn-buy" disabled>Not Started</button>';
-        else if (cityBuying) action = '<button class="shop-btn-buy" disabled>Buying...</button>';
-        else
-          action =
-            '<button class="shop-btn-buy' + (currentUser && short > 0 ? " locked" : "") +
-            '" data-shop-pass="1">Buy</button>';
-        action += '<button class="shop-btn-buy" data-shop-pass-view="1">Rewards</button>';
-        const ribbon = owned ? '<div class="shop-ribbon owned-tag">OWNED</div>' : "";
-        const nameHTML = '<div class="shop-card-name">' + escapeHtml(S.title) + " Blockpass</div>";
-        const subHTML =
-          '<div class="shop-card-desc">Unlocks every Blockpass reward' +
-          (parts.length ? ": " + escapeHtml(parts.join(", ")) : "") + ".</div>";
-        const sellerHTML = '<div class="shop-card-seller">SEASON ' + escapeHtml(String(S.number)) + "</div>";
-        const full = CITY_PASS_PRICE;
-        const priceHTML =
-          '<div class="shop-price">' + blueCoinSquareHTML(isMobile ? 13 : 11) +
-          (full !== price ? '<s class="was">' + full + "</s>" : "") + price + "</div>";
-        const openTag =
-          '<div class="shop-card shop-pass-card' + (isMobile ? " shop-card-m" : "") +
-          '" style="' + skinCardVarsCSS(face) + '">';
-        const card = isMobile
-          ? openTag + ribbon + itemStageHTML(face) +
-            '<div class="shop-card-m-info">' + nameHTML + subHTML + sellerHTML + "</div>" +
-            '<div class="shop-card-m-buy">' + priceHTML + action + "</div></div>"
-          : openTag + ribbon + itemStageHTML(face) + nameHTML + subHTML + sellerHTML + priceHTML + action + "</div>";
-        return shopSectionHTML("Blockpass") + card;
-      }
-
-      // Redraw just the Blockpass card (after buying it)
-      function refreshShopPass() {
-        if (currentMenuView !== "shop") return;
-        const card = document.querySelector(".shop-pass-card");
-        if (!card) return;
-        const tmp = document.createElement("div");
-        tmp.innerHTML = shopPassSectionHTML(card.classList.contains("shop-card-m"));
-        const fresh = tmp.querySelector(".shop-pass-card");
-        if (!fresh) return;
-        card.replaceWith(fresh);
-        const buy = fresh.querySelector("[data-shop-pass]");
-        if (buy) buy.onclick = () => buyBlockpass();
-        const view = fresh.querySelector("[data-shop-pass-view]");
-        if (view) view.onclick = () => showMenu("city");
-      }
-
       async function renderShop(container) {
         notifyAltFlagDecisions();
         notifyFilledOffers();
@@ -17729,8 +17692,6 @@
         await loadFreeClaims();
         await loadOneOfOneClaims();
         await loadCratesHeld();
-        // Whether the Blockpass card says OWNED
-        if (currentUser && cityVisible()) await loadCity(60000);
         shopState.listings = await fetchShopListings();
         shopState.auctions = await fetchAuctions();
         notifyAuctionWins();
@@ -17829,7 +17790,6 @@
               ).join(""),
             );
             grid.innerHTML =
-              shopPassSectionHTML(isMobile) +
               topParts.join("") +
               // An empty season under a newer one isn't shown at all
               (season.length || !newer.length
@@ -17883,12 +17843,6 @@
           });
           grid.querySelectorAll("[data-auction-bid]").forEach((b) => {
             b.onclick = () => openBidPopup(b.dataset.auctionBid);
-          });
-          grid.querySelectorAll("[data-shop-pass]").forEach((b) => {
-            b.onclick = () => buyBlockpass();
-          });
-          grid.querySelectorAll("[data-shop-pass-view]").forEach((b) => {
-            b.onclick = () => showMenu("city");
           });
           tickAuctionClocks();
           grid.querySelectorAll("[data-shop-delist]").forEach((b) => {
@@ -18854,6 +18808,14 @@
       // written in one go on the server; then every Blockpass step already
       // reached is paid
       let cityBuying = false;
+      // The Blockpass icon beside the shop: the season's page, and the
+      // buy straight away unless the pass is already yours
+      async function openBlockpass() {
+        showMenu("city");
+        if (!currentUser) return;
+        await loadCity(60000);
+        if (currentMenuView === "city" && cityReady() && !city.pass && cityStarted()) buyBlockpass();
+      }
       function buyBlockpass() {
         if (!currentUser) return openLoginModal();
         if (cityBuying || city.pass) return;
@@ -18876,7 +18838,6 @@
             const user = currentUser;
             cityBuying = true;
             if (currentMenuView === "city") drawCity();
-            refreshShopPass();
             let res = null;
             try {
               if (await blockIfStale()) return;
@@ -18915,7 +18876,6 @@
               );
             }
             if (currentMenuView === "city") drawCity();
-            refreshShopPass();
           },
         );
       }
@@ -44141,6 +44101,10 @@
           if (label) label.textContent = season ? season.title : "Blocktober";
         }
 
+        // The Blockpass icon, while a season shows
+        const passBtn = document.querySelector(".pass-btn");
+        if (passBtn) passBtn.style.display = cityVisible() ? "" : "none";
+
         const loginBtn = document.querySelector(".login-btn");
         if (loginBtn)
           loginBtn.style.display = view === "main" ? "block" : "none";
@@ -44290,6 +44254,16 @@
                 : `<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M2 11h6v10H2zM9 3h7v18H9zM17 8h5v13h-5zM4 13h2v2H4zM11 5h3v2h-3zM11 9h3v2h-3zM11 13h3v2h-3zM19 10h1v2h-1zM19 14h1v2h-1z"/></svg>`;
               mobEventBtn.onclick = () => showMenu("city");
               container.appendChild(mobEventBtn);
+
+              // The Blockpass, beside the season
+              const mobPassBtn = document.createElement("button");
+              mobPassBtn.className = "mobile-icon-btn pass-btn-mobile mobile-fixed-btn";
+              mobPassBtn.setAttribute("aria-label", "Blockpass");
+              mobPassBtn.style.cssText =
+                "position: fixed; bottom: calc(20px + var(--safe-b)); left: calc(140px + var(--safe-l)); width: 50px; height: 50px; z-index: 100; display:flex; border-color:#f1c40f; color:#f1c40f;";
+              mobPassBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path fill-rule="evenodd" d="M2 6h20v4a2 2 0 0 0 0 4v4H2v-4a2 2 0 0 0 0-4zM9 9h6v2H9zM8 13h8v2H8z"/></svg>`;
+              mobPassBtn.onclick = () => openBlockpass();
+              container.appendChild(mobPassBtn);
             } else if (blocktoberRunning()) {
               const mobEventBtn = document.createElement("button");
               mobEventBtn.className =
@@ -57789,6 +57763,6 @@
         });
       })();
     </script>
-    <script src="boi-live.js?v=43"></script>
+    <script src="boi-live.js?v=44"></script>
   </body>
 </html>

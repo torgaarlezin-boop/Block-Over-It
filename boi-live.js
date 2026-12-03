@@ -329,7 +329,9 @@
     "#lv-hud .lv-board.lv-phone-board.lv-shut{display:none}",
     // The MENU sheet
     ".lv-pick .lv-menu-panel{width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:12px 12px 14px}",
-    ".lv-menu-panel .lv-sk-title{margin-bottom:2px}",
+    ".lv-menu-panel .lv-menu-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px}",
+    ".lv-menu-panel .lv-sk-title{margin-bottom:0}",
+    ".lv-menu-panel .boi-btn.lv-menu-x{flex:none;width:40px;min-height:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center}",
     ".lv-menu-panel .lv-mlabel{color:#bbb;font-size:11px;font-weight:900;letter-spacing:2px;margin-top:4px}",
     ".lv-menu-panel .lv-mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}",
     ".lv-menu-panel .boi-btn{width:100%;min-height:44px;font-size:13px}",
@@ -4630,9 +4632,17 @@
     var st = r.state;
     var host = isHost();
     p.innerHTML = "";
-    p.appendChild(el("div", "lv-sk-title", "ROOM " + r.code));
+    // The title, with a cross in the corner to shut it
+    var head = el("div", "lv-menu-head");
+    head.appendChild(el("div", "lv-sk-title", "ROOM " + r.code));
+    var x = menuButton("", "lv-menu-x", closeRoomMenu);
+    x.setAttribute("aria-label", "Close");
+    x.innerHTML =
+      '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>';
+    head.appendChild(x);
+    p.appendChild(head);
     if (!st.ev && host && st.phase !== "race") {
-      p.appendChild(el("div", "lv-mlabel", "HARDEST LEVEL"));
+      p.appendChild(el("div", "lv-mlabel", "DIFFICULTY"));
       var items = [];
       for (var d = 1; d <= 10; d++) items.push({ value: String(d), label: diffName(d) });
       p.appendChild(
@@ -4645,7 +4655,7 @@
       var here = st.env || "default";
       if (envIds.indexOf(here) === -1) envIds = [here].concat(envIds);
       if (envIds.length > 1) {
-        p.appendChild(el("div", "lv-mlabel", "LOBBY"));
+        p.appendChild(el("div", "lv-mlabel", "ENVIRONMENT"));
         p.appendChild(
           makeBlockDropdown(
             envIds.map(function (id) {
@@ -4686,27 +4696,18 @@
         el(
           "div",
           "lv-minfo",
-          "HOST: " + nameOf(r.hostId, "-") + "\nHARDEST LEVEL: " + diffName(st.maxDiff) +
+          "HOST: " + nameOf(r.hostId, "-") + "\nDIFFICULTY: " + diffName(st.maxDiff) +
             "\nCOLLISIONS " + (st.coll === false ? "OFF" : "ON") + " · " + (st.priv ? "PRIVATE" : "PUBLIC"),
         ),
       ).style.whiteSpace = "pre-line";
     }
-    var g2 = el("div", "lv-mgrid");
     if (!st.ev || st.ev.m === "live")
-      g2.appendChild(
+      p.appendChild(
         menuButton("INVITE", "", function () {
           closeRoomMenu();
           openInvitePanel();
         }),
       );
-    g2.appendChild(
-      menuButton("LEAVE ROOM", "lv-red", function () {
-        closeRoomMenu();
-        askLeave();
-      }),
-    );
-    p.appendChild(g2);
-    p.appendChild(menuButton("CLOSE", "", closeRoomMenu));
   }
   // Turning the phone round can cross the line between the two layouts
   window.addEventListener("resize", function () {
