@@ -17508,6 +17508,75 @@
         );
       }
 
+      // The Blockpass section at the top of the Main Shop: the season on
+      // now, what the pass unlocks, its price and the same buy as the
+      // season page (buyBlockpass). Only while a season shows.
+      function shopPassSectionHTML(isMobile) {
+        if (!cityVisible()) return "";
+        const S = activeSeason();
+        const paid = S.rewards.filter((r) => !r.free);
+        const skins = paid.filter((r) => r.skin).map((r) => r.skin);
+        const items = paid.filter((r) => r.item);
+        const count = (pre) => items.filter((r) => r.item.indexOf(pre) === 0).length;
+        const coins = paid.reduce((n, r) => n + (r.coins || 0), 0);
+        const parts = [];
+        if (skins.length) parts.push(skins.length + " skin" + (skins.length > 1 ? "s" : ""));
+        if (count("emote:")) parts.push(count("emote:") + " emote" + (count("emote:") > 1 ? "s" : ""));
+        if (count("loading:")) parts.push(count("loading:") + " loading screen" + (count("loading:") > 1 ? "s" : ""));
+        if (count("environment:")) parts.push(count("environment:") + " environment" + (count("environment:") > 1 ? "s" : ""));
+        if (coins) parts.push(coins + " Blue Coins");
+        // The pass's top skin stands on the card
+        const face = skins[skins.length - 1] || "default";
+        const owned = cityReady() && city.pass;
+        const price = cityPassPrice();
+        const short = price - blueCoinWallet.balance;
+        const started = cityStarted();
+        let action;
+        if (owned) action = '<button class="shop-btn-buy" disabled>Owned</button>';
+        else if (!started) action = '<button class="shop-btn-buy" disabled>Not Started</button>';
+        else if (cityBuying) action = '<button class="shop-btn-buy" disabled>Buying...</button>';
+        else
+          action =
+            '<button class="shop-btn-buy' + (currentUser && short > 0 ? " locked" : "") +
+            '" data-shop-pass="1">Buy</button>';
+        action += '<button class="shop-btn-buy" data-shop-pass-view="1">Rewards</button>';
+        const ribbon = owned ? '<div class="shop-ribbon owned-tag">OWNED</div>' : "";
+        const nameHTML = '<div class="shop-card-name">' + escapeHtml(S.title) + " Blockpass</div>";
+        const subHTML =
+          '<div class="shop-card-desc">Unlocks every Blockpass reward' +
+          (parts.length ? ": " + escapeHtml(parts.join(", ")) : "") + ".</div>";
+        const sellerHTML = '<div class="shop-card-seller">SEASON ' + escapeHtml(String(S.number)) + "</div>";
+        const full = CITY_PASS_PRICE;
+        const priceHTML =
+          '<div class="shop-price">' + blueCoinSquareHTML(isMobile ? 13 : 11) +
+          (full !== price ? '<s class="was">' + full + "</s>" : "") + price + "</div>";
+        const openTag =
+          '<div class="shop-card shop-pass-card' + (isMobile ? " shop-card-m" : "") +
+          '" style="' + skinCardVarsCSS(face) + '">';
+        const card = isMobile
+          ? openTag + ribbon + itemStageHTML(face) +
+            '<div class="shop-card-m-info">' + nameHTML + subHTML + sellerHTML + "</div>" +
+            '<div class="shop-card-m-buy">' + priceHTML + action + "</div></div>"
+          : openTag + ribbon + itemStageHTML(face) + nameHTML + subHTML + sellerHTML + priceHTML + action + "</div>";
+        return shopSectionHTML("Blockpass") + card;
+      }
+
+      // Redraw just the Blockpass card (after buying it)
+      function refreshShopPass() {
+        if (currentMenuView !== "shop") return;
+        const card = document.querySelector(".shop-pass-card");
+        if (!card) return;
+        const tmp = document.createElement("div");
+        tmp.innerHTML = shopPassSectionHTML(card.classList.contains("shop-card-m"));
+        const fresh = tmp.querySelector(".shop-pass-card");
+        if (!fresh) return;
+        card.replaceWith(fresh);
+        const buy = fresh.querySelector("[data-shop-pass]");
+        if (buy) buy.onclick = () => buyBlockpass();
+        const view = fresh.querySelector("[data-shop-pass-view]");
+        if (view) view.onclick = () => showMenu("city");
+      }
+
       async function renderShop(container) {
         notifyAltFlagDecisions();
         notifyFilledOffers();
@@ -17660,6 +17729,8 @@
         await loadFreeClaims();
         await loadOneOfOneClaims();
         await loadCratesHeld();
+        // Whether the Blockpass card says OWNED
+        if (currentUser && cityVisible()) await loadCity(60000);
         shopState.listings = await fetchShopListings();
         shopState.auctions = await fetchAuctions();
         notifyAuctionWins();
@@ -17758,6 +17829,7 @@
               ).join(""),
             );
             grid.innerHTML =
+              shopPassSectionHTML(isMobile) +
               topParts.join("") +
               // An empty season under a newer one isn't shown at all
               (season.length || !newer.length
@@ -17811,6 +17883,12 @@
           });
           grid.querySelectorAll("[data-auction-bid]").forEach((b) => {
             b.onclick = () => openBidPopup(b.dataset.auctionBid);
+          });
+          grid.querySelectorAll("[data-shop-pass]").forEach((b) => {
+            b.onclick = () => buyBlockpass();
+          });
+          grid.querySelectorAll("[data-shop-pass-view]").forEach((b) => {
+            b.onclick = () => showMenu("city");
           });
           tickAuctionClocks();
           grid.querySelectorAll("[data-shop-delist]").forEach((b) => {
@@ -18798,6 +18876,7 @@
             const user = currentUser;
             cityBuying = true;
             if (currentMenuView === "city") drawCity();
+            refreshShopPass();
             let res = null;
             try {
               if (await blockIfStale()) return;
@@ -18836,6 +18915,7 @@
               );
             }
             if (currentMenuView === "city") drawCity();
+            refreshShopPass();
           },
         );
       }
@@ -19580,14 +19660,16 @@
 
       // Today's crate (3 on Christmas Day), said once at sign-in; or one
       // for `levels` official levels beaten
-      function showPresentArrived(n, levels) {
+      function showPresentArrived(n, levels, text) {
         n = n || 1;
         popupManager.show({
           title: n > 1 ? "PRESENT CRATES" : "PRESENT CRATE",
           html:
             '<div class="pc-arrived">' + presentArtHTML("big") +
             "<div>" +
-            (levels
+            (text
+              ? escapeHtml(text)
+              : levels
               ? "You beat " + levels + " official levels. Here's a Present Crate."
               : n > 1
                 ? "Merry Christmas! Your " + n + " Present Crates for today are here. Open one and the next comes."
@@ -22144,6 +22226,9 @@
           // or "blockpass:<season>"
           if (/^blockpass(:[a-z]+)?$/i.test(reward)) return redeemBlockpassCode(code);
 
+          // A Blockydays Present Crate: "present", once per account
+          if (/^present$/i.test(reward)) return redeemPresentCode(code);
+
           // An emote or loading screen: "emote:<id>" / "loading:<id>"
           if (isCosmeticItem(reward)) {
             if (!cosmeticKind(reward))
@@ -22261,6 +22346,29 @@
         gotSeasonPass(user, claim.season);
         showPopup("BLOCKPASS", "You have the Blockpass for " + seasonTitle(claim.season) + "!", () => {});
         if (cityVisible()) claimCityRewards();
+        if (currentMenuView === "city") drawCity();
+      }
+
+      // A Present Crate code: the server writes code:<CODE> and the crate
+      // together (boi_claim), once per account, only while Blockydays is on
+      async function redeemPresentCode(code) {
+        const user = currentUser;
+        if (await blockIfStale()) return;
+        const claim = await serverClaim("code:" + code);
+        if (!claim.ok) {
+          if (claim.reason === "already")
+            return showPopup("ALREADY USED", "You have already used this code.", () => {});
+          if (claim.reason === "over")
+            return showPopup("CODE EXPIRED", "Blockydays isn't on right now.", () => {});
+          if (claim.reason === "used-up")
+            return showPopup("CODE EXPIRED", "This code has no uses left.", () => {});
+          if (claim.reason === "invalid")
+            return showPopup("INVALID CODE", "The code you entered is not valid.", () => {});
+          throw claim.error || new Error(claim.reason || "not redeemed");
+        }
+        if (currentUser !== user) return;
+        await loadPresents();
+        showPresentArrived(1, 0, "Redeemed with a code. Here's a Present Crate.");
         if (currentMenuView === "city") drawCity();
       }
 
@@ -30848,12 +30956,14 @@
               const x = parseInt(match[1]);
               const y = parseInt(match[2]);
               // Check if player center is within block
-              const triggered = this.players.some((p) => {
+              // Its own name: a `const triggered` here shadowed the outer one,
+              // so the action never ran and reassigning it threw mid-frame.
+              const onIt = this.players.some((p) => {
                 const cx = Math.floor(p.pos.x + p.size.x / 2);
                 const cy = Math.floor(p.pos.y + p.size.y / 2);
                 return cx === x && cy === y;
               });
-              if (triggered && !action.executed) {
+              if (onIt && !action.executed) {
                 triggered = true;
                 action.executed = true;
               }
@@ -56349,6 +56459,13 @@
               return row;
             },
             creatorAccount: (row) => levelCreatorAccount(row),
+            // The desktop level browser's sorts and tags (Sort+ ones when
+            // the mod is on), and its query, for the app's search page
+            levelBrowser: () => ({
+              sorts: levelBrowserSorts().map((s) => ({ key: s.key, label: s.label })),
+              tags: levelBrowserTags().map((t) => ({ key: t.key, label: t.label, color: t.color })),
+            }),
+            browseLevels: (ctx, pageSize) => queryLevelBrowserPage(ctx, pageSize),
             // A level's tags exactly as the desktop level page draws them
             // (Legendary, Ultra, Beaten, Blue Coin, Impossible, Featured,
             // Level Awards), then its "Difficulty:" line
@@ -56569,7 +56686,16 @@
         // Back from the app bar or the phone's back gesture
         function back() {
           const pops = document.querySelectorAll(".popup-overlay");
-          if (pops.length) return void pops[pops.length - 1].remove();
+          if (pops.length) {
+            // Its own cross, so the popup queue moves on (taking the
+            // element away left the next popup stuck behind it)
+            const x = pops[pops.length - 1].querySelector(".popup-close");
+            if (x) x.click();
+            else pops[pops.length - 1].remove();
+            return;
+          }
+          // In a LIVE room: shut its MENU / INVITE, or ask before leaving
+          if (window.BoiLive && window.BoiLive.back && window.BoiLive.back()) return;
           if (activeLevelDisplay) {
             // Out of the level: a campaign level lands on its level select,
             // a community level ends what the app opened
@@ -57663,6 +57789,6 @@
         });
       })();
     </script>
-    <script src="boi-live.js?v=41"></script>
+    <script src="boi-live.js?v=43"></script>
   </body>
 </html>

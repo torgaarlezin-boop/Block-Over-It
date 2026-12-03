@@ -1706,6 +1706,56 @@
       .search-bar input:focus {
         border-color: var(--blue);
       }
+      /* SORT + TAGS under the bar: the desktop browser's sort and tags */
+      .search-filters {
+        flex-shrink: 0;
+        padding: 8px 12px;
+        background: var(--panel);
+        border-bottom: 3px solid var(--edge);
+      }
+      .search-filters .lb-pick {
+        grid-template-columns: 1fr 1fr;
+      }
+      .sf-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .sf-chip {
+        border: none;
+        padding: 6px 9px;
+        font-size: 12px;
+        font-weight: bold;
+        letter-spacing: 1px;
+        color: #fff;
+        text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.5);
+      }
+      .sf-chip.clear {
+        background: #444;
+      }
+      .pick-row.tag {
+        border-left-width: 10px;
+      }
+      .pick-row.tag.on {
+        color: #fff;
+      }
+      .pick-grid.sf-diffs {
+        grid-template-columns: 1fr 1fr;
+      }
+      .pick-grid.sf-diffs .pick-row {
+        margin-top: 0;
+        padding: 12px 8px;
+        text-align: left;
+        font-size: 12px;
+      }
+      .pick-head + .pick-grid.sf-diffs {
+        margin-top: 8px;
+      }
+      .pick-done {
+        width: 100%;
+        margin-top: 14px;
+      }
       .results {
         flex: 1;
         min-height: 0;
@@ -2145,6 +2195,7 @@
           <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" /></svg>
         </button>
       </div>
+      <div class="search-filters" id="search-filters"></div>
       <div class="results" id="results"></div>
     </div>
 
@@ -2836,6 +2887,10 @@
             tellGame(msg);
           }
           if (livePanelOn()) tellGame({ type: "boi-live-watch", on: true });
+          if (searchWaiting || $("search").classList.contains("on")) {
+            renderSearchFilters();
+            if (searchWaiting) runSearch();
+          }
         } else if (m.type === "boi-close") gameClosed();
         else if (m.type === "boi-commented") commentDone(m);
         else if (m.type === "boi-state") onGameState(m);
@@ -4618,8 +4673,145 @@
       }
 
       // ---- SEARCH: a results page, players first, then levels ----
+      // The levels part is the desktop level browser: its SORT and every tag
+      // it can add (Legendary, Ultra, Official, Unverified, Blue Coin ones,
+      // the Sort+ ones for admins, difficulties), asked through the game's
+      // own query so a phone finds exactly what desktop finds.
       const SEARCH_PAGE = 24;
       let searchRun = 0;
+      let searchWaiting = false;
+      const sf = { sort: "upvotes", tags: [] };
+      // The game's lists, or a short copy of them until the game is up
+      const FALLBACK_SORTS = [
+        { key: "likes", label: "Popular" },
+        { key: "newest", label: "Recent" },
+        { key: "plays", label: "Most Plays" },
+        { key: "upvotes", label: "Top Rated" },
+        { key: "oldest", label: "Oldest" },
+        { key: "difficulty_asc", label: "Easiest First" },
+        { key: "difficulty_desc", label: "Hardest First" },
+      ];
+      function browserLists() {
+        const api = gameApi();
+        if (api && api.levelBrowser) {
+          try {
+            return api.levelBrowser();
+          } catch (e) {}
+        }
+        return { sorts: FALLBACK_SORTS, tags: [] };
+      }
+      function tagInfo(key) {
+        const t = browserLists().tags.find((x) => x.key === key);
+        return t || { key, label: key.toUpperCase(), color: "#555" };
+      }
+      function renderSearchFilters() {
+        const el = $("search-filters");
+        const lists = browserLists();
+        const sort = lists.sorts.find((s) => s.key === sf.sort) || lists.sorts[0];
+        const tagText = !sf.tags.length
+          ? "ANY"
+          : tagInfo(sf.tags[0]).label + (sf.tags.length > 1 ? " +" + (sf.tags.length - 1) : "");
+        el.innerHTML =
+          '<div class="lb-pick">' +
+          '<button class="lb-sel" id="sf-sort"><span class="k">SORT</span><span class="v">' + esc(sort.label.toUpperCase()) + "</span></button>" +
+          '<button class="lb-sel" id="sf-tags"><span class="k">TAGS</span><span class="v">' + esc(tagText.toUpperCase()) + "</span></button>" +
+          "</div>" +
+          (sf.tags.length ? '<div class="sf-chips"></div>' : "");
+        $("sf-sort").onclick = pickSearchSort;
+        $("sf-tags").onclick = pickSearchTags;
+        const chips = el.querySelector(".sf-chips");
+        if (!chips) return;
+        sf.tags.forEach((key) => {
+          const info = tagInfo(key);
+          const b = document.createElement("button");
+          b.className = "sf-chip";
+          b.style.background = info.color;
+          b.textContent = info.label.toUpperCase() + "  ✕";
+          b.onclick = () => {
+            sf.tags = sf.tags.filter((t) => t !== key);
+            renderSearchFilters();
+            runSearch();
+          };
+          chips.appendChild(b);
+        });
+        if (sf.tags.length > 1) {
+          const b = document.createElement("button");
+          b.className = "sf-chip clear";
+          b.textContent = "CLEAR ALL";
+          b.onclick = () => {
+            sf.tags = [];
+            renderSearchFilters();
+            runSearch();
+          };
+          chips.appendChild(b);
+        }
+      }
+      function pickSearchSort() {
+        openPick("SORT", (list, close) =>
+          browserLists().sorts.forEach((s) =>
+            list.appendChild(
+              pickRow(s.label.toUpperCase(), s.key === sf.sort, () => {
+                close();
+                if (s.key === sf.sort) return;
+                sf.sort = s.key;
+                renderSearchFilters();
+                runSearch();
+              }),
+            ),
+          ),
+        );
+      }
+      // Several tags at once, like desktop: tap to add or take one off,
+      // DONE searches
+      function pickSearchTags() {
+        const lists = browserLists();
+        if (!lists.tags.length) {
+          openPick("TAGS", (list) => {
+            list.innerHTML = '<div class="note" style="padding:20px 0;text-align:center">LOADING THE GAME...</div>';
+          });
+          return;
+        }
+        const before = sf.tags.join(",");
+        const draw = (list, close) => {
+          list.innerHTML = "";
+          const row = (t) => {
+            const on = sf.tags.includes(t.key);
+            const b = pickRow(t.label.toUpperCase(), on, () => {
+              sf.tags = on ? sf.tags.filter((k) => k !== t.key) : sf.tags.concat(t.key);
+              draw(list, close);
+            });
+            b.classList.add("tag");
+            b.style.borderLeftColor = t.color;
+            if (on) {
+              b.style.background = t.color;
+              b.style.borderColor = t.color;
+            }
+            return b;
+          };
+          const cats = lists.tags.filter((t) => !/^d\d+$/.test(t.key));
+          const diffs = lists.tags.filter((t) => /^d\d+$/.test(t.key));
+          list.insertAdjacentHTML("beforeend", '<div class="pick-head">CATEGORIES</div>');
+          cats.forEach((t) => list.appendChild(row(t)));
+          if (diffs.length) {
+            list.insertAdjacentHTML("beforeend", '<div class="pick-head">DIFFICULTY</div><div class="pick-grid sf-diffs"></div>');
+            const g = list.querySelector(".sf-diffs");
+            diffs.forEach((t) => g.appendChild(row(t)));
+          }
+          const done = document.createElement("button");
+          done.className = "btn pick-done";
+          done.textContent = "DONE";
+          done.onclick = close;
+          list.appendChild(done);
+        };
+        openPick("TAGS", draw);
+        // Closing the sheet any way (DONE, the cross, the dim) applies them
+        const stop = setInterval(() => {
+          if ($("pick").classList.contains("on")) return;
+          clearInterval(stop);
+          renderSearchFilters();
+          if (sf.tags.join(",") !== before) runSearch();
+        }, 150);
+      }
       function openSearch() {
         const page = $("search");
         if (!page.classList.contains("on")) {
@@ -4628,12 +4820,14 @@
           } catch (e) {}
         }
         page.classList.add("on");
-        if (!$("search-input").value) searchHint();
+        renderSearchFilters();
+        if (!$("search-input").value && !sf.tags.length) searchHint();
         setTimeout(() => $("search-input").focus(), 0);
       }
       function closeSearch(fromPop) {
         if (!$("search").classList.contains("on")) return;
         closeLayer(fromPop);
+        closePick();
         $("search").classList.remove("on");
         $("search-input").blur();
         if (!fromPop && history.state && history.state.boiSearch) {
@@ -4642,7 +4836,7 @@
         }
       }
       function searchHint() {
-        $("results").innerHTML = '<div class="feed-msg" style="height:auto;padding-top:60px">TYPE A LEVEL NAME OR A PLAYER</div>';
+        $("results").innerHTML = '<div class="feed-msg" style="height:auto;padding-top:60px">TYPE A LEVEL NAME OR A PLAYER<br>OR PICK TAGS</div>';
       }
       $("search-btn").onclick = openSearch;
       $("search-back").onclick = () => closeSearch(false);
@@ -4650,29 +4844,52 @@
       $("search-input").addEventListener("keydown", (e) => {
         if (e.key === "Enter") runSearch();
       });
+      // A page of levels: the game's browser query when it's up, a plain
+      // name/creator search otherwise
+      async function searchLevelsPage(q, page) {
+        const api = gameApi();
+        if (api && api.browseLevels) {
+          const r = await api.browseLevels({ searchTerm: q || undefined, sort: sf.sort, tags: sf.tags.slice(), page }, SEARCH_PAGE);
+          if (r && r.unavailable) return { unavailable: String(r.unavailable) };
+          return { rows: Array.from((r && r.levels) || []), more: !!(r && r.hasNext), emptyText: r && r.emptyText };
+        }
+        const r = await base()
+          .or("name.ilike.*" + q + "*,creator.ilike.*" + q + "*")
+          .order("plays", { ascending: false })
+          .order("id", { ascending: false })
+          .range(page * SEARCH_PAGE, page * SEARCH_PAGE + SEARCH_PAGE - 1);
+        if (r.error) throw r.error;
+        return { rows: r.data || [], more: (r.data || []).length === SEARCH_PAGE };
+      }
       async function runSearch() {
         // Characters that mean something to the filter syntax are dropped
         const q = $("search-input").value.replace(/[%,()*\_]/g, " ").replace(/\s+/g, " ").trim();
         $("search-input").blur();
-        if (!q) return searchHint();
+        searchWaiting = false;
+        const box = $("results");
+        if (!q && !sf.tags.length) {
+          ++searchRun;
+          return searchHint();
+        }
         if (!db) {
-          $("results").innerHTML = '<div class="feed-msg" style="height:auto">NOT CONNECTED</div>';
+          box.innerHTML = '<div class="feed-msg" style="height:auto">NOT CONNECTED</div>';
+          return;
+        }
+        // Tags need the game's query; wait for it rather than ignore them
+        if (!gameApi() && sf.tags.length) {
+          searchWaiting = true;
+          box.innerHTML = '<div class="feed-msg" style="height:auto;padding-top:60px">LOADING...</div>';
           return;
         }
         const run = ++searchRun;
-        const box = $("results");
         box.innerHTML = '<div class="feed-msg" style="height:auto;padding-top:60px">SEARCHING...</div>';
         const like = "%" + q + "%";
-        const levelsQuery = (from) =>
-          base()
-            .or("name.ilike.*" + q + "*,creator.ilike.*" + q + "*")
-            .order("plays", { ascending: false })
-            .order("id", { ascending: false })
-            .range(from, from + SEARCH_PAGE - 1);
-        const [players, levels] = await Promise.all([
-          db.from("users").select("username").ilike("username", like).limit(12)
-            .then((r) => (r.error ? [] : r.data || []), () => []),
-          levelsQuery(0).then((r) => (r.error ? null : r.data || []), () => null),
+        const [players, first] = await Promise.all([
+          q
+            ? db.from("users").select("username").ilike("username", like).limit(12)
+                .then((r) => (r.error ? [] : r.data || []), () => [])
+            : Promise.resolve([]),
+          searchLevelsPage(q, 0).catch(() => null),
         ]);
         if (run !== searchRun) return;
         box.innerHTML = "";
@@ -4694,25 +4911,34 @@
           });
         }
         box.insertAdjacentHTML("beforeend", '<div class="res-label">LEVELS</div>');
-        if (levels === null) {
+        if (first === null) {
           box.insertAdjacentHTML("beforeend", '<div class="empty">COULD NOT LOAD LEVELS</div>');
           return;
         }
-        if (!levels.length) {
-          box.insertAdjacentHTML("beforeend", '<div class="empty">NO LEVELS FOUND FOR ' + esc(q.toUpperCase()) + "</div>");
+        if (first.unavailable) {
+          box.insertAdjacentHTML("beforeend", '<div class="empty">' + esc(first.unavailable.toUpperCase()) + "</div>");
+          return;
+        }
+        if (!first.rows.length) {
+          const msg = first.emptyText || (q ? "NO LEVELS FOUND FOR " + q : "NO LEVELS FOUND");
+          box.insertAdjacentHTML("beforeend", '<div class="empty">' + esc(msg.toUpperCase()) + "</div>");
           return;
         }
         const grid = document.createElement("div");
         grid.className = "grid3";
         box.appendChild(grid);
         const found = [];
+        const seen = new Set();
+        let page = 0;
         const addLevels = (rows) =>
           rows.forEach((row) => {
+            if (seen.has(row.id)) return;
+            seen.add(row.id);
             const i = found.push(row) - 1;
             grid.appendChild(levelThumb(row, () => openRowsAsFeed(found, i)));
           });
-        addLevels(levels);
-        if (levels.length === SEARCH_PAGE) {
+        addLevels(first.rows);
+        if (first.more) {
           const more = document.createElement("button");
           more.className = "btn more-btn";
           more.textContent = "MORE LEVELS";
@@ -4720,14 +4946,17 @@
           more.onclick = async () => {
             more.disabled = true;
             more.textContent = "LOADING...";
-            const r = await levelsQuery(found.length).catch(() => ({ error: true }));
+            const r = await searchLevelsPage(q, page + 1).catch(() => null);
             if (run !== searchRun) return;
-            const rows = (!r.error && r.data) || [];
-            addLevels(rows);
             more.disabled = false;
+            if (!r || r.unavailable) {
+              more.textContent = "TRY AGAIN";
+              return;
+            }
+            page++;
+            addLevels(r.rows);
             more.textContent = "MORE LEVELS";
-            if (r.error) more.textContent = "TRY AGAIN";
-            else if (rows.length < SEARCH_PAGE) more.remove();
+            if (!r.more) more.remove();
           };
         }
       }

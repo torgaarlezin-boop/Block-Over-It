@@ -309,6 +309,34 @@
     // A phone on its side has little height: the board gets narrower and
     // its rows tighter so it doesn't run into the controls
     "@media (max-width:900px) and (max-height:500px){#lv-hud .lv-board{width:180px;padding:4px 7px}#lv-hud .lv-row{padding:3px 0}#lv-hud .lv-code{font-size:16px;letter-spacing:3px}}",
+    // ---- a phone: one strip, a line for notes, the players folded, the
+    // rest in MENU ----
+    // Under the ESC row; in a race under the race clock too (the old bar
+    // sat on top of the clock, so a phone never saw its time)
+    "#lv-hud .lv-bar.lv-phone{top:calc(var(--safe-t, 0px) + var(--touch, 48px) + 24px);left:10px;right:10px;transform:none;width:auto;max-width:none;display:flex;flex-direction:column;align-items:stretch;gap:6px;flex-wrap:nowrap}",
+    "#lv-hud.lv-clock .lv-bar.lv-phone{top:calc(var(--safe-t, 0px) + var(--touch, 48px) + 50px)}",
+    "#lv-hud .lv-phone-board .lv-sub{display:none}",
+    "#lv-hud .lv-strip{display:flex;gap:6px;align-items:stretch}",
+    "#lv-hud .lv-roombtn{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 10px;font:inherit;font-weight:900;text-transform:uppercase;cursor:pointer;text-align:left}",
+    "#lv-hud .lv-roombtn .lv-rcode{flex:none;font-size:17px;letter-spacing:3px;text-shadow:2px 2px 0 #335699}",
+    "#lv-hud .lv-roombtn .lv-rcount{flex:1;min-width:0;color:#bbb;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    "#lv-hud .lv-roombtn .lv-caret{flex:none;width:0;height:0;border:6px solid transparent;border-top-color:#bbb;border-bottom:0}",
+    "#lv-hud .lv-roombtn.open .lv-caret{border-top:0;border-bottom:6px solid #bbb}",
+    "#lv-hud .lv-bar.lv-phone .boi-btn{flex:none;min-height:40px;padding:5px 12px;font-size:12px}",
+    "#lv-hud .lv-notes{display:flex;flex-direction:column;gap:6px;align-items:center}",
+    "#lv-hud .lv-bar.lv-phone .lv-note{padding:6px 10px;font-size:12px;text-align:center;max-width:100%;box-sizing:border-box}",
+    "#lv-hud .lv-board.lv-phone-board{top:calc(var(--lv-bar-bottom, 120px) + 6px);left:10px;width:min(280px,calc(100vw - 20px))}",
+    "#lv-hud .lv-board.lv-phone-board.lv-shut{display:none}",
+    // The MENU sheet
+    ".lv-pick .lv-menu-panel{width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:12px 12px 14px}",
+    ".lv-menu-panel .lv-sk-title{margin-bottom:2px}",
+    ".lv-menu-panel .lv-mlabel{color:#bbb;font-size:11px;font-weight:900;letter-spacing:2px;margin-top:4px}",
+    ".lv-menu-panel .lv-mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}",
+    ".lv-menu-panel .boi-btn{width:100%;min-height:44px;font-size:13px}",
+    ".lv-menu-panel .lv-minfo{color:#ddd;font-size:12px;font-weight:bold;letter-spacing:1px;line-height:1.4}",
+    ".lv-menu-panel .boi-btn.lv-red{background:#8a2a2a;border-color:#5a1616}",
+    ".lv-menu-panel select{width:100%}",
+    ".lv-menu-panel > div:has(> select){width:100%}",
     // ---- in the level itself ----
     ".lv-racer{position:absolute;left:0;top:0;box-sizing:border-box;background-repeat:no-repeat;background-position:center;background-size:contain}",
     ".lv-trail{position:absolute;left:0;top:0;pointer-events:none;background-repeat:no-repeat;background-position:center;background-size:contain}",
@@ -940,6 +968,8 @@
     } catch (e) {}
     relaying = false;
     closeInvitePanel();
+    closeRoomMenu();
+    phoneBoardOpen = false;
     currentGameMode = prevGameMode || "campaign";
     setRoomLink(null);
     stopRun();
@@ -1186,6 +1216,7 @@
       });
       if (inIt && r.startedRound !== st.round) {
         r.startedRound = st.round;
+        if (phoneUi()) phoneBoardOpen = false;
         startRound(st);
       } else if (!inIt && r.spectRound !== st.round) {
         r.spectRound = st.round;
@@ -1196,6 +1227,7 @@
       if (r.showoffRound !== st.round) {
         r.showoffRound = st.round;
         enterShowoff(st);
+        if (phoneUi()) setPhoneBoard(true);
       }
     } else if (!st.ev) {
       stopPicker();
@@ -4097,6 +4129,12 @@
   function hudTick(t) {
     if (!hud) return;
     var timer = document.getElementById("timer-display");
+    // The phone strip moves down out of the clock's way while it shows
+    var clock = run.kind === "race";
+    if (hud.clock !== clock) {
+      hud.clock = clock;
+      hud.root.classList.toggle("lv-clock", clock);
+    }
     if (run.kind === "race") {
       var exact = run.finished && room.myFinish != null;
       if (exact || t - run.timerAt >= TIMER_EVERY_MS) {
@@ -4145,6 +4183,11 @@
   // relaid the panel even when nothing on it had changed.
   function renderBoard() {
     if (!room || !hud) return;
+    var phone = phoneUi();
+    hud.board.classList.toggle("lv-phone-board", phone);
+    hud.board.classList.toggle("lv-shut", phone && !phoneBoardOpen);
+    updateStrip();
+    if (phone && !phoneBoardOpen) return;
     var next = el("div");
     fillBoard(next);
     var html = next.innerHTML;
@@ -4170,7 +4213,15 @@
   }
   function fillBoard(b) {
     var r = room;
-    hud.board.classList.toggle("lv-folded", boardHidden);
+    // A phone has the room's name and the fold on its strip
+    var phone = phoneUi();
+    var hidden = boardHidden && !phone;
+    hud.board.classList.toggle("lv-folded", hidden);
+    if (phone) {
+      hud.board.classList.toggle("lv-ev", !!r.state.ev);
+      if (r.state.ev) return fillEventBoard(b);
+      return fillBoardRows(b);
+    }
     var top = el("div", "lv-board-top");
     var code = el("div", "lv-code", "ROOM " + r.code);
     top.appendChild(code);
@@ -4186,6 +4237,10 @@
     hud.board.classList.toggle("lv-ev", !!r.state.ev && !boardHidden);
     if (boardHidden) return;
     if (r.state.ev) return fillEventBoard(b);
+    fillBoardRows(b);
+  }
+  function fillBoardRows(b) {
+    var r = room;
     var sub = el("div", "lv-sub");
     sub.appendChild(seats(r.members.length, roomSize(r)));
     sub.appendChild(document.createTextNode(r.state.priv ? "PRIVATE" : "PUBLIC"));
@@ -4373,11 +4428,19 @@
     var r = room;
     var st = r.state;
     var host = isHost();
-    var key = [host, st.phase, st.maxDiff, st.priv, r.starting, r.hostId, nameOf(r.hostId, ""), st.ev ? st.ev.m : "", st.env, st.coll, !!st.tag].join("|");
+    var phone = phoneUi();
+    var key = [phone, host, st.phase, st.maxDiff, st.priv, r.starting, r.hostId, nameOf(r.hostId, ""), st.ev ? st.ev.m : "", st.env, st.coll, !!st.tag].join("|");
     if (key === r.barKey) return;
     r.barKey = key;
     var bar = hud.bar;
     bar.innerHTML = "";
+    bar.classList.toggle("lv-phone", phone);
+    if (phone) {
+      renderPhoneBar(bar);
+      if (roomMenu) fillRoomMenu();
+      watchPanels();
+      return;
+    }
     if (st.ev) {
       // The Level Awards: nothing to start or pick. A preview or a replay
       // can skip ahead; on the day everyone plays it as it happens.
@@ -4453,6 +4516,210 @@
     watchPanels();
   }
 
+  // ---- A PHONE ------------------------------------------------------------------
+  // The desktop bar is eight buttons across; on a phone that was four rows
+  // over the top half of the level. Here it is one strip -- the room (tap:
+  // the players), START or END for the host, MENU -- and a line for notes.
+  // Everything else (the host's settings, INVITE, LEAVE) is in MENU.
+  function phoneUi() {
+    return (
+      document.body.classList.contains("mobile-mode") ||
+      !!(window.matchMedia && window.matchMedia("(max-width:900px)").matches)
+    );
+  }
+  // The players under the strip: folded unless opened, and opened by
+  // itself for a race's results
+  var phoneBoardOpen = false;
+  function setPhoneBoard(open) {
+    phoneBoardOpen = !!open;
+    if (hud) hud.boardHtml = null;
+    renderBoard();
+    watchPanels();
+  }
+  function renderPhoneBar(bar) {
+    var r = room;
+    var st = r.state;
+    var host = isHost();
+    var strip = el("div", "lv-strip");
+    var roomBtn = el("button", "lv-roombtn lv-block");
+    roomBtn.type = "button";
+    roomBtn.appendChild(el("span", "lv-rcode", r.code));
+    hud.roomCount = roomBtn.appendChild(el("span", "lv-rcount", ""));
+    roomBtn.appendChild(el("span", "lv-caret"));
+    roomBtn.onmousedown = function (e) {
+      e.preventDefault();
+    };
+    roomBtn.onclick = function () {
+      setPhoneBoard(!phoneBoardOpen);
+    };
+    hud.roomBtn = roomBtn;
+    strip.appendChild(roomBtn);
+    if (st.ev) {
+      if (host && st.ev.m !== "live") strip.appendChild(barButton("SKIP", "blue", evSkip));
+    } else if (host && st.phase !== "race") {
+      var go = barButton(r.starting ? "PICKING..." : "START", "blue", hostStart);
+      go.disabled = r.starting;
+      strip.appendChild(go);
+    } else if (host && st.phase === "race") {
+      strip.appendChild(barButton("END", "", endRace));
+    }
+    strip.appendChild(barButton("MENU", "", openRoomMenu));
+    bar.appendChild(strip);
+    var notes = el("div", "lv-notes");
+    // Who starts it, for everyone else in the lobby
+    if (!st.ev && !host && st.phase === "lobby")
+      notes.appendChild(el("div", "lv-note lv-block", "WAITING FOR " + nameOf(r.hostId, "THE HOST")));
+    hud.note = notes.appendChild(el("div", "lv-note lv-block", st.ev ? evNote : ""));
+    hud.flash = notes.appendChild(el("div", "lv-note lv-block lv-flash", ""));
+    bar.appendChild(notes);
+    updateStrip();
+  }
+  // The strip's count, kept up as people come and go
+  function updateStrip() {
+    if (!hud || !hud.roomCount || !room || !document.body.contains(hud.roomCount)) return;
+    var r = room;
+    var n = r.members.length;
+    var text;
+    if (r.state.phase === "race") {
+      var racing = (r.state.players || []).length;
+      text = racing + " RACING";
+    } else if (r.state.phase === "showoff") text = "RESULTS";
+    else text = n + " / " + roomSize(r) + (n === 1 ? " PLAYER" : " PLAYERS");
+    if (hud.roomCount.textContent !== text) hud.roomCount.textContent = text;
+    hud.roomBtn.classList.toggle("open", phoneBoardOpen);
+  }
+
+  var roomMenu = null;
+  function openRoomMenu() {
+    if (!room) return;
+    closeRoomMenu();
+    closeInvitePanel();
+    var wrap = el("div", "lv-pick");
+    var panel = el("div", "lv-menu-panel lv-block");
+    wrap.appendChild(panel);
+    wrap.onclick = function (e) {
+      if (e.target === wrap) closeRoomMenu();
+    };
+    document.body.appendChild(wrap);
+    roomMenu = { wrap: wrap, panel: panel };
+    fillRoomMenu();
+  }
+  function closeRoomMenu() {
+    if (!roomMenu) return;
+    roomMenu.wrap.remove();
+    roomMenu = null;
+  }
+  function menuButton(text, cls, onClick) {
+    var b = el("button", "boi-btn" + (cls ? " " + cls : ""), text);
+    b.type = "button";
+    b.onmousedown = function (e) {
+      e.preventDefault();
+    };
+    b.onclick = function () {
+      b.blur();
+      onClick();
+    };
+    return b;
+  }
+  // Built again whenever the room's settings change while it is open
+  function fillRoomMenu() {
+    if (!roomMenu) return;
+    if (!room) return closeRoomMenu();
+    var p = roomMenu.panel;
+    var r = room;
+    var st = r.state;
+    var host = isHost();
+    p.innerHTML = "";
+    p.appendChild(el("div", "lv-sk-title", "ROOM " + r.code));
+    if (!st.ev && host && st.phase !== "race") {
+      p.appendChild(el("div", "lv-mlabel", "HARDEST LEVEL"));
+      var items = [];
+      for (var d = 1; d <= 10; d++) items.push({ value: String(d), label: diffName(d) });
+      p.appendChild(
+        makeBlockDropdown(items, String(st.maxDiff), function (v) {
+          if (isHost() && room.state.phase !== "race")
+            hostSetState({ maxDiff: clamp(Math.round(num(v, 5)), 1, 10) });
+        }),
+      );
+      var envIds = window.boiOwnedEnvironments ? window.boiOwnedEnvironments() : ["default"];
+      var here = st.env || "default";
+      if (envIds.indexOf(here) === -1) envIds = [here].concat(envIds);
+      if (envIds.length > 1) {
+        p.appendChild(el("div", "lv-mlabel", "LOBBY"));
+        p.appendChild(
+          makeBlockDropdown(
+            envIds.map(function (id) {
+              return { value: id, label: window.boiEnvironment(id).name.toUpperCase() };
+            }),
+            here,
+            function (v) {
+              if (isHost() && room.state.phase !== "race") hostSetState({ env: cleanEnv(v) });
+            },
+          ),
+        );
+      }
+      p.appendChild(el("div", "lv-mlabel", "ROOM"));
+      var g = el("div", "lv-mgrid");
+      g.appendChild(
+        menuButton(st.priv ? "PRIVATE" : "PUBLIC", "", function () {
+          if (isHost()) hostSetState({ priv: !room.state.priv });
+        }),
+      );
+      g.appendChild(
+        menuButton(st.coll === false ? "COLLISIONS OFF" : "COLLISIONS ON", "", function () {
+          if (isHost()) hostSetState({ coll: room.state.coll === false });
+        }),
+      );
+      if (st.phase === "lobby")
+        g.appendChild(
+          menuButton(st.tag ? "STOP TAG" : "PLAY TAG", "", function () {
+            if (!isHost() || room.state.phase !== "lobby") return;
+            if (room.state.tag) hostSetState({ tag: null });
+            else hostPickIt();
+            closeRoomMenu();
+          }),
+        );
+      p.appendChild(g);
+    } else if (!st.ev) {
+      // What the host has set, for everyone else
+      p.appendChild(
+        el(
+          "div",
+          "lv-minfo",
+          "HOST: " + nameOf(r.hostId, "-") + "\nHARDEST LEVEL: " + diffName(st.maxDiff) +
+            "\nCOLLISIONS " + (st.coll === false ? "OFF" : "ON") + " · " + (st.priv ? "PRIVATE" : "PUBLIC"),
+        ),
+      ).style.whiteSpace = "pre-line";
+    }
+    var g2 = el("div", "lv-mgrid");
+    if (!st.ev || st.ev.m === "live")
+      g2.appendChild(
+        menuButton("INVITE", "", function () {
+          closeRoomMenu();
+          openInvitePanel();
+        }),
+      );
+    g2.appendChild(
+      menuButton("LEAVE ROOM", "lv-red", function () {
+        closeRoomMenu();
+        askLeave();
+      }),
+    );
+    p.appendChild(g2);
+    p.appendChild(menuButton("CLOSE", "", closeRoomMenu));
+  }
+  // Turning the phone round can cross the line between the two layouts
+  window.addEventListener("resize", function () {
+    if (!room || !hud) return;
+    var phone = phoneUi();
+    if (hud.phone === phone) return;
+    hud.phone = phone;
+    room.barKey = "";
+    hud.boardHtml = null;
+    renderBar();
+    renderBoard();
+  });
+
   // ---- THE BLUE COIN FOR A WIN ----------------------------------------------------
   // Winning a race on a level above difficulty LIVE_COIN_MIN_DIFF pays the
   // winner one Blue Coin -- when there was somebody to beat (two racers or
@@ -4527,22 +4794,27 @@
   window.addEventListener(
     "keydown",
     function (e) {
-      if (invitePanel && e.key === "Escape") {
+      if ((invitePanel || roomMenu) && e.key === "Escape") {
         e.stopImmediatePropagation();
         e.preventDefault();
         closeInvitePanel();
+        closeRoomMenu();
       }
     },
     true,
   );
 
   // ---- LEAVING ------------------------------------------------------------------
-  function askLeave() {
+  // always: ask even outside a race (a phone's back gesture is easy to
+  // make by accident)
+  function askLeave(always) {
     if (!room) return;
-    if (run && run.kind === "race" && !run.finished && typeof popupManager === "object") {
+    var racing = run && run.kind === "race" && !run.finished;
+    if ((racing || always === true) && typeof popupManager === "object") {
+      if (document.querySelector(".popup-overlay")) return;
       popupManager.show({
         title: "LEAVE THE ROOM?",
-        message: "You'll drop out of this race.",
+        message: racing ? "You'll drop out of this race." : "You'll leave room " + room.code + ".",
         buttons: [
           { text: "LEAVE", onClick: function () { leaveRoom(); } },
           { text: "STAY", class: "secondary", onClick: function () {} },
@@ -5267,6 +5539,18 @@
     startEvent: startEvent,
     emote: sendEmote,
     joinCode: joinCode,
+    // The phone app's back gesture: shuts MENU or INVITE, else asks before
+    // leaving the room. False when not in a room.
+    back: function () {
+      if (invitePanel || roomMenu) {
+        closeInvitePanel();
+        closeRoomMenu();
+        return true;
+      }
+      if (!room) return false;
+      askLeave(true);
+      return true;
+    },
     // For testing from the console
     debug: function () {
       return {
