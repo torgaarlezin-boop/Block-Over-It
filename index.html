@@ -3410,23 +3410,6 @@
         color: #4d8ce0;
         line-height: 1;
       }
-      /* Holiday Blue Coins: a red square and count under the blue balance */
-      .holiday-balance {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        font-size: 0.95rem;
-        font-weight: 900;
-        color: #e0443a;
-        line-height: 1.2;
-        cursor: help;
-      }
-      .holiday-balance::before {
-        content: "";
-        width: 0.7em;
-        height: 0.7em;
-        background: #c0392b;
-      }
       .shop-balance-label {
         font-size: 0.6rem;
         color: #7d8fa8;
@@ -13115,7 +13098,7 @@
       // today's custom allowance is gone.
       const blueCoinWallet = {
         balance: 0,
-        // Holiday Blue Coins (red, users.holiday_coins): from Present Crates.
+        // Holiday coins (users.holiday_coins): from Present Crates.
         // They count for anything the game sells, never for players.
         holiday: 0,
         loaded: false,
@@ -13363,7 +13346,7 @@
             (playerSale ? blueCoinWallet.balance : gameCoins()) +
             "." +
             (playerSale && blueCoinWallet.holiday > 0
-              ? " Holiday Blue Coins can't buy from other players."
+              ? " Holiday coins can't buy from other players."
               : ""),
           () => {},
         );
@@ -13432,22 +13415,12 @@
 
       // Anything showing the balance re-reads it from the wallet. Cheap enough
       // to just call after every change rather than wiring up subscriptions.
-      // The red Holiday Blue Coins, shown under a balance (hidden at 0)
-      function holidayBalanceHTML() {
-        const n = blueCoinWallet.holiday;
-        return (
-          '<div class="holiday-balance" data-holiday-balance title="Holiday Blue Coins: from Present Crates. They buy anything the game sells, but never buy from or go to other players."' +
-          (n > 0 ? "" : ' style="display:none"') +
-          ">+" + n + "</div>"
-        );
-      }
       function updateBlueCoinDisplays() {
+        // data-bluecoin-balance="game": what the game's own shop takes,
+        // Holiday coins included
         document.querySelectorAll("[data-bluecoin-balance]").forEach((el) => {
-          el.textContent = blueCoinWallet.balance;
-        });
-        document.querySelectorAll("[data-holiday-balance]").forEach((el) => {
-          el.textContent = "+" + blueCoinWallet.holiday;
-          el.style.display = blueCoinWallet.holiday > 0 ? "" : "none";
+          el.textContent =
+            el.dataset.bluecoinBalance === "game" ? gameCoins() : blueCoinWallet.balance;
         });
       }
 
@@ -17635,10 +17608,9 @@
         head.innerHTML =
           '<div class="shop-balance">' +
           blueCoinSquareHTML(18) +
-          '<div><div class="shop-balance-num" data-bluecoin-balance>' +
-          blueCoinWallet.balance +
+          '<div><div class="shop-balance-num" data-bluecoin-balance' +
+          (shopState.tab === "game" ? '="game">' + gameCoins() : ">" + blueCoinWallet.balance) +
           "</div>" +
-          holidayBalanceHTML() +
           '<div class="shop-balance-label">Blue Coins</div></div></div>' +
           '<div class="shop-tabs">' +
           [
@@ -19673,7 +19645,7 @@
       function presentRewardName(key) {
         const r = PRESENT_REWARDS[key];
         if (!r) return key;
-        if (r.coins) return r.coins + " Holiday Blue Coins";
+        if (r.coins) return r.coins + " Holiday coins";
         if (r.skin) return skinDisplayName(r.skin);
         if (r.pass) return "Blockydays Blockpass";
         return HACKER_TOKEN_NAME;
@@ -19931,7 +19903,7 @@
         const color = reward.skin
           ? (skin_definitions[reward.skin] || {}).color || "#444"
           : reward.coins
-            ? "#4a1b1b"
+            ? "#1b2d4a"
             : reward.pass
               ? "#10273a"
               : "#0d2b14";
@@ -19961,7 +19933,7 @@
               : reward.pass
                 ? "Every Blockpass reward in Blockydays is yours to reach."
                 : reward.coins
-                  ? "Red Holiday Blue Coins buy anything in the game's shop, but not from other players."
+                  ? "Holiday coins buy anything in the game's shop, but not from other players."
                   : "Present Crate";
 
         const buttons = document.getElementById("crate-reveal-buttons");
@@ -42878,7 +42850,7 @@
           .from("users")
           .select(
             "skins, data, beaten_levels, streak, last_login" +
-              (blueCoinsSupported ? ", bluecoins" : ""),
+              (blueCoinsSupported ? ", bluecoins, holiday_coins" : ""),
           )
           .eq("username", username)
           .single();
@@ -42894,7 +42866,7 @@
           skins: asStoredArray(data.skins),
           beatenLevels: asStoredArray(data.beaten_levels),
           userData: data.data,
-          blueCoinCurrency: data.bluecoins || 0,
+          blueCoinCurrency: (data.bluecoins || 0) + (data.holiday_coins || 0),
           streak: profileStreak(data),
           sourceView,
           sourceContext,
@@ -46043,7 +46015,7 @@
           // Your own profile shows the live wallet; someone else's shows the
           // balance that came back with their row.
           const walletBalance = isMyProfile
-            ? blueCoinWallet.balance
+            ? gameCoins()
             : data.blueCoinCurrency || 0;
 
           statsDiv.innerHTML = `
@@ -46054,8 +46026,7 @@
                               </div>
                               <div id="bluecoin-currency-box" style="${boxStyle} ${isMyProfile ? "cursor:pointer; transition: transform 0.2s;" : ""} border-color:#2a4a7a; background:#12203a;">
                                   <div style="font-size:0.8rem; color:#aaa; margin-bottom:5px; display:flex; align-items:center; justify-content:center; gap:5px;">${blueCoinSquareHTML(10)} CURRENCY</div>
-                                  <div style="font-size:1.5rem; font-weight:bold; color:#4d8ce0;"${isMyProfile ? " data-bluecoin-balance" : ""}>${walletBalance}</div>
-                                  ${isMyProfile ? holidayBalanceHTML() : ""}
+                                  <div style="font-size:1.5rem; font-weight:bold; color:#4d8ce0;"${isMyProfile ? ' data-bluecoin-balance="game"' : ""}>${walletBalance}</div>
                                   ${isMyProfile ? '<div style="font-size:0.7rem; color:#888; letter-spacing:1px; margin-top:5px;">OPEN SHOP</div>' : ""}
                               </div>
                               <div style="${boxStyle}">
