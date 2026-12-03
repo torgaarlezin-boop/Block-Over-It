@@ -18929,49 +18929,6 @@
       // written in one go on the server; then every Blockpass step already
       // reached is paid
       let cityBuying = false;
-      // The Blockpass icon beside the shop: the season's page, and the
-      // buy straight away unless the pass is already yours
-      async function openBlockpass() {
-        showMenu("city");
-        if (!currentUser) return;
-        await loadCity(60000);
-        if (currentMenuView === "city" && cityReady() && !city.pass && cityStarted()) buyBlockpass();
-      }
-      // The server's buy (boi_buy_blockpass) with no popups of its own: the
-      // result ({ok, reason}), or null when it never went (another buy on,
-      // or an old copy of the page). On a buy every reached step is paid.
-      async function buyBlockpassNow(S) {
-        S = S || activeSeason();
-        const user = currentUser;
-        if (!user || !_supabase || cityBuying) return null;
-        cityBuying = true;
-        if (currentMenuView === "city") drawCity();
-        let res = null;
-        try {
-          if (await blockIfStale()) return null;
-          const { data, error } = await _supabase.rpc("boi_buy_blockpass", {
-            p_username: user,
-            p_season: S.key,
-          });
-          if (error) checkSessionError(error);
-          res = error ? { ok: false, reason: "error" } : data || { ok: false, reason: "error" };
-        } catch (e) {
-          res = { ok: false, reason: "error" };
-        } finally {
-          cityBuying = false;
-        }
-        if (currentUser !== user) return res;
-        if (res.ok || res.reason === "already") {
-          gotSeasonPass(user, S.key);
-          if (typeof res.balance === "number") {
-            blueCoinWallet.balance = res.balance; noteHoliday(res);
-            updateBlueCoinDisplays();
-          }
-          claimCityRewards();
-        }
-        if (currentMenuView === "city") drawCity();
-        return res;
-      }
       function buyBlockpass() {
         if (!currentUser) return openLoginModal();
         if (cityBuying || city.pass) return;
@@ -18992,11 +18949,32 @@
             " Blue Coins? It unlocks every Blockpass reward in " + S.title + ".",
           async () => {
             const user = currentUser;
-            const res = await buyBlockpassNow(S);
-            if (!res || currentUser !== user) return;
+            cityBuying = true;
+            if (currentMenuView === "city") drawCity();
+            let res = null;
+            try {
+              if (await blockIfStale()) return;
+              const { data, error } = await _supabase.rpc("boi_buy_blockpass", {
+                p_username: user,
+                p_season: S.key,
+              });
+              if (error) checkSessionError(error);
+              res = error ? { ok: false, reason: "error" } : data || { ok: false, reason: "error" };
+            } catch (e) {
+              res = { ok: false, reason: "error" };
+            } finally {
+              cityBuying = false;
+            }
+            if (currentUser !== user) return;
             if (res.ok || res.reason === "already") {
+              gotSeasonPass(user, S.key);
+              if (typeof res.balance === "number") {
+                blueCoinWallet.balance = res.balance; noteHoliday(res);
+                updateBlueCoinDisplays();
+              }
               if (res.ok)
                 showPopup("BLOCKPASS", "You have the Blockpass for " + S.title + "!", () => {});
+              claimCityRewards();
             } else {
               showPopup(
                 "BLOCKPASS",
@@ -44389,15 +44367,6 @@
               mobEventBtn.onclick = () => showMenu("city");
               container.appendChild(mobEventBtn);
 
-              // The Blockpass, beside the season
-              const mobPassBtn = document.createElement("button");
-              mobPassBtn.className = "mobile-icon-btn pass-btn-mobile mobile-fixed-btn";
-              mobPassBtn.setAttribute("aria-label", "Blockpass");
-              mobPassBtn.style.cssText =
-                "position: fixed; bottom: calc(20px + var(--safe-b)); left: calc(140px + var(--safe-l)); width: 50px; height: 50px; z-index: 100; display:flex; border-color:#f1c40f; color:#f1c40f;";
-              mobPassBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path fill-rule="evenodd" d="M2 6h20v4a2 2 0 0 0 0 4v4H2v-4a2 2 0 0 0 0-4zM9 9h6v2H9zM8 13h8v2H8z"/></svg>`;
-              mobPassBtn.onclick = () => openBlockpass();
-              container.appendChild(mobPassBtn);
             } else if (blocktoberRunning()) {
               const mobEventBtn = document.createElement("button");
               mobEventBtn.className =
@@ -56577,92 +56546,6 @@
               tags: levelBrowserTags().map((t) => ({ key: t.key, label: t.label, color: t.color })),
             }),
             browseLevels: (ctx, pageSize) => queryLevelBrowserPage(ctx, pageSize),
-            // The season and its Blockpass, for the app's own Blockpass page:
-            // every step with the game's own picture of it (shop-card-stage
-            // markup, drawn in the app with the game's stylesheet)
-            season: () => {
-              const S = activeSeason();
-              const signedIn = !!currentUser;
-              const ready = signedIn && cityReady();
-              const progress = ready ? city.progress : 0;
-              const pass = ready && city.pass;
-              const stage = (r) => {
-                if (r.skin)
-                  return (
-                    '<div class="shop-card-stage bt-stage"><div class="shop-card-preview" style="' +
-                    shopSkinPreviewCSS(r.skin) +
-                    '"></div><div class="skin-platform"></div></div>'
-                  );
-                if (r.item) return itemStageHTML(r.item, 46);
-                return "";
-              };
-              const safe = (f, d) => {
-                try {
-                  return f();
-                } catch (e) {
-                  return d;
-                }
-              };
-              return {
-                key: S.key,
-                title: S.title,
-                number: S.number,
-                started: seasonStarted(S),
-                startsText: S.startsText,
-                more: S.more || "",
-                signedIn,
-                ready,
-                progress,
-                goal: S.goal,
-                pass,
-                buying: cityBuying,
-                price: cityPassPrice(),
-                fullPrice: CITY_PASS_PRICE,
-                coins: signedIn ? safe(() => gameCoins(), 0) : 0,
-                boost: cityBoostOn(S),
-                skin: signedIn ? safe(() => skinPreviewCSS(emoteSkin()), "") : "",
-                pages: S.pages.map((p, i) => ({
-                  name: p.name || "Page " + (i + 1),
-                  from: p.from,
-                  end: p.end,
-                  rewards: p.rewards.map((r) => ({
-                    at: r.at,
-                    key: r.key,
-                    free: !!r.free,
-                    kind: r.skin ? "skin" : r.item ? "item" : "coins",
-                    id: r.skin || r.item || null,
-                    coins: r.coins || 0,
-                    name: safe(() => cityRewardName(r), ""),
-                    claimed: ready && city.claimed.has(r.key),
-                    stage: safe(() => stage(r), ""),
-                    vars: r.skin || r.item ? safe(() => skinCardVarsCSS(r.skin || r.item), "") : "",
-                  })),
-                })),
-                due: ready ? cityDue().length : 0,
-                presents:
-                  S.key === "blockydays" && signedIn && presentsReady()
-                    ? {
-                        on: presents.on,
-                        unopened: presents.unopened,
-                        toward: presents.levelsToward,
-                        per: presents.levelsPer,
-                        waiting: presents.waiting,
-                        art: safe(() => presentArtHTML(), ""),
-                      }
-                    : null,
-              };
-            },
-            // Reads it again (and the sale clock, and the Present Crates)
-            loadSeason: async () => {
-              await Promise.all([
-                loadBlackFridayClock().catch(() => {}),
-                activeSeason().key === "blockydays" && currentUser ? loadPresents() : null,
-                loadCity(),
-              ]);
-            },
-            buyBlockpass: () => buyBlockpassNow(),
-            // Pays the reached steps (their popups show the game)
-            claimSeason: () => claimCityRewards(),
             // A level's tags exactly as the desktop level page draws them
             // (Legendary, Ultra, Beaten, Blue Coin, Impossible, Featured,
             // Level Awards), then its "Difficulty:" line
@@ -56812,7 +56695,10 @@
             const bare =
               currentMenuView === "main" &&
               !activeLevelDisplay &&
-              !document.querySelector(".popup-overlay");
+              !document.querySelector(".popup-overlay") &&
+              // A full-screen skin, emote or loading screen (the app's
+              // Blockpass page opens them on their own)
+              !document.getElementById("skin-viewer");
             if (!bare) seen = true;
             idle = bare && seen ? idle + 1 : 0;
             if (idle >= 2) {
@@ -56891,6 +56777,8 @@
             else pops[pops.length - 1].remove();
             return;
           }
+          // A full-screen skin, emote or loading screen: shut it
+          if (document.getElementById("skin-viewer")) return void closeSkinViewer();
           // In a LIVE room: shut its MENU / INVITE, or ask before leaving
           if (window.BoiLive && window.BoiLive.back && window.BoiLive.back()) return;
           if (activeLevelDisplay) {
@@ -57563,21 +57451,6 @@
               return;
             }
             if (m.view === "profile") return openUserProfile(m.name, "main");
-            // The app's Blockpass icon: the season's page and the buy
-            if (m.view === "blockpass") return void openBlockpass();
-            // The app's Blockpass page: a Present Crate opened
-            if (m.view === "present") {
-              showMenu("city");
-              return void openPresentCrate();
-            }
-            // A reward's picture, full screen
-            if (m.view === "preview") {
-              const id = String(m.id || "");
-              if (id.startsWith("loading:")) return void openLoadingScreenViewer(id);
-              if (id.startsWith("emote:")) return void openEmoteViewer(id);
-              if (id.startsWith("environment:")) return void openEnvironment(id, { fromShop: true });
-              return void openSkinViewer(id);
-            }
             // The daily popups (streak, Present Crate) that came up while
             // the game was hidden
             if (m.view === "popups") {
