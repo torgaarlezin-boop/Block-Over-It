@@ -2094,31 +2094,6 @@
         border-color: #6ea8ff;
         color: #fff;
       }
-      /* The Blockpass: a square icon beside the shop, in pass gold */
-      .pass-btn {
-        background: #3a2f0a;
-        border: 2px solid #f1c40f;
-        color: #f1c40f;
-        cursor: pointer;
-        width: 44px;
-        padding: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transition: all 0.2s;
-      }
-      .pass-btn svg {
-        width: 24px;
-        height: 24px;
-      }
-      .pass-btn:hover {
-        background: #4a3c0d;
-        border-color: #eee;
-        color: #fff;
-      }
-      body.mobile-mode .pass-btn {
-        display: none !important;
-      }
       /* The event sits beside the shop in Blocktober's orange (the same
          colours as its tag on skins). */
       .event-btn {
@@ -2831,8 +2806,8 @@
         width: 90px;
         height: 90px;
         box-sizing: border-box;
-        background: #335699;
-        border: 6px solid #2a4a7a;
+        background: #c0392b;
+        border: 6px solid #7a2a2a;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -3434,6 +3409,23 @@
         font-weight: 900;
         color: #4d8ce0;
         line-height: 1;
+      }
+      /* Holiday Blue Coins: a red square and count under the blue balance */
+      .holiday-balance {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.95rem;
+        font-weight: 900;
+        color: #e0443a;
+        line-height: 1.2;
+        cursor: help;
+      }
+      .holiday-balance::before {
+        content: "";
+        width: 0.7em;
+        height: 0.7em;
+        background: #c0392b;
       }
       .shop-balance-label {
         font-size: 0.6rem;
@@ -11575,13 +11567,6 @@
           <span>Shop</span>
         </button>
         <button
-          class="pass-btn"
-          style="display: none"
-          aria-label="Blockpass"
-          title="Blockpass"
-          onclick="openBlockpass()"
-        ><svg viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path fill-rule="evenodd" d="M2 6h20v4a2 2 0 0 0 0 4v4H2v-4a2 2 0 0 0 0-4zM9 9h6v2H9zM8 13h8v2H8z"/></svg></button>
-        <button
           class="event-btn"
           style="display: none"
           onclick="showMenu('blocktober')"
@@ -12563,6 +12548,54 @@
       }
       window.boiSecSupabase = () => _secSupabase;
 
+      // ---- A BANNED NETWORK -------------------------------------------------
+      // An IP in banned_ips gets every database call refused (BOI403 from
+      // boi_check_request), but the page itself still loads from GitHub and
+      // LIVE runs over Realtime, which that check never sees. So the game
+      // finds out once on load (and from any refused call after) and keeps
+      // the shop and LIVE shut.
+      const networkBlock = { blocked: false };
+      function isNetworkBlockedError(error) {
+        if (!error) return false;
+        return (
+          error.code === "BOI403" ||
+          /blocked from Block Over It/i.test(String(error.message || ""))
+        );
+      }
+      function noteNetworkBlocked(error) {
+        if (networkBlock.blocked || !isNetworkBlockedError(error)) return false;
+        networkBlock.blocked = true;
+        // Out of LIVE (room and lobby) and off the shop, if there now
+        try {
+          if (window.BoiLive && window.BoiLive.block) window.BoiLive.block();
+        } catch (e) {}
+        if (currentMenuView === "shop" || currentMenuView === "live")
+          showMenu(currentMenuView);
+        return true;
+      }
+      window.boiNetworkBlocked = () => networkBlock.blocked;
+      if (_supabase) {
+        _supabase
+          .rpc("boi_whoami")
+          .then(({ error }) => noteNetworkBlocked(error))
+          .catch(() => {});
+      }
+      // What the shop and LIVE show instead
+      function renderNetworkBlocked(container, what) {
+        const msg = document.createElement("div");
+        msg.className = "blocked-note";
+        msg.style.cssText =
+          "color:#fff;font-size:1.1rem;text-align:center;max-width:420px;margin:0 auto 16px;";
+        msg.textContent =
+          "This network is banned from Block Over It, so " + what + " is closed.";
+        const back = document.createElement("button");
+        back.className = "btn";
+        back.textContent = "BACK";
+        back.onclick = () => showMenu("main");
+        container.appendChild(msg);
+        container.appendChild(back);
+      }
+
       // Whether the server checks sessions yet (the switch in
       // real_logins_setup.sql). Until it does, a saved username alone still
       // signs in, as before.
@@ -12649,6 +12682,7 @@
       // For callers holding an RPC error: true when it was a lost session
       // (and the player has been asked to sign in again).
       function checkSessionError(error) {
+        noteNetworkBlocked(error);
         if (!isSessionError(error)) return false;
         handleSessionLost();
         return true;
@@ -13081,6 +13115,9 @@
       // today's custom allowance is gone.
       const blueCoinWallet = {
         balance: 0,
+        // Holiday Blue Coins (red, users.holiday_coins): from Present Crates.
+        // They count for anything the game sells, never for players.
+        holiday: 0,
         loaded: false,
         // level_key -> epoch ms of the most recent claim
         lastClaim: Object.create(null),
@@ -13105,8 +13142,18 @@
         return "custom:" + dbId;
       }
 
+      // What can be spent in the game's own shop: both kinds
+      function gameCoins() {
+        return blueCoinWallet.balance + blueCoinWallet.holiday;
+      }
+      // A server answer that carries the holiday count
+      function noteHoliday(res) {
+        if (res && typeof res.holiday === "number") blueCoinWallet.holiday = res.holiday;
+      }
+
       function resetBlueCoinWallet() {
         blueCoinWallet.balance = 0;
+        blueCoinWallet.holiday = 0;
         blueCoinWallet.loaded = false;
         blueCoinWallet.lastClaim = Object.create(null);
         blueCoinWallet.customToday = new Set();
@@ -13123,10 +13170,11 @@
         if (blueCoinsSupported) {
           const { data } = await _supabase
             .from("users")
-            .select("bluecoins")
+            .select("bluecoins, holiday_coins")
             .eq("username", currentUser)
             .maybeSingle();
           blueCoinWallet.balance = (data && data.bluecoins) || 0;
+          blueCoinWallet.holiday = (data && data.holiday_coins) || 0;
         }
 
         if (blueCoinClaimsSupported) {
@@ -13225,8 +13273,10 @@
           checkSessionError(error);
           return { error };
         }
-        if (data && data.ok)
+        if (data && data.ok) {
+          noteHoliday(data);
           return { ok: true, total: data.balance, receipt: data.receipt };
+        }
         if (data && data.short) return { short: true };
         return { error: "not spent" };
       }
@@ -13241,6 +13291,7 @@
             p_receipt: paid.receipt,
           });
           if (error) checkSessionError(error);
+          if (!error && data && data.ok) noteHoliday(data);
           return !error && data && data.ok ? data.balance : null;
         } catch (e) {
           return null;
@@ -13293,7 +13344,7 @@
         else showPopup("ERROR", fallback || "That could not be done. You have not been charged.", () => {});
       }
       function showPurchaseRefused(reason, listing) {
-        if (reason === "short") return showNotEnoughCoins(listing.price);
+        if (reason === "short") return showNotEnoughCoins(listing.price, !!listing.seller);
         if (reason === "already-claimed") return showAlreadyClaimed(listing.skin_id);
         if (reason === "gone" || reason === "sold-out" || reason === "no-copy" || reason === "not-yours") {
           const known = TRADE_REFUSALS[reason];
@@ -13302,14 +13353,18 @@
         showTradeRefused(reason, "The purchase could not be completed. You have not been charged.");
       }
 
-      function showNotEnoughCoins(price) {
+      // `playerSale`: from another player, which holiday coins can't pay
+      function showNotEnoughCoins(price, playerSale) {
         showPopup(
           "NOT ENOUGH COINS",
           "That costs " +
             price +
             " Blue Coins and you have " +
-            blueCoinWallet.balance +
-            ".",
+            (playerSale ? blueCoinWallet.balance : gameCoins()) +
+            "." +
+            (playerSale && blueCoinWallet.holiday > 0
+              ? " Holiday Blue Coins can't buy from other players."
+              : ""),
           () => {},
         );
       }
@@ -13377,9 +13432,22 @@
 
       // Anything showing the balance re-reads it from the wallet. Cheap enough
       // to just call after every change rather than wiring up subscriptions.
+      // The red Holiday Blue Coins, shown under a balance (hidden at 0)
+      function holidayBalanceHTML() {
+        const n = blueCoinWallet.holiday;
+        return (
+          '<div class="holiday-balance" data-holiday-balance title="Holiday Blue Coins: from Present Crates. They buy anything the game sells, but never buy from or go to other players."' +
+          (n > 0 ? "" : ' style="display:none"') +
+          ">+" + n + "</div>"
+        );
+      }
       function updateBlueCoinDisplays() {
         document.querySelectorAll("[data-bluecoin-balance]").forEach((el) => {
           el.textContent = blueCoinWallet.balance;
+        });
+        document.querySelectorAll("[data-holiday-balance]").forEach((el) => {
+          el.textContent = "+" + blueCoinWallet.holiday;
+          el.style.display = blueCoinWallet.holiday > 0 ? "" : "none";
         });
       }
 
@@ -14253,7 +14321,7 @@
         const price = Number(listing.price) || 0;
         // What you cannot afford yet. Your own listings and anything free are
         // never short, and a sold-out card is already spoken for.
-        const short = price - blueCoinWallet.balance;
+        const short = price - (isGame ? gameCoins() : blueCoinWallet.balance);
         const tooPoor =
           !!currentUser && !mine && !free && !soldOut && short > 0;
 
@@ -14690,13 +14758,13 @@
         )
           return;
         await loadBlueCoinWallet(true);
-        if (listing.price > blueCoinWallet.balance) {
+        if (listing.price > (listing.seller ? blueCoinWallet.balance : gameCoins())) {
           showPopup(
             "NOT ENOUGH COINS",
             "That costs " +
               listing.price +
               " Blue Coins and you have " +
-              blueCoinWallet.balance +
+              (listing.seller ? blueCoinWallet.balance : gameCoins()) +
               ".",
             () => {},
           );
@@ -14748,7 +14816,7 @@
               showPurchaseRefused(res && res.reason, listing);
               return;
             }
-            if (typeof res.balance === "number") blueCoinWallet.balance = res.balance;
+            if (typeof res.balance === "number") blueCoinWallet.balance = res.balance; noteHoliday(res);
             if (freeGiveaway) {
               if (freeClaims.user !== currentUser) {
                 freeClaims.user = currentUser;
@@ -15452,7 +15520,7 @@
                   throw error;
                 }
                 if (!res || !res.ok) return showOfferRefused(res && res.reason);
-                if (typeof res.balance === "number") blueCoinWallet.balance = res.balance;
+                if (typeof res.balance === "number") blueCoinWallet.balance = res.balance; noteHoliday(res);
                 // The row has changed: bring this device up to it
                 if (env) await loadEnvironmentInventory();
                 else {
@@ -16738,7 +16806,7 @@
         const skinCards = col.items.map((item) => {
           const owned = itemCopies(item.skin);
           const oneOnly = isCosmeticItem(item.skin);
-          const short = item.price ? salePrice(item.price) - blueCoinWallet.balance : 0;
+          const short = item.price ? salePrice(item.price) - gameCoins() : 0;
           const tooPoor = !!currentUser && item.price && short > 0;
           let action;
           if (!item.price) {
@@ -16916,13 +16984,13 @@
         if (isCosmeticItem(skinId)) return buyCosmetic(skinId, price);
 
         await loadBlueCoinWallet(true);
-        if (price > blueCoinWallet.balance) {
+        if (price > gameCoins()) {
           showPopup(
             "NOT ENOUGH COINS",
             "That costs " +
               price +
               " Blue Coins and you have " +
-              blueCoinWallet.balance +
+              gameCoins() +
               ".",
             () => {},
           );
@@ -17036,13 +17104,13 @@
         }
 
         await loadBlueCoinWallet(true);
-        if (cratePrice > blueCoinWallet.balance) {
+        if (cratePrice > gameCoins()) {
           showPopup(
             "NOT ENOUGH COINS",
             "A crate costs " +
               cratePrice +
               " Blue Coins and you have " +
-              blueCoinWallet.balance +
+              gameCoins() +
               ".",
             () => {},
           );
@@ -17569,7 +17637,9 @@
           blueCoinSquareHTML(18) +
           '<div><div class="shop-balance-num" data-bluecoin-balance>' +
           blueCoinWallet.balance +
-          '</div><div class="shop-balance-label">Blue Coins</div></div></div>' +
+          "</div>" +
+          holidayBalanceHTML() +
+          '<div class="shop-balance-label">Blue Coins</div></div></div>' +
           '<div class="shop-tabs">' +
           [
             ["game", "Main Shop"],
@@ -18821,11 +18891,11 @@
         if (cityBuying || city.pass) return;
         if (blockIfSalePreview()) return;
         const S = activeSeason();
-        if (blueCoinWallet.balance < cityPassPrice()) {
+        if (gameCoins() < cityPassPrice()) {
           showPopup(
             "BLOCKPASS",
             "The Blockpass costs " + cityPassPrice() + " Blue Coins. You have " +
-              blueCoinWallet.balance + ".",
+              gameCoins() + ".",
             () => {},
           );
           return;
@@ -18856,7 +18926,7 @@
             if (res.ok || res.reason === "already") {
               gotSeasonPass(user, S.key);
               if (typeof res.balance === "number") {
-                blueCoinWallet.balance = res.balance;
+                blueCoinWallet.balance = res.balance; noteHoliday(res);
                 updateBlueCoinDisplays();
               }
               if (res.ok)
@@ -19603,7 +19673,7 @@
       function presentRewardName(key) {
         const r = PRESENT_REWARDS[key];
         if (!r) return key;
-        if (r.coins) return r.coins + " Blue Coins";
+        if (r.coins) return r.coins + " Holiday Blue Coins";
         if (r.skin) return skinDisplayName(r.skin);
         if (r.pass) return "Blockydays Blockpass";
         return HACKER_TOKEN_NAME;
@@ -19827,7 +19897,7 @@
           return;
         }
         const reward = PRESENT_REWARDS[res.reward];
-        if (typeof res.balance === "number") blueCoinWallet.balance = res.balance;
+        if (typeof res.balance === "number") blueCoinWallet.balance = res.balance; noteHoliday(res);
         updateBlueCoinDisplays();
         presents.unopened = Number(res.left) || 0;
         if (reward.pass) {
@@ -19861,7 +19931,7 @@
         const color = reward.skin
           ? (skin_definitions[reward.skin] || {}).color || "#444"
           : reward.coins
-            ? "#1b2d4a"
+            ? "#4a1b1b"
             : reward.pass
               ? "#10273a"
               : "#0d2b14";
@@ -19890,7 +19960,9 @@
               ? "Everything in the shop you don't own is free for all of Blockydays."
               : reward.pass
                 ? "Every Blockpass reward in Blockydays is yours to reach."
-                : "Present Crate";
+                : reward.coins
+                  ? "Red Holiday Blue Coins buy anything in the game's shop, but not from other players."
+                  : "Present Crate";
 
         const buttons = document.getElementById("crate-reveal-buttons");
         buttons.innerHTML = "";
@@ -44101,10 +44173,6 @@
           if (label) label.textContent = season ? season.title : "Blocktober";
         }
 
-        // The Blockpass icon, while a season shows
-        const passBtn = document.querySelector(".pass-btn");
-        if (passBtn) passBtn.style.display = cityVisible() ? "" : "none";
-
         const loginBtn = document.querySelector(".login-btn");
         if (loginBtn)
           loginBtn.style.display = view === "main" ? "block" : "none";
@@ -45249,7 +45317,9 @@
           updateBeatsUI(); // Initial call
         } else if (view === "live") {
           subtitle.textContent = "LIVE";
-          if (window.BoiLive) {
+          if (networkBlock.blocked) {
+            renderNetworkBlocked(container, "LIVE");
+          } else if (window.BoiLive) {
             window.BoiLive.renderMenu(container);
           } else {
             // boi-live.js is deployed beside this file; without it there is
@@ -45366,7 +45436,8 @@
           container.appendChild(btnBack);
         } else if (view === "shop") {
           subtitle.textContent = "SHOP";
-          renderShop(container);
+          if (networkBlock.blocked) renderNetworkBlocked(container, "the shop");
+          else renderShop(container);
         } else if (view === "blocktober") {
           subtitle.textContent = "BLOCKTOBER";
           renderBlocktober(container);
@@ -45984,6 +46055,7 @@
                               <div id="bluecoin-currency-box" style="${boxStyle} ${isMyProfile ? "cursor:pointer; transition: transform 0.2s;" : ""} border-color:#2a4a7a; background:#12203a;">
                                   <div style="font-size:0.8rem; color:#aaa; margin-bottom:5px; display:flex; align-items:center; justify-content:center; gap:5px;">${blueCoinSquareHTML(10)} CURRENCY</div>
                                   <div style="font-size:1.5rem; font-weight:bold; color:#4d8ce0;"${isMyProfile ? " data-bluecoin-balance" : ""}>${walletBalance}</div>
+                                  ${isMyProfile ? holidayBalanceHTML() : ""}
                                   ${isMyProfile ? '<div style="font-size:0.7rem; color:#888; letter-spacing:1px; margin-top:5px;">OPEN SHOP</div>' : ""}
                               </div>
                               <div style="${boxStyle}">
@@ -54464,7 +54536,7 @@
         }
         await Promise.all([loadBlueCoinWallet(true), loadCosmetics()]);
         const price = Number(listing.price) || 0;
-        if (price > blueCoinWallet.balance) {
+        if (price > gameCoins()) {
           showNotEnoughCoins(price);
           return;
         }
@@ -54496,7 +54568,7 @@
                 showPurchaseRefused(res && res.reason, listing);
                 return;
               }
-              if (typeof res.balance === "number") blueCoinWallet.balance = res.balance;
+              if (typeof res.balance === "number") blueCoinWallet.balance = res.balance; noteHoliday(res);
 
               const skins = def.items.filter((it) => !isCosmeticItem(it));
               const cosmetics = def.items.filter((it) => isCosmeticItem(it));
@@ -54559,13 +54631,13 @@
           return;
         }
         await loadBlueCoinWallet(true);
-        if (price > blueCoinWallet.balance) {
+        if (price > gameCoins()) {
           showPopup(
             "NOT ENOUGH COINS",
             "That costs " +
               price +
               " Blue Coins and you have " +
-              blueCoinWallet.balance +
+              gameCoins() +
               ".",
             () => {},
           );
@@ -54595,7 +54667,7 @@
                 return;
               }
               price = Number(listing.price) || 0;
-              if (typeof res.balance === "number") blueCoinWallet.balance = res.balance;
+              if (typeof res.balance === "number") blueCoinWallet.balance = res.balance; noteHoliday(res);
               await loadCosmetics();
             } else {
               // Priced by a collection: paid for with a receipt, then given
@@ -57340,6 +57412,8 @@
               return;
             }
             if (m.view === "profile") return openUserProfile(m.name, "main");
+            // The app's Blockpass icon: the season's page and the buy
+            if (m.view === "blockpass") return void openBlockpass();
             // The daily popups (streak, Present Crate) that came up while
             // the game was hidden
             if (m.view === "popups") {
@@ -57763,6 +57837,6 @@
         });
       })();
     </script>
-    <script src="boi-live.js?v=44"></script>
+    <script src="boi-live.js?v=45"></script>
   </body>
 </html>

@@ -425,8 +425,16 @@
   };
   var lobbyPushTimer = null;
 
+  // A banned network (the game's boiNetworkBlocked) never joins LIVE
+  function networkBlocked() {
+    return typeof window.boiNetworkBlocked === "function" && window.boiNetworkBlocked();
+  }
   function connectLobby() {
     if (lobby.ch) return;
+    if (networkBlocked()) {
+      lobby.status = "offline";
+      return;
+    }
     if (typeof _supabase === "undefined" || !_supabase || !_supabase.channel) {
       lobby.status = "offline";
       refreshMenu();
@@ -5537,6 +5545,11 @@
       return lastNoteText;
     },
     renderMenu: renderMenu,
+    // The game found its network banned: out of any room and the lobby
+    block: function () {
+      if (room) leaveRoom();
+      if (lobby.ch) dropLobby("off");
+    },
     startEvent: startEvent,
     emote: sendEmote,
     joinCode: joinCode,

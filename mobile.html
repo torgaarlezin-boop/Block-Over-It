@@ -1021,6 +1021,15 @@
       .corner:active {
         border-color: #eee;
       }
+      /* The Blockpass, beside the shop, in pass gold */
+      .corner.left.pass {
+        left: 56px;
+        border-color: #f1c40f;
+        color: #f1c40f;
+      }
+      .feed-head.has-pass {
+        padding-left: 102px;
+      }
 
       /* ---- one level card ---- */
       .info {
@@ -2159,6 +2168,9 @@
             <path d="M6 2h12l1.5 4H4.5L6 2zm-3 6h18v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8zm6 3v2a3 3 0 0 0 6 0v-2" />
           </svg>
         </button>
+        <button class="corner left pass" id="pass-btn" aria-label="Blockpass" style="display: none">
+          <svg viewBox="0 0 24 24" shape-rendering="crispEdges"><path fill-rule="evenodd" d="M2 6h20v4a2 2 0 0 0 0 4v4H2v-4a2 2 0 0 0 0-4zM9 9h6v2H9zM8 13h8v2H8z" /></svg>
+        </button>
         <div class="sorts" id="sorts">
           <button class="sort on" data-sort="foryou">FOR YOU</button>
           <button class="sort" data-sort="new">RECENT</button>
@@ -2935,6 +2947,10 @@
       const openLevelPage = (row) => openGame({ type: "boi-open", view: "link", search: "?level=" + row.id });
 
       function onGameState(st) {
+        // The Blockpass icon while a season is on
+        const pass = !!(st && st.season);
+        $("pass-btn").style.display = pass ? "" : "none";
+        $("feed-head").classList.toggle("has-pass", pass);
         const userChanged = !gameState || gameState.user !== st.user;
         gameState = st;
         syncDock();
@@ -4256,6 +4272,7 @@
         b.onclick = () => showPanel(b.dataset.panel);
       });
       $("shop-btn").onclick = () => openView("shop");
+      $("pass-btn").onclick = () => openView("blockpass");
 
       // ---- LIVE and LEADERBOARDS: tabs of the levels screen ----
       // The feed stays where it was underneath; the header goes solid and
