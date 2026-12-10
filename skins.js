@@ -1740,7 +1740,8 @@ window.SKIN_IMAGE_OVERRIDES = {
   dinoforehead: "dinoforehead2.png",
   dinopixelated: "dinopixelated2.png",
   mrolsenking: "mrolsenking2.png",
-  shadow: "catshadow.png"
+  shadow: "catshadow.png",
+  dinoforehead: "dinoforehead2.png"
 };
 
 

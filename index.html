@@ -28742,6 +28742,27 @@
         const lines = def && def.voice && def.voice[kind];
         return lines && lines.length ? lines : null;
       }
+      // The music goes down to this much of its volume while a line is
+      // said, and back up when it's over (the song playing then only: a
+      // new one starts at its own volume)
+      const VOICE_MUSIC_DUCK = 0.25;
+      let voiceDuck = null;
+      function duckMusicForVoice() {
+        if (voiceDuck) return;
+        const audio = currentAudio && !currentAudio.paused ? currentAudio : null;
+        voiceDuck = { audio, synth: !audio && bgmOscillator ? synthVolumeScale : null };
+        if (audio) audio.volume = audio.volume * VOICE_MUSIC_DUCK;
+        else if (voiceDuck.synth != null) synthVolumeScale = voiceDuck.synth * VOICE_MUSIC_DUCK;
+      }
+      function unduckMusicForVoice() {
+        const d = voiceDuck;
+        if (!d) return;
+        voiceDuck = null;
+        if (d.audio && d.audio === currentAudio)
+          d.audio.volume = gameSettings.volume / 100;
+        else if (d.synth != null && synthVolumeScale === d.synth * VOICE_MUSIC_DUCK)
+          synthVolumeScale = d.synth;
+      }
       // One of them at random, over whatever was being said
       function sayOneOf(lines) {
         const left = lines.filter((f) => !voiceMissing.has(f));
@@ -28751,12 +28772,24 @@
         const line = new Audio(file);
         voiceNow = line;
         line.volume = gameSettings.volume / 100;
+        // Over (or cut off, or never there): the music comes back up,
+        // unless another line has already started
+        const done = () => {
+          if (voiceNow === line || !voiceNow || voiceNow.paused || voiceNow.ended)
+            unduckMusicForVoice();
+        };
+        line.addEventListener("ended", done);
+        line.addEventListener("pause", done);
         // Not there: never picked again, and another one says it instead
         line.addEventListener("error", () => {
           voiceMissing.add(file);
-          if (voiceNow === line) sayOneOf(lines);
+          if (voiceNow === line) {
+            unduckMusicForVoice();
+            sayOneOf(lines);
+          }
         });
-        line.play().catch(() => {});
+        line.addEventListener("playing", duckMusicForVoice);
+        line.play().catch(() => done());
       }
       function between(range) {
         return range[0] + Math.random() * (range[1] - range[0]);
