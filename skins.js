@@ -80,7 +80,8 @@ window.SKIN_DEFINITIONS = {
     copies: "1/3",
     color: "#398dfa",
     artist: "ejohnson",
-    tag: "OG"
+    tag: "OG",
+    tag: "Animated"
   },
   emo2: {
     name: "Emotions 2",
@@ -88,7 +89,8 @@ window.SKIN_DEFINITIONS = {
     copies: "1/5",
     color: "#476ffa",
     artist: "ejohnson",
-    tag: "OG"
+    tag: "OG",
+    tag: "Animated"
   },
   emo3: {
     name: "Emotions 3",
@@ -96,7 +98,8 @@ window.SKIN_DEFINITIONS = {
     copies: "1/5",
     color: "#388bf6",
     artist: "ejohnson",
-    tag: "OG"
+    tag: "OG",
+    tag: "Animated"
   },
   kingbanana: {
     name: "King Banana",
@@ -167,6 +170,7 @@ window.SKIN_DEFINITIONS = {
     copies: "1/3",
     color: "#85bdd4",
     artist: "ejohnson & Torgaar",
+    tag: "Animated"
   },
   coolguyglassesdown: {
     name: "Cool Guy (Glasses Down)",
@@ -1568,6 +1572,7 @@ window.SKIN_DEFINITIONS = {
     color: "#e7191f",
     collection: "Emotions",
     tag: ["Blockydays", "SEC Styles"],
+    tag: "Animated"
   },
   clownsanta: {
     name: "Clown (Santa Hat)",
@@ -1633,6 +1638,65 @@ window.SKIN_DEFINITIONS = {
     artist: "Torgaar",
     animated: true
   },
+  jcat: {
+    name: "Cat (Jcat)",
+    collection: "Cat",
+    copies: "1/5",
+    color: "#13ff1c",
+    tag: "Icons",
+    artist: "Jdog"
+  },
+  dinocubemouth: {
+    name: "Dino (Cubemouth)",
+    collection: "Dino",
+    copies: "1/6",
+    color: "#c1ff72",
+    artist: "MidgeMidge22"
+  },
+  coolguycubemouth: {
+    name: "Cool Guy (Cubemouth)",
+    collection: "Cool Guy",
+    copies: "1/5",
+    color: "#38b6ff",
+    artist: "MidgeMidge22 & Torgaar"
+  },
+  rainbowcubemouth: {
+    name: "Rainbow Monster (Cubemouth)",
+    collection: "Rainbow Monster",
+    copies: "1/2",
+    color: "#ffa629",
+    artist: "MidgeMidge22 & Torgaar"
+  },
+  emocubemouth: {
+    name: "Emotions (Cubemouth)",
+    collection: "Emotions",
+    copies: "1/3",
+    color: "#368efd",
+    artist: "MidgeMidge22 & Torgaar",
+    tag: "Animated"
+  },
+  nightmarecubemouth: {
+    name: "Nightmare (Cubemouth)",
+    collection: "Nightmare",
+    copies: "1/5",
+    color: "#b80100",
+    artist: "MidgeMidge22 & Torgaar"
+  },
+  earthcubemouth: {
+    name: "Earth (Cubemouth)",
+    collection: "Earth",
+    copies: "1/6",
+    color: "#056a80",
+    artist: "MidgeMidge22 & Torgaar"
+  },
+  blockycubemouth: {
+    name: "Blocky (Cubemouth)",
+    collection: "Blocky",
+    copies: "1/7",
+    color: "#335699",
+    artist: "MidgeMidge22 & Torgaar"
+  },
+
 
 
 
@@ -1682,6 +1746,7 @@ window.SKIN_IMAGE_OVERRIDES = {
 
 window.SKIN_END_FACES = {
   emotionssanta: { win: "emotionssantawin.png", dead: "emotionssantadead.png" },
+  emocubemouth: { win: "emocubemouthwin.png", dead: "emocubemouthdead.png"}
 };
 
 window.TV_OVERLAY = {
@@ -1694,9 +1759,6 @@ window.TV_OVERLAY = {
   showcaseMs: 1600,
 };
 
-// Whether the TV can go on over skin `id`: not over an id in
-// TV_OVERLAY.unsupported, nor over any skin in a collection named in
-// TV_OVERLAY.unsupportedCollections. Either list can be left out.
 window.tvSupportsSkin = function (id) {
   var tv = window.TV_OVERLAY || {};
   if (!id) id = "default";

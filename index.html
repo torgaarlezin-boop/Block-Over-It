@@ -5,12 +5,6 @@
     <meta charset="UTF-8" />
     <title>Block Over It</title>
     <script>
-      // ---- PHONES GO TO THE MOBILE APP ----------------------------------
-      // A phone opening the game is sent to mobile.html (the level-scrolling
-      // app), keeping any ?level= / ?user= link. mobile.html runs this file
-      // inside itself with ?embed to play levels and open the shop, so an
-      // embedded copy never moves. ?desktop stays on the full game for the
-      // rest of the tab. An Xbox is never sent (mobile.html sends it back).
       (function () {
         try {
           var q = location.search;
@@ -24,7 +18,7 @@
           var ua = navigator.userAgent || "";
           if (/Xbox/i.test(ua)) return;
           var phone =
-            /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini|Mobi/i.test(
+            /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini|Kindle|Mobi/i.test(
               ua,
             ) ||
             (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
@@ -835,6 +829,21 @@
 
       /* Block particle texture: drawn by DOMDisplay.drawParticles on one
          canvas over the screen */
+      /* Battlefield: gun, bullets and targets, drawn over the level */
+      .bf-canvas {
+        position: absolute;
+        left: 0;
+        top: 0;
+        pointer-events: none;
+        z-index: 6;
+      }
+      body.bf-aiming #game-container {
+        cursor: crosshair;
+      }
+      /* A death here is lying down, not turning red */
+      body.bf-aiming .lost .player {
+        background-color: #335699;
+      }
       .particle-canvas {
         position: absolute;
         left: 0;
@@ -4745,6 +4754,59 @@
         border: 2px solid #2b2b2b;
         padding: 8px 10px;
         text-align: left;
+      }
+      /* A player's worn skin beside their name (leaderboards, friends) */
+      .player-skin {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: 1.2em;
+        height: 1.6em;
+      }
+      .player-skin .obj-token {
+        font-size: 1.4rem;
+        margin: 0;
+      }
+      /* Mutual friends on someone else's profile, under the stat boxes */
+      .profile-mutual {
+        flex-basis: 100%;
+        grid-column: 1 / -1;
+        background: #1a1a1a;
+        border: 1px solid #333;
+        padding: 12px 15px;
+        text-align: left;
+      }
+      .profile-mutual-title {
+        font-size: 0.8rem;
+        color: #aaa;
+        margin-bottom: 8px;
+      }
+      .profile-mutual-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .profile-mutual-friend {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: #111;
+        border: 2px solid #2b2b2b;
+        padding: 4px 10px 4px 4px;
+        color: #fff;
+        font-family: inherit;
+        font-size: 0.85rem;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      .profile-mutual-friend:hover {
+        border-color: #335699;
+        color: #8fb4ff;
+      }
+      .profile-mutual-friend .obj-token {
+        font-size: 1.6rem;
+        margin: 0;
       }
       .fr-row.on {
         border-left: 6px solid #335699;
@@ -14063,6 +14125,7 @@
           .eq("active", true)
           .order("created_at", { ascending: false });
         if (error) return [];
+        await loadShopSections();
         const orphaned = await findOrphanedListings(data || []);
         const listings = (data || []).filter((l) => {
           // A finite game listing that has run dry is still "active" until
@@ -14238,6 +14301,11 @@
           return (def && (def.section || def.name)) || "Bundles";
         }
         if (l.seller) return null;
+        // The sections admins keep in shop_sections (Admin Panel > SHOP
+        // SECTIONS) come first; once they're read, the code's own lists
+        // below (SHOP_SKIN_SECTIONS, tag sections) no longer apply
+        const dbSec = shopDbSectionOf(l.skin_id);
+        if (dbSec) return dbSec;
         // A section a bundle names it in comes first
         const def = Object.values(BUNDLES).find(
           (b) => b.alsoInSection && b.alsoInSection.includes(l.skin_id),
@@ -14247,15 +14315,17 @@
         // one (SHOP_TAG_SECTIONS: Starry Night is sold under Starry)
         if (cosmeticKind(l.skin_id) === "environment") {
           const env = environmentById(cosmeticKey(l.skin_id));
+          if (shopDbSections) return "Environments";
           return tagSectionOf(env && env.tag) || "Environments";
         }
         // The game's emotes for sale have a section of their own
         if (cosmeticKind(l.skin_id) === "emote") return SHOP_EMOTE_SECTION;
         // Skins sold in a section named for them
-        if (SHOP_SKIN_SECTIONS[l.skin_id]) return SHOP_SKIN_SECTIONS[l.skin_id];
+        if (!shopDbSections && SHOP_SKIN_SECTIONS[l.skin_id])
+          return SHOP_SKIN_SECTIONS[l.skin_id];
         // ...or a skins.js tag that names a section (SHOP_TAG_SECTIONS), so a
         // shop row for any skin with that tag files itself there
-        const tagSec = shopTagSectionOf(l.skin_id);
+        const tagSec = shopDbSections ? null : shopTagSectionOf(l.skin_id);
         if (tagSec) return tagSec;
         // A skin skins.js tags as a later shop season than this one gets that
         // season's own section ("Shop S5" -> "Shop Season 5")
@@ -14267,6 +14337,7 @@
       // Bigtopia and its sub-section Bigtopia x Seppe Collection were merged
       // into the one Bigtopia 2 section (user, 2026-11-27)
       const SHOP_BIGTOPIA = "Bigtopia 2";
+      const SHOP_MR_OLSEN = "Mr. Olsen's Styles";
       const SHOP_SUBSECTIONS = {};
       const SHOP_SKIN_SECTIONS = {
         jdog: "Jdog",
@@ -14286,6 +14357,9 @@
         coolguyforehead: "Forehead",
         dinoforehead: "Forehead",
         tvremastered: "BlockTV",
+        mrolsenpink: SHOP_MR_OLSEN,
+        mrolsenbeanie: SHOP_MR_OLSEN,
+        mrolsenrobot: SHOP_MR_OLSEN,
       };
       // skins.js tags that are a Main Shop section of their own. Selling one
       // is just a shop row (no code change): Animal Gangsters rows 947-949
@@ -14311,6 +14385,7 @@
       // The sections drawn at the top of the Main Shop, in this order (a
       // newer shop season comes after them)
       const SHOP_TOP_ORDER = [
+        SHOP_MR_OLSEN,
         "Animal Gangsters",
         "Starry",
         SHOP_EMOTE_SECTION,
@@ -14320,6 +14395,41 @@
         "Dinos",
         "Environments",
       ];
+      // Sections admins make and bring back (shop_sections_setup.sql). null
+      // until read (or when the table isn't there): then the lists above are
+      // used as they were. Read with every shop load.
+      let shopDbSections = null;
+      async function loadShopSections() {
+        if (!_supabase) return;
+        try {
+          const { data, error } = await _supabase
+            .from("shop_sections")
+            .select("name, items, position");
+          if (!error && Array.isArray(data)) shopDbSections = data;
+        } catch (e) {}
+      }
+      function shopDbSectionOf(item) {
+        if (!shopDbSections) return null;
+        const sec = shopDbSections.find((s) => (s.items || []).includes(item));
+        return sec ? sec.name : null;
+      }
+      // Where the code's own automatic sections sit among the admins' ones
+      // (a section's `position`; lower is higher up the shop)
+      const SHOP_FIXED_POSITIONS = [
+        [SHOP_EMOTE_SECTION, 30],
+        ["Environments", 80],
+      ];
+      // The sections drawn at the top of the Main Shop, in order. A section
+      // with no position is drawn lower down, after the season.
+      function shopTopOrder() {
+        if (!shopDbSections) return SHOP_TOP_ORDER;
+        return shopDbSections
+          .filter((s) => s.position !== null && s.position !== undefined)
+          .map((s) => [s.name, s.position])
+          .concat(SHOP_FIXED_POSITIONS)
+          .sort((a, b) => a[1] - b[1])
+          .map((e) => e[0]);
+      }
       function shopSeasonNumber() {
         return Number(String(SHOP_SEASON).replace(/\D/g, "")) || 0;
       }
@@ -17866,14 +17976,15 @@
               };
               envSec.listings.sort((a, b) => rank(a) - rank(b));
             }
+            const topOrder = shopTopOrder();
             const newer = bundleSections.filter(
               (s) =>
-                SHOP_TOP_ORDER.includes(s.label) ||
+                topOrder.includes(s.label) ||
                 /^Shop Season \d+$/.test(s.label),
             );
             const topRank = (s) => {
-              const i = SHOP_TOP_ORDER.indexOf(s.label);
-              return i < 0 ? SHOP_TOP_ORDER.length : i;
+              const i = topOrder.indexOf(s.label);
+              return i < 0 ? topOrder.length : i;
             };
             newer.sort((a, b) => topRank(a) - topRank(b));
             // A sub-section (SHOP_SUBSECTIONS) gets the smaller title when
@@ -17893,7 +18004,7 @@
             // the top of the shop, with BlockTV before it)
             const CRATES_AFTER = "BlockTV";
             const cratesAt = newer.filter(
-              (s) => topRank(s) <= SHOP_TOP_ORDER.indexOf(CRATES_AFTER),
+              (s) => topRank(s) <= topOrder.indexOf(CRATES_AFTER),
             ).length;
             const topParts = newer.map(sectionHTML);
             topParts.splice(
@@ -20461,6 +20572,66 @@
         }
       }
 
+      // The skin each player is wearing (their saved gameSettings.currentSkin),
+      // shown beside their name on leaderboards, the friends list and mutual
+      // friends. Read in batches and kept for the session.
+      const playerSkins = new Map();
+      async function fetchPlayerSkins(names) {
+        const want = [...new Set(names)].filter(
+          (n) => n && n !== currentUser && !playerSkins.has(n),
+        );
+        if (!want.length || !_supabase) return;
+        for (let i = 0; i < want.length; i += 100) {
+          const part = want.slice(i, i + 100);
+          try {
+            const { data, error } = await _supabase
+              .from("users")
+              .select("username, skin:data->gameSettings->>currentSkin")
+              .in("username", part);
+            if (error) continue;
+            part.forEach((n) => playerSkins.set(n, "default"));
+            (data || []).forEach((r) => playerSkins.set(r.username, r.skin || "default"));
+          } catch (e) {}
+        }
+      }
+      function playerSkinKnown(name) {
+        return name === currentUser || playerSkins.has(name);
+      }
+      function playerSkinOf(name) {
+        const s =
+          name && name === currentUser
+            ? gameSettings.currentSkin
+            : playerSkins.get(name);
+        return s && skin_definitions[s] ? s : "default";
+      }
+      // A little skin for a name. One not read yet is drawn as soon as it is
+      // (an empty square until then); the waiting ones are read together.
+      // Someone wearing the default Blocky shows it like any other skin
+      function drawPlayerSkin(el, name) {
+        el.innerHTML = skinTokenHTML(playerSkinOf(name));
+      }
+      const playerSkinWaiting = new Set();
+      let playerSkinTimer = null;
+      function playerSkinNode(name) {
+        const el = document.createElement("span");
+        el.className = "player-skin";
+        if (playerSkinKnown(name)) {
+          drawPlayerSkin(el, name);
+          return el;
+        }
+        el.dataset.skinUser = name;
+        playerSkinWaiting.add(el);
+        if (!playerSkinTimer)
+          playerSkinTimer = setTimeout(async () => {
+            playerSkinTimer = null;
+            const els = [...playerSkinWaiting];
+            playerSkinWaiting.clear();
+            await fetchPlayerSkins(els.map((e) => e.dataset.skinUser));
+            els.forEach((e) => drawPlayerSkin(e, e.dataset.skinUser));
+          }, 30);
+        return el;
+      }
+
       // One leaderboard row, built as a node instead of interpolated into an
       // HTML string. Usernames are player-supplied and some of them -- "I'm
       // #1" is a real account -- carry an apostrophe, which used to close the
@@ -20501,7 +20672,7 @@
             "font-weight:bold; color:" + (isMe ? "#fff" : "#ccc") +
             "; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;";
           who.textContent = name;
-          left.append(pos, who);
+          left.append(pos, playerSkinNode(name), who);
 
           time.style.cssText =
             "font-family:monospace; font-size:1.1rem; color:#fff; white-space:nowrap; flex-shrink:0; margin-left:10px;";
@@ -20512,7 +20683,8 @@
             "display:flex; justify-content:space-between; padding:8px; border-bottom:1px solid #333; cursor:pointer; " +
             (isMe ? "color:#335699; font-weight:bold;" : "color:#ccc;");
           const who = document.createElement("span");
-          who.textContent = rank + ". " + name;
+          who.style.cssText = "display:flex; align-items:center; gap:8px; min-width:0;";
+          who.append(rank + ".", playerSkinNode(name), name);
           time.style.fontFamily = "monospace";
           row.append(who, time);
         }
@@ -20978,6 +21150,21 @@
       function ensureOwnSkin(id) {
         return changeOwnSkins((list) => {
           if (!list.includes(id)) list.push(id);
+        }, true);
+      }
+
+      // The `test` account always has every skin (user, 2026-12-09): whenever
+      // it signs in, one copy of each skin in skins.js it doesn't have is
+      // added (the same safe write as any other grant).
+      const ALL_SKINS_ACCOUNT = "test";
+      function topUpAllSkinsAccount() {
+        if (currentUser !== ALL_SKINS_ACCOUNT || typeof skin_definitions !== "object") return;
+        const ids = Object.keys(skin_definitions);
+        if (ids.every((id) => currentUserSkins.includes(id))) return;
+        return changeOwnSkins((list) => {
+          ids.forEach((id) => {
+            if (!list.includes(id)) list.push(id);
+          });
         }, true);
       }
 
@@ -21533,6 +21720,7 @@
               const loading = document.getElementById("loading-layer");
               if (!loading || loading.style.display !== "block")
                 checkBeatenLevelSkins(false);
+              topUpAllSkinsAccount();
             } else if (error) {
               adminCheckState = "error";
             } else if (!list.length) {
@@ -24694,6 +24882,387 @@
           }
         };
 
+        if (_supabase) load();
+      }
+
+      // ADMIN PANEL > SHOP SECTIONS: every Main Shop section admins keep in
+      // shop_sections, on sale or not. NEW SECTION makes one; BRING BACK
+      // puts an old one back (with new stock) at the top of the shop; TAKE
+      // DOWN takes its items off sale. Items are skins and emote:/
+      // environment:/loading: ids; each has its own official listing (the
+      // newest seller-less shop row), which boi_admin_save_shop_section
+      // (shop_sections_setup.sql) changes or makes.
+      function renderAdminShopSections(container) {
+        const token = sessionToken();
+        const rpc = (name, args) => {
+          const call = _supabase.rpc(name, args);
+          return token ? call.setHeader("x-boi-session", token) : call;
+        };
+        const sessionNote = "Sign out and back in on this device to change shop sections.";
+        const REASONS = {
+          badname: "A section name is 1 to 40 characters.",
+          baditems: "One of the items can't be sold in a section.",
+          badprice: "Every item needs a price, and stock can't be below 0.",
+          taken: "There is already a section with that name.",
+          missing: "That section is gone. Go back and open it again.",
+        };
+        const itemName = (id) => codeRewardName(id).replace(/ \(Skin\)$/, "");
+        const itemToken = (id) =>
+          isCosmeticItem(id)
+            ? '<span class="admin-tag" style="font-size:0.6rem;">' +
+              escapeHtml(cosmeticLabel(id) || "ITEM") +
+              "</span>"
+            : skinTokenHTML(id);
+        const makeInput = (type, placeholder) => {
+          const el = document.createElement("input");
+          el.type = type;
+          el.placeholder = placeholder;
+          el.autocomplete = "off";
+          el.spellcheck = false;
+          el.className = "admin-input";
+          el.style.fontSize = "1rem";
+          return el;
+        };
+        const label = (text) => {
+          const el = document.createElement("div");
+          el.className = "admin-zone-label";
+          el.textContent = text;
+          el.style.margin = "6px 0";
+          return el;
+        };
+        const button = (text, onClick, wide) => {
+          const b = document.createElement("button");
+          b.className = "btn admin-btn";
+          b.textContent = text;
+          b.style.cssText = wide ? "width:100%; margin-bottom:12px;" : NOTICE_BTN_CSS;
+          b.onclick = onClick;
+          return b;
+        };
+        const isLive = (sec) => sec.items.some((it) => it.active);
+
+        // The page holds either the list or the editor, above the BACK button
+        const page = document.createElement("div");
+        page.style.cssText = "width:100%; display:flex; flex-direction:column;";
+        container.appendChild(page);
+        let sections = [];
+
+        const save = async (sec, name, items, live, toTop) => {
+          const { data, error } = await rpc("boi_admin_save_shop_section", {
+            p_id: sec ? sec.id : null,
+            p_name: name,
+            p_items: items,
+            p_live: live,
+            p_to_top: toTop,
+          });
+          if (error || !data || !data.ok) {
+            showPopup(
+              "NOT SAVED",
+              isSessionError(error)
+                ? sessionNote
+                : REASONS[data && data.reason] || "The section could not be saved.",
+              () => {},
+            );
+            return false;
+          }
+          return true;
+        };
+        const asItems = (sec) =>
+          sec.items.map((it) => ({ item: it.item, price: it.price || 0, stock: it.stock }));
+
+        function drawList() {
+          page.innerHTML = "";
+          page.appendChild(button("NEW SECTION", () => drawEditor(null), true));
+          const note = document.createElement("div");
+          note.className = "admin-zone-note";
+          note.style.cssText = "margin:0 0 10px; color:#888; font-size:0.8rem;";
+          note.textContent =
+            "A section is in the shop while any of its items are on sale. New and brought-back sections go to the top.";
+          page.appendChild(note);
+          if (!sections.length) {
+            page.insertAdjacentHTML(
+              "beforeend",
+              "<div style='text-align:center; color:#888; padding:20px;'>No sections yet.</div>",
+            );
+            return;
+          }
+          const groups = [
+            ["In the shop", sections.filter(isLive)],
+            ["Not in the shop", sections.filter((s) => !isLive(s))],
+          ];
+          groups.forEach(([title, list]) => {
+            if (!list.length) return;
+            page.appendChild(label(title));
+            list.forEach((sec) => {
+              const row = document.createElement("div");
+              row.className = "admin-row" + (isLive(sec) ? "" : " reversed");
+              row.style.cssText += "flex-wrap:wrap; margin-bottom:8px; opacity:1;";
+              const info = document.createElement("span");
+              info.style.cssText = "min-width:0; flex:1; word-break:break-word;";
+              info.innerHTML =
+                '<span style="color:#eee; font-weight:bold;"></span><br>' +
+                '<span style="color:#888; font-size:0.75rem;"></span>';
+              info.children[0].textContent = sec.name;
+              const onSale = sec.items.filter((it) => it.active).length;
+              info.children[2].textContent =
+                sec.items.length +
+                (sec.items.length === 1 ? " item" : " items") +
+                (onSale ? " · " + onSale + " on sale" : "") +
+                (sec.items.length
+                  ? " · " + sec.items.map((it) => itemName(it.item)).join(", ")
+                  : "");
+              row.appendChild(info);
+              row.appendChild(button("EDIT", () => drawEditor(sec)));
+              if (isLive(sec))
+                row.appendChild(
+                  button("TAKE DOWN", () =>
+                    popupManager.show({
+                      title: "TAKE DOWN",
+                      message:
+                        "Take " + sec.name + " out of the shop? Its items come off sale. You can bring it back later.",
+                      buttons: [
+                        {
+                          text: "TAKE DOWN",
+                          onClick: async () => {
+                            if (await save(sec, sec.name, asItems(sec), false, false)) {
+                              showTopNotification(sec.name + " taken out of the shop");
+                              load();
+                            }
+                          },
+                        },
+                        { text: "CANCEL", onClick: () => {} },
+                      ],
+                    }),
+                  ),
+                );
+              else
+                row.appendChild(
+                  button("BRING BACK", () => drawEditor(sec, true)),
+                );
+              page.appendChild(row);
+            });
+          });
+        }
+
+        // Make (sec null) or change a section. bringBack: an old section
+        // being put back in the shop, so its sold-out stock needs setting.
+        function drawEditor(sec, bringBack) {
+          page.innerHTML = "";
+          const live = sec ? isLive(sec) : false;
+          const nameIn = makeInput("text", "Section name");
+          nameIn.maxLength = 40;
+          nameIn.value = sec ? sec.name : "";
+          nameIn.style.cssText += "width:100%; margin-bottom:10px;";
+          // item id -> { price, stock (null = unlimited) }
+          const picked = new Map();
+          (sec ? sec.items : []).forEach((it) =>
+            picked.set(it.item, {
+              price: it.price === null || it.price === undefined ? "" : it.price,
+              // a sold-out item brought back needs new stock
+              stock: bringBack && it.stock === 0 ? "" : it.stock,
+            }),
+          );
+
+          // What can go in a section: every skin, emote, environment and
+          // loading screen
+          const kindSel = document.createElement("select");
+          kindSel.className = "admin-select";
+          kindSel.style.cssText = "width:100%; font-size:1rem; margin-bottom:6px;";
+          [
+            ["skin", "Skins"],
+            ["emote", "Emotes"],
+            ["environment", "Environments"],
+            ["loading", "Loading Screens"],
+          ].forEach(([v, t]) => kindSel.add(new Option(t, v)));
+          const search = makeInput("text", "Search");
+          search.style.cssText += "width:100%; margin-bottom:6px;";
+          const grid = document.createElement("div");
+          grid.className = "admin-code-skins";
+          const candidates = (kind) => {
+            if (kind === "skin")
+              return Object.keys(
+                (typeof skin_definitions === "object" && skin_definitions) || {},
+              )
+                .filter((id) => id !== "default")
+                .sort((a, b) => itemName(a).localeCompare(itemName(b)));
+            const list =
+              kind === "emote"
+                ? Object.keys(EMOTE_DEFINITIONS)
+                : kind === "environment"
+                  ? ENVIRONMENTS.map((e) => e.id)
+                  : LOADING_SCREENS.map((l) => l.id);
+            return list.map((id) => kind + ":" + id);
+          };
+          const drawGrid = () => {
+            const q = search.value.trim().toLowerCase();
+            grid.innerHTML = "";
+            candidates(kindSel.value)
+              .filter((id) => {
+                if (!q) return true;
+                const d = (skin_definitions && skin_definitions[id]) || {};
+                return [id, itemName(id), d.collection, d.artist]
+                  .concat(d.tag || [])
+                  .some((v) => String(v || "").toLowerCase().includes(q));
+              })
+              .forEach((id) => {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "admin-code-skin" + (picked.has(id) ? " on" : "");
+                b.innerHTML = itemToken(id) + "<span></span>";
+                b.lastChild.textContent = itemName(id);
+                b.title = id;
+                b.onclick = () => {
+                  if (picked.has(id)) picked.delete(id);
+                  else picked.set(id, { price: "", stock: "" });
+                  b.classList.toggle("on", picked.has(id));
+                  drawPicked();
+                };
+                grid.appendChild(b);
+              });
+            if (!grid.children.length)
+              grid.innerHTML = "<div class='admin-zone-note'>Nothing matches.</div>";
+          };
+          kindSel.onchange = drawGrid;
+          search.oninput = drawGrid;
+
+          // The chosen items with their price and stock
+          const pickedBox = document.createElement("div");
+          pickedBox.style.cssText =
+            "width:100%; display:flex; flex-direction:column; gap:6px; margin-bottom:12px;";
+          function drawPicked() {
+            pickedBox.innerHTML = "";
+            if (!picked.size) {
+              pickedBox.innerHTML =
+                "<div class='admin-zone-note'>Pick the items above.</div>";
+              return;
+            }
+            picked.forEach((v, id) => {
+              const row = document.createElement("div");
+              row.className = "admin-row";
+              row.style.cssText += "flex-wrap:wrap; padding:6px 10px;";
+              const name = document.createElement("span");
+              name.style.cssText =
+                "min-width:0; flex:1; display:flex; align-items:center; gap:8px; color:#eee; word-break:break-word;";
+              name.innerHTML = itemToken(id) + "<span></span>";
+              name.lastChild.textContent = itemName(id);
+              const tok = name.querySelector(".obj-token");
+              if (tok) tok.style.cssText += "font-size:1.6rem; margin:0;";
+              const price = makeInput("number", "Price");
+              price.min = "0";
+              price.step = "1";
+              price.value = v.price;
+              price.title = "Price in Blue Coins";
+              price.style.cssText = "width:80px; font-size:0.85rem;";
+              price.oninput = () => (v.price = price.value);
+              const stock = makeInput("number", "Stock");
+              stock.min = "0";
+              stock.step = "1";
+              stock.value = v.stock === null ? "" : v.stock;
+              stock.title = "How many can be bought";
+              stock.style.cssText = "width:70px; font-size:0.85rem;";
+              stock.disabled = v.stock === null;
+              stock.oninput = () => (v.stock = stock.value);
+              const unl = document.createElement("label");
+              unl.style.cssText =
+                "display:flex; align-items:center; gap:4px; color:#ccc; font-size:0.7rem; font-weight:bold; cursor:pointer;";
+              const unlBox = document.createElement("input");
+              unlBox.type = "checkbox";
+              unlBox.checked = v.stock === null;
+              unlBox.onchange = () => {
+                v.stock = unlBox.checked ? null : stock.value;
+                stock.disabled = unlBox.checked;
+              };
+              unl.append(unlBox, document.createTextNode("UNLIMITED"));
+              const remove = button("REMOVE", () => {
+                picked.delete(id);
+                drawPicked();
+                drawGrid();
+              });
+              const tag = (t) => {
+                const s = document.createElement("span");
+                s.style.cssText = "color:#888; font-size:0.7rem; font-weight:bold;";
+                s.textContent = t;
+                return s;
+              };
+              row.append(name, tag("BC"), price, tag("STOCK"), stock, unl, remove);
+              pickedBox.appendChild(row);
+            });
+          }
+
+          const itemsValue = () => {
+            const out = [];
+            for (const [id, v] of picked) {
+              const price = Math.floor(Number(v.price));
+              if (String(v.price).trim() === "" || !(price >= 0)) return { error: "Every item needs a price." };
+              let stock = null;
+              if (v.stock !== null) {
+                stock = Math.floor(Number(v.stock));
+                if (String(v.stock).trim() === "" || !(stock >= 0))
+                  return { error: "Every item needs a stock, or UNLIMITED." };
+              }
+              out.push({ item: id, price, stock });
+            }
+            return { items: out };
+          };
+          const submit = async (btn, liveAfter, toTop, done) => {
+            const name = nameIn.value.trim();
+            if (!name) return showPopup("NOT SAVED", "Give the section a name.", () => {});
+            const v = itemsValue();
+            if (v.error) return showPopup("NOT SAVED", v.error, () => {});
+            if (liveAfter && !v.items.some((it) => it.stock === null || it.stock > 0))
+              return showPopup("NOT SAVED", "Nothing in it has stock to sell.", () => {});
+            btn.disabled = true;
+            const ok = await save(sec, name, v.items, liveAfter, toTop);
+            btn.disabled = false;
+            if (!ok) return;
+            showTopNotification(done.replace("%s", name));
+            load();
+          };
+
+          page.append(
+            label(bringBack ? "Bring back " + sec.name : sec ? "Edit " + sec.name : "New section"),
+            nameIn,
+            label("Items"),
+            kindSel,
+            search,
+            grid,
+            pickedBox,
+          );
+          const actions = document.createElement("div");
+          actions.style.cssText = "display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;";
+          if (live) {
+            const b = button("SAVE", () => submit(b, true, false, "%s saved"));
+            actions.appendChild(b);
+          } else {
+            const put = button("PUT IN SHOP", () =>
+              submit(put, true, true, "%s is in the shop"),
+            );
+            const later = button("SAVE, NOT IN SHOP", () =>
+              submit(later, false, false, "%s saved (not in the shop)"),
+            );
+            actions.append(put, later);
+          }
+          actions.appendChild(button("CANCEL", drawList));
+          page.appendChild(actions);
+          drawGrid();
+          drawPicked();
+          nameIn.focus();
+        }
+
+        const load = async () => {
+          page.innerHTML =
+            "<div style='text-align:center; color:#888; padding:20px;'>Loading...</div>";
+          const { data, error } = await rpc("boi_admin_shop_sections");
+          if (!page.isConnected) return;
+          if (error) {
+            page.innerHTML =
+              "<div style='text-align:center; color:#888; padding:20px;'>" +
+              (isSessionError(error) ? sessionNote : "Couldn't load shop sections.") +
+              "</div>";
+            return;
+          }
+          sections = Array.isArray(data) ? data : [];
+          drawList();
+        };
         if (_supabase) load();
       }
 
@@ -30164,6 +30733,15 @@
         this.forceZoom = levelData.forceZoom || levelData.force_zoom || false;
         this.disableZoom =
           levelData.disableZoom || levelData.disable_zoom || false;
+        // The editor's Camera Zoom: a percent of the normal camera (Battlefield
+        // brings its own, half unless the map says otherwise)
+        var zoomPct = Number(levelData.cameraZoom);
+        this.cameraZoom =
+          Number(levelData.battlefieldZoom) > 0
+            ? Number(levelData.battlefieldZoom)
+            : zoomPct >= 10 && zoomPct <= 400
+              ? zoomPct / 100
+              : 1;
         this.disableDeathAnim = levelData.disableDeathAnim || false;
         this.visualTitle = levelData.visualTitle || null;
         this.visualAuthor = levelData.visualAuthor || null;
@@ -36209,7 +36787,7 @@
 
             // An emote's pose (see EMOTES): lifted, or toppled over its
             // back corner. Upside down it is the same, mirrored.
-            const pose = emotePoseFor(this, actor);
+            const pose = actor.bfPose || emotePoseFor(this, actor);
             if (pose) {
               if (pose.lift) visualY += flipY ? pose.lift : -pose.lift;
               if (pose.dx) visualX += pose.dx;
@@ -36568,7 +37146,7 @@
               this.level.height,
           );
         } else {
-          this.scale = window.innerWidth / 15;
+          this.scale = (window.innerWidth / 15) * (this.level.cameraZoom || 1);
         }
         this.world.style.width = this.level.width * this.scale + "px";
         this.world.style.height = this.level.height * this.scale + "px";
@@ -36734,6 +37312,7 @@
         this.updateHudOcclusion();
         if (this.level.inTheDark) this.drawDarkness(step || 0);
         this.drawParticles();
+        if (this.level.battlefield) this.drawBattlefield();
       };
 
       // ---- Particles texture ----
@@ -39681,6 +40260,816 @@
         );
       }
 
+      // ---- Block Over It Battlefield (admins only while it is tested) ----
+      // The normal game on a big map, at half the usual camera zoom unless
+      // the map sets its own Camera Zoom. A gun floats over your head, points
+      // at the cursor and fires while the mouse button is held on the level.
+      // Targets stand about the map to be shot; a broken one comes back
+      // somewhere else a little later. Everything lives in `battlefield`, so
+      // it carries on through deaths (each death builds a new Level).
+      const BF_GUNS = {
+        ak47: {
+          name: "AK-47",
+          image: "ak47.png",
+          length: 1.7, // blocks, the picture's long side
+          aspect: 65 / 203,
+          muzzle: { x: 0.99, y: 0.18 }, // where the barrel ends, 0-1 of the picture
+          auto: true, // hold the mouse button
+          rate: 10, // shots a second
+          speed: 60, // blocks a second
+          spread: 0.035, // radians either way
+          damage: 1,
+          life: 1.1, // seconds before a bullet is gone
+          kick: 0.14, // how far the gun jumps back on a shot, in blocks
+        },
+      };
+      const BF_DEFAULT_ZOOM = 0.5;
+      const BF_GUN_LIFT = 0.75; // blocks from the top of your head to the gun's middle
+      const BF_TARGET_HP = 6;
+      const BF_TARGET_BACK = 3; // seconds before a broken target is back
+      const BF_TARGET_W = 0.9;
+      const BF_TARGET_H = 1.5;
+
+      let battlefield = null;
+      const battlefieldMouse = { x: 0, y: 0, seen: false, down: false };
+      window.addEventListener("mousemove", (e) => {
+        battlefieldMouse.x = e.clientX;
+        battlefieldMouse.y = e.clientY;
+        battlefieldMouse.seen = true;
+      });
+      // A press fires there and then, not on the next frame, and a click
+      // never waits out the gun's rate (that only paces holding the button).
+      // Anywhere in the game counts except its buttons and popups.
+      window.addEventListener(
+        "pointerdown",
+        (e) => {
+          if (e.button !== 0 || !battlefield || !activeLevelDisplay) return;
+          const t = e.target;
+          if (
+            t.closest &&
+            t.closest(
+              "button, a, input, select, textarea, #hud, .popup-overlay, .cl-popup-overlay, #main-menu",
+            )
+          )
+            return;
+          battlefieldMouse.x = e.clientX;
+          battlefieldMouse.y = e.clientY;
+          battlefieldMouse.seen = true;
+          battlefieldMouse.down = true;
+          e.preventDefault();
+          bfFire(activeLevelDisplay.level, true);
+        },
+        true,
+      );
+      window.addEventListener("pointerup", (e) => {
+        if (e.button === 0) battlefieldMouse.down = false;
+      });
+      window.addEventListener("blur", () => (battlefieldMouse.down = false));
+
+      const bfImages = {};
+      function bfGunImage(gun) {
+        let rec = bfImages[gun.image];
+        if (rec) return rec;
+        rec = bfImages[gun.image] = { img: new Image(), ready: false, outline: null };
+        rec.img.onload = () => {
+          rec.ready = true;
+          // A black copy of the picture, laid under it a few times to give
+          // the white gun a hard outline on any background
+          const c = document.createElement("canvas");
+          c.width = rec.img.naturalWidth;
+          c.height = rec.img.naturalHeight;
+          const x = c.getContext("2d");
+          x.drawImage(rec.img, 0, 0);
+          x.globalCompositeOperation = "source-in";
+          x.fillStyle = "#111";
+          x.fillRect(0, 0, c.width, c.height);
+          rec.outline = c;
+        };
+        rec.img.src = gun.image;
+        return rec;
+      }
+
+      function startBattlefield(mapData, mapName) {
+        if (!currentUserIsAdmin) return;
+        const data = expandLevelData(JSON.parse(JSON.stringify(mapData || {})));
+        if (!data || !Array.isArray(data.plan) || !data.plan.length) {
+          showPopup("ERROR", "This map has no layout yet.", () => {});
+          return;
+        }
+        // A test map is never counted, published or put on a board
+        delete data.dbId;
+        delete data.publishedId;
+        data.name = mapName || data.name || "Battlefield";
+        data.forceZoom = true;
+        data.battlefieldZoom =
+          Number(data.cameraZoom) > 0 ? Number(data.cameraZoom) / 100 : BF_DEFAULT_ZOOM;
+        battlefield = {
+          gun: BF_GUNS.ak47,
+          bullets: [],
+          targets: null,
+          debris: [],
+          spots: null,
+          level: null,
+          cooldown: 0,
+          recoil: 0,
+          flash: 0,
+          broken: 0,
+          aim: 0,
+          bodies: [], // where your blocks lie, kept through deaths
+          totems: 0, // Totems of Reviving in your inventory
+          totemSpots: [],
+          original: null, // the block you started this life with
+          revived: [], // blocks brought back this life
+          deathDone: false,
+        };
+        bfGunImage(battlefield.gun);
+        currentGameMode = "battlefield";
+        document.body.classList.add("bf-aiming");
+        startGameLevel(data, -1, "battlefield", 1);
+      }
+
+      // The built-in map, until a real one is designed in the editor
+      const BF_TEST_MAP = (() => {
+        const W = 90;
+        const H = 30;
+        const rows = [];
+        for (let y = 0; y < H; y++) {
+          let r = "";
+          for (let x = 0; x < W; x++) {
+            let ch = " ";
+            if (y >= H - 2 || x === 0 || x === W - 1) ch = "x";
+            // a few ledges and a hill
+            if (y === 20 && x > 8 && x < 22) ch = "x";
+            if (y === 16 && x > 28 && x < 40) ch = "x";
+            if (y === 21 && x > 46 && x < 58) ch = "x";
+            if (y === 14 && x > 62 && x < 76) ch = "x";
+            if (y >= 24 && y < H - 2 && x > 34 && x < 34 + (y - 22) * 2) ch = "x";
+            if (y === 9 && x > 40 && x < 52) ch = "x";
+            r += ch;
+          }
+          rows.push(r);
+        }
+        rows[H - 3] = rows[H - 3].slice(0, 4) + "@" + rows[H - 3].slice(5);
+        return { name: "Test Map", plan: rows, background: "#7ec8e3" };
+      })();
+
+      // Where targets may stand: two clear cells with something solid under
+      // them, not too near the start
+      function bfTargetSpots(level) {
+        const spots = [];
+        const start = level.player
+          ? { x: level.player.pos.x, y: level.player.pos.y }
+          : { x: -99, y: -99 };
+        for (let y = 2; y < level.height - 1; y++) {
+          for (let x = 1; x < level.width - 1; x++) {
+            const left = x + (1 - BF_TARGET_W) / 2;
+            const top = y + 1 - BF_TARGET_H;
+            if (Math.abs(x - start.x) < 5 && Math.abs(y - start.y) < 4) continue;
+            if (level.obstacleAt({ x: left, y: top }, { x: BF_TARGET_W, y: BF_TARGET_H }))
+              continue;
+            if (level.obstacleAt({ x: x + 0.3, y: y + 1.05 }, { x: 0.4, y: 0.2 }) !== "wall")
+              continue;
+            spots.push({ x: left, y: top });
+          }
+        }
+        return spots;
+      }
+
+      function bfPlaceTarget(t, taken) {
+        const spots = battlefield.spots;
+        if (!spots.length) return false;
+        for (let tries = 0; tries < 40; tries++) {
+          const s = spots[Math.floor(Math.random() * spots.length)];
+          if (taken.some((o) => o !== t && Math.abs(o.x - s.x) < 3 && Math.abs(o.y - s.y) < 3))
+            continue;
+          t.x = s.x;
+          t.y = s.y;
+          return true;
+        }
+        return false;
+      }
+
+      function bfSetUpTargets(level) {
+        battlefield.spots = bfTargetSpots(level);
+        const count = Math.max(3, Math.min(15, Math.round(battlefield.spots.length / 14)));
+        const targets = [];
+        for (let i = 0; i < count; i++) {
+          const t = { x: 0, y: 0, hp: BF_TARGET_HP, flash: 0, back: 0, down: false };
+          if (bfPlaceTarget(t, targets)) targets.push(t);
+        }
+        battlefield.targets = targets;
+      }
+
+      // Where the gun is (its middle, in blocks) and which way is up for it
+      function bfGunPlace(level) {
+        const p = level.player;
+        const cx = p.pos.x + p.size.x / 2;
+        const cy = p.pos.y + p.size.y / 2;
+        const dir = p.gravityDirection || 1;
+        if (p.gravityAxis === "x")
+          return { x: cx - dir * (p.size.x / 2 + BF_GUN_LIFT), y: cy };
+        return { x: cx, y: cy - dir * (p.size.y / 2 + BF_GUN_LIFT) };
+      }
+
+      // A new life (each death builds a new Level)
+      function bfNewLevel(level) {
+        const bf = battlefield;
+        bf.level = level;
+        bf.bullets = [];
+        bf.original = level.player;
+        bf.revived = [];
+        bf.deathDone = false;
+        bf.bodies.forEach((rec) => bfAddBody(level, rec));
+        if (!bf.targets) {
+          bfSetUpTargets(level);
+          for (let i = 0; i < BF_TOTEM_SPOTS; i++) {
+            const t = { x: 0, y: 0, out: false, back: 0 };
+            bfPlaceTotem(t);
+            bf.totemSpots.push(t);
+          }
+        }
+      }
+
+      function battlefieldStep(level, step) {
+        const bf = battlefield;
+        if (!bf) return;
+        if (bf.level !== level) bfNewLevel(level);
+        bfBodiesStep(level, step);
+        const gun = bf.gun;
+        const alive = !!level.player && level.status == null;
+        bf.cooldown = Math.max(0, bf.cooldown - step);
+        bf.recoil = Math.max(0, bf.recoil - step * 1.2);
+        bf.flash = Math.max(0, bf.flash - step);
+
+        if (alive) {
+          bfAim(level);
+          // Held down: keeps firing at the gun's rate
+          if (battlefieldMouse.down && gun.auto && bf.cooldown <= 0) bfFire(level, false);
+        }
+
+        // Bullets, in short hops so none skips through a thin wall or target
+        for (let i = bf.bullets.length - 1; i >= 0; i--) {
+          const b = bf.bullets[i];
+          b.life -= step;
+          let gone = b.life <= 0;
+          const dist = Math.hypot(b.vx, b.vy) * step;
+          const hops = Math.max(1, Math.ceil(dist / 0.2));
+          for (let h = 0; h < hops && !gone; h++) {
+            b.x += (b.vx * step) / hops;
+            b.y += (b.vy * step) / hops;
+            if (b.x < 0 || b.y < 0 || b.x >= level.width || b.y >= level.height) {
+              gone = true;
+              break;
+            }
+            for (const t of bf.targets) {
+              if (t.down) continue;
+              if (b.x >= t.x && b.x <= t.x + BF_TARGET_W && b.y >= t.y && b.y <= t.y + BF_TARGET_H) {
+                bfHitTarget(t, gun.damage, b);
+                gone = true;
+                break;
+              }
+            }
+            if (gone) break;
+            if (level.obstacleAt({ x: b.x - 0.04, y: b.y - 0.04 }, { x: 0.08, y: 0.08 }) === "wall") {
+              bfDebris(b.x, b.y, "#d8d8d8", 3, -b.vx * 0.04, -b.vy * 0.04);
+              gone = true;
+            }
+          }
+          if (gone) bf.bullets.splice(i, 1);
+        }
+
+        for (const t of bf.targets) {
+          t.flash = Math.max(0, t.flash - step);
+          if (t.down) {
+            t.back -= step;
+            if (t.back <= 0 && bfPlaceTarget(t, bf.targets)) {
+              t.down = false;
+              t.hp = BF_TARGET_HP;
+            }
+          }
+        }
+
+        for (let i = bf.debris.length - 1; i >= 0; i--) {
+          const d = bf.debris[i];
+          d.life -= step;
+          d.vy += 30 * step;
+          d.x += d.vx * step;
+          d.y += d.vy * step;
+          if (d.life <= 0) bf.debris.splice(i, 1);
+        }
+      }
+
+      // Aim: the cursor, through the camera, in blocks
+      function bfAim(level) {
+        const bf = battlefield;
+        const display = activeLevelDisplay;
+        if (!display || display.level !== level || !battlefieldMouse.seen) return;
+        const at = bfGunPlace(level);
+        const o = display.worldOrigin();
+        const mx = (battlefieldMouse.x - o.left - o.x) / display.scale;
+        const my = (battlefieldMouse.y - o.top - o.y) / display.scale;
+        bf.aim = Math.atan2(my - at.y, mx - at.x);
+      }
+
+      // One shot, now. `click` shots skip the rate: every click fires.
+      function bfFire(level, click) {
+        const bf = battlefield;
+        if (!bf || !level || !level.player || level.status != null) return;
+        if (bf.level !== level) bfNewLevel(level);
+        if (!click && bf.cooldown > 0) return;
+        const gun = bf.gun;
+        bfAim(level);
+        bf.cooldown = 1 / gun.rate;
+        bf.recoil = gun.kick;
+        bf.flash = 0.05;
+        const m = bfMuzzle(bfGunPlace(level), gun, bf.aim);
+        const a = bf.aim + (Math.random() * 2 - 1) * gun.spread;
+        bf.bullets.push({
+          x: m.x,
+          y: m.y,
+          vx: Math.cos(a) * gun.speed,
+          vy: Math.sin(a) * gun.speed,
+          life: gun.life,
+        });
+      }
+
+      function bfMuzzle(at, gun, aim) {
+        const len = gun.length;
+        const h = len * gun.aspect;
+        const flip = Math.cos(aim) < 0 ? -1 : 1;
+        const lx = (gun.muzzle.x - 0.5) * len;
+        const ly = (gun.muzzle.y - 0.5) * h * flip;
+        return {
+          x: at.x + Math.cos(aim) * lx - Math.sin(aim) * ly,
+          y: at.y + Math.sin(aim) * lx + Math.cos(aim) * ly,
+        };
+      }
+
+      function bfHitTarget(t, damage, b) {
+        t.hp -= damage;
+        t.flash = 0.08;
+        bfDebris(b.x, b.y, "#ffffff", 2, b.vx * 0.05, b.vy * 0.05);
+        if (t.hp > 0) return;
+        t.down = true;
+        t.back = BF_TARGET_BACK;
+        battlefield.broken++;
+        const cx = t.x + BF_TARGET_W / 2;
+        const cy = t.y + BF_TARGET_W / 2;
+        bfDebris(cx, cy, "#e74c3c", 8, b.vx * 0.08, b.vy * 0.08);
+        bfDebris(cx, cy, "#ffffff", 6, b.vx * 0.08, b.vy * 0.08);
+        bfDebris(cx, t.y + BF_TARGET_H - 0.3, "#7a5230", 4, 0, -4);
+      }
+
+      function bfDebris(x, y, color, n, vx, vy) {
+        for (let i = 0; i < n; i++) {
+          battlefield.debris.push({
+            x,
+            y,
+            vx: vx + (Math.random() * 2 - 1) * 5,
+            vy: vy - Math.random() * 7,
+            life: 0.5 + Math.random() * 0.4,
+            size: 0.1 + Math.random() * 0.12,
+            color,
+          });
+        }
+      }
+
+      // ---- Bodies and the Totem of Reviving ----
+      // In Battlefield a death leaves your block lying on its side, like the
+      // Play Dead emote, and it stays there through later lives. A Totem of
+      // Reviving (picked up on the map, kept in your inventory) used with F
+      // next to a body brings it back as a block you control, with the totem
+      // over its head. T switches between your blocks; the ones you are not
+      // on stand still. A revived block that dies lies down again; if your
+      // original block dies, you die.
+      const BF_MAX_BODIES = 12;
+      const BF_TOTEM_SPOTS = 2; // totems lying on the map at once
+      const BF_TOTEM_BACK = 8; // seconds before a picked-up one appears elsewhere
+      const BF_REVIVE_REACH = 2.5; // blocks from a body to use a totem on it
+      const BF_NO_KEYS = { left: false, right: false, up: false, down: false, p: false };
+      const BF_DEADLY = new Set([
+        "lava",
+        "rising-lava",
+        "lava-group",
+        "spike",
+        "upside-down-spike",
+        "spike-left",
+        "spike-right",
+        "grinder",
+        "crush",
+      ]);
+
+      // Bodies never move or touch anything; the block you are not on gets no
+      // keys; and a dying block falls over instead of being squashed
+      const playerActBeforeBattlefield = Player.prototype.act;
+      Player.prototype.act = function (step, level, keys) {
+        if (!level.battlefield)
+          return playerActBeforeBattlefield.call(this, step, level, keys);
+        if (this.bfBody || level.status === "lost") return;
+        if (this !== level.player) keys = BF_NO_KEYS;
+        level.bfActing = this;
+        try {
+          return playerActBeforeBattlefield.call(this, step, level, keys);
+        } finally {
+          level.bfActing = null;
+        }
+      };
+
+      // A revived block that dies lies down again, and you go back to your
+      // original block. Anything else is the usual death.
+      const playerTouchedBeforeBattlefield = Level.prototype.playerTouched;
+      Level.prototype.playerTouched = function (type, actor) {
+        const who = this.bfActing;
+        if (
+          this.battlefield &&
+          battlefield &&
+          who &&
+          who !== battlefield.original &&
+          this.status == null &&
+          BF_DEADLY.has(type)
+        ) {
+          bfLieDown(this, who);
+          return;
+        }
+        return playerTouchedBeforeBattlefield.call(this, type, actor);
+      };
+
+      function bfBodyRecord(level, p, fresh) {
+        const rec = {
+          x: p.pos.x,
+          y: p.pos.y,
+          gdir: p.gravityDirection || 1,
+          side: playDeadSide(level, p),
+          at: fresh ? performance.now() : 0,
+        };
+        battlefield.bodies.push(rec);
+        while (battlefield.bodies.length > BF_MAX_BODIES) {
+          const old = battlefield.bodies.shift();
+          if (old.actor && old.actor.bfBody === old) old.actor.toRemove = true;
+        }
+        return rec;
+      }
+
+      function bfLieDown(level, p) {
+        const bf = battlefield;
+        p.speed = new Vector(0, 0);
+        p.bfBody = bfBodyRecord(level, p, true);
+        p.bfBody.actor = p;
+        p.fake = true;
+        level.players = level.players.filter((o) => o !== p);
+        bf.revived = bf.revived.filter((o) => o !== p);
+        if (level.player === p) level.player = bf.original;
+        if (emotePlaying && emotePlaying.player === p) stopEmote();
+      }
+
+      // A body from an earlier life, put back where it fell
+      function bfAddBody(level, rec) {
+        const b = new Player(new Vector(rec.x, rec.y + 0.5));
+        b.id = level.nextActorId++;
+        b.gravityDirection = b.baseGravityDirection = rec.gdir;
+        b.fake = true; // out of the collision index
+        b.bfBody = rec;
+        rec.at = 0; // already lying down
+        rec.actor = b;
+        level.actors.push(b);
+      }
+
+      // F: the nearest body in reach comes back, and you are on it
+      function bfUseTotem() {
+        const bf = battlefield;
+        const display = activeLevelDisplay;
+        const level = display && display.level;
+        if (!bf || !level || !level.battlefield || level.status != null || !level.player)
+          return;
+        if (bf.totems <= 0) {
+          showTopNotification("No Totem of Reviving");
+          return;
+        }
+        const me = level.player;
+        let best = null;
+        let bestD = BF_REVIVE_REACH;
+        for (const rec of bf.bodies) {
+          const a = rec.actor;
+          if (!a || a.toRemove || !level.actors.includes(a)) continue;
+          const d = Math.hypot(a.pos.x - me.pos.x, a.pos.y - me.pos.y);
+          if (d <= bestD) {
+            best = rec;
+            bestD = d;
+          }
+        }
+        if (!best) {
+          showTopNotification("Stand next to a body to use the Totem");
+          return;
+        }
+        bf.totems--;
+        bf.bodies = bf.bodies.filter((r) => r !== best);
+        const p = best.actor;
+        delete p.bfBody;
+        delete p.bfPose;
+        p.speed = new Vector(0, 0);
+        level.players.push(p);
+        bf.revived.push(p);
+        level.player = p;
+        bfDebris(p.pos.x + p.size.x / 2, p.pos.y, "#f1c40f", 8, 0, -4);
+      }
+
+      // T: the next of your blocks
+      function bfSwitchPlayer() {
+        const bf = battlefield;
+        const display = activeLevelDisplay;
+        const level = display && display.level;
+        if (!bf || !level || !level.battlefield || level.status != null) return;
+        const mine = [bf.original].concat(bf.revived).filter((p) => p && level.players.includes(p));
+        if (mine.length < 2) return;
+        if (emotePlaying && emotePlaying.level === level) stopEmote();
+        const i = mine.indexOf(level.player);
+        level.player = mine[(i + 1) % mine.length];
+      }
+
+      window.addEventListener("keydown", (e) => {
+        if (!battlefield || e.repeat) return;
+        if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+        const k = e.key.toLowerCase();
+        if (k === "f") bfUseTotem();
+        else if (k === "t") bfSwitchPlayer();
+      });
+
+      // Totems lying on the map: picked up by touching one
+      function bfPlaceTotem(t) {
+        const spots = battlefield.spots;
+        if (!spots || !spots.length) return false;
+        const s = spots[Math.floor(Math.random() * spots.length)];
+        t.x = s.x + BF_TARGET_W / 2 - 0.3;
+        t.y = s.y + BF_TARGET_H - 0.75;
+        t.out = true;
+        return true;
+      }
+
+      // Each step: bodies fall over, totems get picked up, and a lost life
+      // leaves every one of your blocks lying where it was
+      function bfBodiesStep(level, step) {
+        const bf = battlefield;
+        const now = performance.now();
+        if (level.status === "lost" && !bf.deathDone) {
+          bf.deathDone = true;
+          [bf.original].concat(bf.revived).forEach((p) => {
+            if (!p || p.bfBody) return;
+            p.bfBody = bfBodyRecord(level, p, true);
+          });
+          bf.revived = [];
+        }
+        level.actors.forEach((a) => {
+          const rec = a.bfBody;
+          if (!rec) return;
+          const f = Math.min(1, (now - rec.at) / 380);
+          a.bfPose = { rot: (rec.side > 0 ? 1 : -1) * 90 * f * f };
+        });
+
+        const me = level.player;
+        for (const t of bf.totemSpots) {
+          if (!t.out) {
+            t.back -= step;
+            if (t.back <= 0) bfPlaceTotem(t);
+            continue;
+          }
+          if (!me || level.status != null) continue;
+          if (
+            me.pos.x < t.x + 0.6 &&
+            me.pos.x + me.size.x > t.x &&
+            me.pos.y < t.y + 0.75 &&
+            me.pos.y + me.size.y > t.y
+          ) {
+            t.out = false;
+            t.back = BF_TOTEM_BACK;
+            bf.totems++;
+            bfDebris(t.x + 0.3, t.y + 0.3, "#f1c40f", 6, 0, -3);
+            showTopNotification("Totem of Reviving: F next to a body");
+          }
+        }
+      }
+
+      // The totem, drawn in blocks
+      const BF_TOTEM_ART = [
+        "..oooo..",
+        ".oyyyyo.",
+        ".otyyto.",
+        ".oyyyyo.",
+        "wokkkkow",
+        "woyyyyow",
+        ".oyggyo.",
+        ".oyyyyo.",
+        "..oooo..",
+      ];
+      const BF_TOTEM_COLORS = {
+        o: "#6b4300",
+        y: "#f1c40f",
+        t: "#1abc9c",
+        k: "#8a5a00",
+        w: "#ecf0f1",
+        g: "#2ecc71",
+      };
+      function bfDrawTotem(ctx, x, y, h) {
+        const px = h / BF_TOTEM_ART.length;
+        for (let r = 0; r < BF_TOTEM_ART.length; r++) {
+          const row = BF_TOTEM_ART[r];
+          for (let c = 0; c < row.length; c++) {
+            const col = BF_TOTEM_COLORS[row[c]];
+            if (!col) continue;
+            ctx.fillStyle = col;
+            ctx.fillRect(Math.round(x + c * px), Math.round(y + r * px), Math.ceil(px), Math.ceil(px));
+          }
+        }
+      }
+
+      // Where the world's top-left sits on the screen (see drawParticles)
+      DOMDisplay.prototype.worldOrigin = function () {
+        if (!this.viewSize || this.viewSize.retry) this.measureView();
+        const vw = this.viewSize.w;
+        const vh = this.viewSize.h;
+        let x = 0;
+        let y = 0;
+        if (this.cameraMode === "wide") {
+          x = (vw - this.level.width * this.scale) / 2;
+          y = vh - (this.ctrlReserve || 0) - this.level.height * this.scale;
+        } else if (this.cameraOffset) {
+          x = this.cameraOffset.x;
+          y = this.cameraOffset.y;
+        }
+        return { x, y, w: vw, h: vh, left: this.viewSize.left || 0, top: this.viewSize.top || 0 };
+      };
+
+      DOMDisplay.prototype.drawBattlefield = function () {
+        const bf = battlefield;
+        if (!bf) return;
+        const o = this.worldOrigin();
+        let cv = this.bfCanvas;
+        if (!cv) cv = this.bfCanvas = this.wrap.appendChild(element("canvas", "bf-canvas"));
+        const dpr = window.devicePixelRatio || 1;
+        const cw = Math.round(o.w * dpr);
+        const ch = Math.round(o.h * dpr);
+        if (cv.width !== cw || cv.height !== ch) {
+          cv.width = cw;
+          cv.height = ch;
+          cv.style.width = o.w + "px";
+          cv.style.height = o.h + "px";
+        }
+        const s = this.scale;
+        const ctx = cv.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, o.w, o.h);
+        ctx.imageSmoothingEnabled = false;
+        const X = (wx) => o.x + wx * s;
+        const Y = (wy) => o.y + wy * s;
+        const on = (x, y, w, h) => x + w > -4 && y + h > -4 && x < o.w + 4 && y < o.h + 4;
+
+        // Targets: a square board of rings on a post
+        if (bf.targets) {
+          for (const t of bf.targets) {
+            if (t.down) continue;
+            const x = X(t.x);
+            const y = Y(t.y);
+            const w = BF_TARGET_W * s;
+            const h = BF_TARGET_H * s;
+            if (!on(x, y, w, h)) continue;
+            const postW = w * 0.18;
+            ctx.fillStyle = "#3b2414";
+            ctx.fillRect(x + w / 2 - postW / 2 - 2, y + w - 2, postW + 4, h - w + 2);
+            ctx.fillStyle = "#7a5230";
+            ctx.fillRect(x + w / 2 - postW / 2, y + w, postW, h - w);
+            const rings = t.flash > 0
+              ? ["#111", "#fff", "#fff", "#fff", "#fff"]
+              : ["#111", "#fff", "#e74c3c", "#fff", "#e74c3c"];
+            for (let r = 0; r < rings.length; r++) {
+              const inset = r === 0 ? 0 : 2 + (r - 1) * w * 0.11;
+              ctx.fillStyle = rings[r];
+              ctx.fillRect(x + inset, y + inset, w - inset * 2, w - inset * 2);
+            }
+            // Damage taken, in blocks under the board
+            if (t.hp < BF_TARGET_HP) {
+              const seg = w / BF_TARGET_HP;
+              for (let i = 0; i < BF_TARGET_HP; i++) {
+                ctx.fillStyle = "#111";
+                ctx.fillRect(x + i * seg, y - s * 0.22, seg - 1, s * 0.14);
+                if (i < t.hp) {
+                  ctx.fillStyle = "#2ecc71";
+                  ctx.fillRect(x + i * seg + 1, y - s * 0.22 + 1, seg - 3, s * 0.14 - 2);
+                }
+              }
+            }
+          }
+        }
+
+        for (const d of bf.debris) {
+          const z = d.size * s;
+          ctx.fillStyle = d.color;
+          ctx.fillRect(X(d.x) - z / 2, Y(d.y) - z / 2, z, z);
+        }
+
+        // Bullets: short blocky streaks along their path
+        ctx.fillStyle = "#ffd34d";
+        for (const b of bf.bullets) {
+          const a = Math.atan2(b.vy, b.vx);
+          const x = X(b.x);
+          const y = Y(b.y);
+          if (!on(x - 20, y - 20, 40, 40)) continue;
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(a);
+          ctx.fillStyle = "#111";
+          ctx.fillRect(-s * 0.3 - 1, -s * 0.05 - 1, s * 0.3 + 2, s * 0.1 + 2);
+          ctx.fillStyle = "#ffd34d";
+          ctx.fillRect(-s * 0.3, -s * 0.05, s * 0.3, s * 0.1);
+          ctx.restore();
+        }
+
+        const level = this.level;
+        // Totems lying on the map
+        for (const t of bf.totemSpots) {
+          if (!t.out) continue;
+          const bob = Math.floor(performance.now() / 400) % 2 ? -0.06 : 0;
+          bfDrawTotem(ctx, X(t.x + 0.1), Y(t.y + bob), s * 0.75);
+        }
+        // The totem over each block you brought back (over the gun on the one
+        // you are on)
+        for (const p of bf.revived) {
+          if (!level.players.includes(p)) continue;
+          const lift = p === level.player && level.status == null ? BF_GUN_LIFT + 0.75 : 0.25;
+          const h = s * 0.55;
+          const dir = p.gravityDirection || 1;
+          const cx = X(p.pos.x + p.size.x / 2);
+          const cy = dir > 0 ? Y(p.pos.y - lift) - h : Y(p.pos.y + p.size.y + lift);
+          bfDrawTotem(ctx, cx - (h * 8) / 9 / 2, cy, h);
+        }
+
+        // The gun over your head
+        if (level.player && level.status == null) {
+          const gun = bf.gun;
+          const rec = bfGunImage(gun);
+          const at = bfGunPlace(level);
+          const len = gun.length * s;
+          const h = len * gun.aspect;
+          const flip = Math.cos(bf.aim) < 0 ? -1 : 1;
+          ctx.save();
+          ctx.translate(X(at.x), Y(at.y));
+          ctx.rotate(bf.aim);
+          ctx.translate(-bf.recoil * s, 0);
+          ctx.scale(1, flip);
+          if (rec.ready) {
+            for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]])
+              ctx.drawImage(rec.outline, -len / 2 + dx, -h / 2 + dy, len, h);
+            ctx.drawImage(rec.img, -len / 2, -h / 2, len, h);
+          } else {
+            ctx.fillStyle = "#111";
+            ctx.fillRect(-len / 2, -h / 4, len, h / 2);
+          }
+          if (bf.flash > 0) {
+            const mx = (gun.muzzle.x - 0.5) * len;
+            const my = (gun.muzzle.y - 0.5) * h;
+            const f = s * 0.3;
+            ctx.fillStyle = "#111";
+            ctx.fillRect(mx - 1, my - f / 2 - 1, f + 2, f + 2);
+            ctx.fillStyle = "#ffd34d";
+            ctx.fillRect(mx, my - f / 2, f, f);
+          }
+          ctx.restore();
+        }
+
+        // Inventory: the totem slot, bottom middle
+        {
+          const box = 58;
+          const bx = Math.round(o.w / 2 - box / 2);
+          const by = Math.round(o.h - box - 18 - (this.ctrlReserve || 0));
+          ctx.fillStyle = "#111";
+          ctx.fillRect(bx - 3, by - 3, box + 6, box + 6);
+          ctx.fillStyle = bf.totems > 0 ? "#3a3a3a" : "#262626";
+          ctx.fillRect(bx, by, box, box);
+          ctx.globalAlpha = bf.totems > 0 ? 1 : 0.3;
+          bfDrawTotem(ctx, bx + 11, by + 6, 46);
+          ctx.globalAlpha = 1;
+          ctx.font = "bold 16px 'Courier New', monospace";
+          ctx.textBaseline = "bottom";
+          ctx.textAlign = "right";
+          ctx.fillStyle = "#111";
+          ctx.fillText("x" + bf.totems, bx + box - 1, by + box + 1);
+          ctx.fillStyle = "#fff";
+          ctx.fillText("x" + bf.totems, bx + box - 2, by + box);
+          ctx.textAlign = "left";
+          ctx.textBaseline = "top";
+          ctx.fillStyle = "#fff";
+          ctx.fillText("F", bx + 3, by + 2);
+        }
+
+        // Targets broken, top middle
+        ctx.font = "bold 20px 'Courier New', monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        const label = "TARGETS " + bf.broken;
+        ctx.fillStyle = "#111";
+        ctx.fillText(label, o.w / 2 + 2, 16 + 2);
+        ctx.fillStyle = "#fff";
+        ctx.fillText(label, o.w / 2, 16);
+      };
+
       function runLevel(level, Display, andThen) {
         activeLevelDisplay = new Display(
           document.getElementById("game-container"),
@@ -39724,6 +41113,7 @@
 
           const statusBefore = level.status;
           level.animate(step, inputs);
+          if (level.battlefield) battlefieldStep(level, step);
           if (statusBefore == null && level.status != null) sayLevelEnd(level);
           else sayIdleNowAndThen(level);
           activeLevelDisplay.drawFrame(step);
@@ -40197,6 +41587,8 @@
           tempPracticeStack = null;
         }
 
+        if (currentGameMode === "battlefield") levelInstance.battlefield = true;
+
         // Seen only by the light round your block (drawDarkness)
         if (currentGameMode === "dark") {
           levelInstance.inTheDark = true;
@@ -40208,6 +41600,11 @@
           DOMDisplay,
 
           function (status, levelInstance) {
+            // Battlefield: dying or reaching a goal both just start you again
+            if (currentGameMode === "battlefield") {
+              startGameLevel(levelData, index, type, chapter, true);
+              return;
+            }
             if (status == "lost") {
               if (
                 levelInstance.checkpointState &&
@@ -40677,6 +42074,12 @@
         // environment (from the profile)
         if (currentGameMode === "dark" || currentGameMode === "environment")
           currentGameMode = "campaign";
+        if (currentGameMode === "battlefield") {
+          currentGameMode = "campaign";
+          battlefield = null;
+          battlefieldMouse.down = false;
+          document.body.classList.remove("bf-aiming");
+        }
 
         const wasCommunityLevel =
           currentLevelData && currentLevelData.dbId != null;
@@ -40829,10 +42232,7 @@
         }
 
         if (currentMenuView === "user-profile") {
-          showMenu(
-            lastUserProfileContext?.sourceView || "leaderboards-new",
-            lastUserProfileContext?.sourceContext,
-          );
+          leaveUserProfile(lastUserProfileContext);
           return;
         }
 
@@ -40857,7 +42257,8 @@
           currentMenuView === "admin-updated" ||
           currentMenuView === "admin-alt-flags" ||
           currentMenuView === "admin-messages" ||
-          currentMenuView === "admin-codes"
+          currentMenuView === "admin-codes" ||
+          currentMenuView === "admin-sections"
         ) {
           showMenu("admin-feedback");
           return;
@@ -42892,7 +44293,7 @@
         });
       }
 
-      async function openUserProfile(username, sourceView, sourceContext) {
+      async function openUserProfile(username, sourceView, sourceContext, opts) {
         if (!_supabase) return;
 
         // Save scroll position before showMenu clears the leaderboard
@@ -42906,6 +44307,19 @@
           }
         }
 
+        // Going BACK to a profile seen in the last minute shows it at once;
+        // opening one is always read fresh, and so is your own
+        const cached = opts && opts.back && profileCache.get(username);
+        if (
+          cached &&
+          cached.user === currentUser &&
+          username !== currentUser &&
+          Date.now() - cached.at < 60000
+        ) {
+          showMenu("user-profile", { ...cached.view, sourceView, sourceContext });
+          return;
+        }
+
         // Optimistic UI: Show loading state immediately
         showMenu("user-profile", {
           username,
@@ -42914,22 +44328,29 @@
           sourceContext,
         });
 
+        // Mutual friends are read at the same time as the profile, so they
+        // show with it
+        const mutualRead = fetchMutualFriends(username);
+
         // The wallet column may not exist yet, and asking for a missing
         // column 400s the whole profile query -- so it is only named once the
         // probe says it is there.
         await blueCoinsReady;
-        const { data, error } = await _supabase
-          .from("users")
-          .select(
-            "skins, data, beaten_levels, streak, last_login" +
-              (blueCoinsSupported ? ", bluecoins, holiday_coins" : ""),
-          )
-          .eq("username", username)
-          .single();
+        const [{ data, error }, mutual] = await Promise.all([
+          _supabase
+            .from("users")
+            .select(
+              "skins, data, beaten_levels, streak, last_login" +
+                (blueCoinsSupported ? ", bluecoins, holiday_coins" : ""),
+            )
+            .eq("username", username)
+            .single(),
+          mutualRead,
+        ]);
 
         if (error || !data) {
           showPopup("ERROR", "Could not load profile.", () =>
-            showMenu(sourceView, sourceContext),
+            leaveUserProfile({ sourceView, sourceContext }),
           );
           return;
         }
@@ -42940,9 +44361,59 @@
           userData: data.data,
           blueCoinCurrency: (data.bluecoins || 0) + (data.holiday_coins || 0),
           streak: profileStreak(data),
+          mutual,
           sourceView,
           sourceContext,
         });
+        const shown = { ...lastUserProfileContext };
+        delete shown.sourceView;
+        delete shown.sourceContext;
+        if (shown.username === username) profileCache.set(username, { at: Date.now(), user: currentUser, view: shown });
+      }
+
+      // Profiles opened in the last minute, so BACK to one is instant
+      const profileCache = new Map();
+
+      // Leave a profile for wherever it was opened from. A profile opened
+      // from another profile (a mutual friend) goes back to that profile.
+      function leaveUserProfile(ctx) {
+        ctx = ctx || {};
+        const from = ctx.sourceContext || {};
+        if (ctx.sourceView === "user-profile" && from.username)
+          return openUserProfile(from.username, from.sourceView, from.sourceContext, {
+            back: true,
+          });
+        showMenu(ctx.sourceView || "leaderboards-new", ctx.sourceContext);
+      }
+
+      // The friends you and `them` both have (names, sorted), with their
+      // worn skins read too. null when signed out, or it couldn't be read.
+      async function fetchMutualFriends(them) {
+        const user = currentUser;
+        if (!_supabase || !user || !them || them === user) return null;
+        try {
+          const mine =
+            friends.loaded && friends.user === user ? Promise.resolve() : loadFriends();
+          const [, a, b] = await Promise.all([
+            mine.then(() => fetchPlayerSkins(acceptedFriends())),
+            _supabase.from("friends").select("requester, addressee")
+              .eq("status", "accepted").eq("requester", them),
+            _supabase.from("friends").select("requester, addressee")
+              .eq("status", "accepted").eq("addressee", them),
+          ]);
+          if (a.error || b.error || currentUser !== user) return null;
+          const myFriends = new Set(acceptedFriends());
+          return [
+            ...new Set(
+              (a.data || []).map((r) => r.addressee)
+                .concat((b.data || []).map((r) => r.requester))
+                .filter((n) => n !== user && myFriends.has(n)),
+            ),
+          ].sort((x, y) => x.localeCompare(y));
+        } catch (e) {
+          console.warn("Mutual friends could not be read:", e);
+          return null;
+        }
       }
 
       // ---- MOBILE SCREEN SHELL ---------------------------------------------
@@ -45418,10 +46889,51 @@
           container.appendChild(btnImpossible);
           container.appendChild(btnPractice);
 
+          // Being tested: admins only for now
+          if (currentUserIsAdmin) {
+            const btnBattle = document.createElement("button");
+            btnBattle.className = "btn admin-btn";
+            btnBattle.textContent = "BATTLEFIELD";
+            btnBattle.onclick = () => showMenu("battlefield");
+            container.appendChild(btnBattle);
+          }
+
           const btnBack = document.createElement("button");
           btnBack.className = "btn";
           btnBack.textContent = "BACK";
           btnBack.onclick = () => showMenu("main");
+          container.appendChild(btnBack);
+        } else if (view === "battlefield") {
+          if (!currentUserIsAdmin) return showMenu("other-modes");
+          subtitle.textContent = "BATTLEFIELD";
+
+          const btnTest = document.createElement("button");
+          btnTest.className = "btn";
+          btnTest.textContent = "TEST MAP";
+          btnTest.onclick = () => startBattlefield(BF_TEST_MAP, "Test Map");
+          container.appendChild(btnTest);
+
+          // Maps are designed in the editor: every level on your account
+          const maps = document.createElement("div");
+          maps.style.cssText = "display:flex; flex-direction:column; gap:10px; width:100%; align-items:center;";
+          container.appendChild(maps);
+          if (currentUser) {
+            fetchEditorLevels(true).then((rows) => {
+              if (currentMenuView !== "battlefield") return;
+              rows.forEach((r) => {
+                const b = document.createElement("button");
+                b.className = "btn";
+                b.textContent = (r.name || "Untitled").toUpperCase();
+                b.onclick = () => startBattlefield(r.data || {}, r.name);
+                maps.appendChild(b);
+              });
+            });
+          }
+
+          const btnBack = document.createElement("button");
+          btnBack.className = "btn";
+          btnBack.textContent = "BACK";
+          btnBack.onclick = () => showMenu("other-modes");
           container.appendChild(btnBack);
         } else if (view === "source-select") {
           if (currentGameMode === "speedrun" && !currentUser) {
@@ -45986,9 +47498,7 @@
             closeBtn.style.padding = "0";
             closeBtn.style.zIndex = "130";
           }
-          closeBtn.onclick = () =>
-            // Use stored context for back navigation
-            showMenu(data.sourceView || "leaderboards-new", data.sourceContext);
+          closeBtn.onclick = () => leaveUserProfile(data);
           container.appendChild(closeBtn);
 
           // Calculate total blue coins in game
@@ -46188,6 +47698,36 @@
               (isMyProfile ? '<div class="streak-box-tag">REWARDS</div>' : "");
             if (isMyProfile) streakBox.onclick = () => openStreakRewards();
             statsDiv.appendChild(streakBox);
+          }
+
+          // Someone else's profile: the friends you both have, each with the
+          // skin they're wearing; pressing one opens their profile (BACK
+          // comes back here). Read with the profile (fetchMutualFriends), so
+          // it is drawn with everything else; shown only when there is one.
+          if (!isMyProfile && Array.isArray(data.mutual) && data.mutual.length) {
+            const mutualBox = document.createElement("div");
+            mutualBox.className = "profile-mutual";
+            const title = document.createElement("div");
+            title.className = "profile-mutual-title";
+            title.textContent =
+              data.mutual.length + (data.mutual.length === 1 ? " MUTUAL FRIEND" : " MUTUAL FRIENDS");
+            const list = document.createElement("div");
+            list.className = "profile-mutual-list";
+            data.mutual.forEach((name) => {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "profile-mutual-friend";
+              btn.append(playerSkinNode(name), name);
+              btn.onclick = () =>
+                openUserProfile(name, "user-profile", {
+                  username: data.username,
+                  sourceView: data.sourceView,
+                  sourceContext: data.sourceContext,
+                });
+              list.appendChild(btn);
+            });
+            mutualBox.append(title, list);
+            statsDiv.appendChild(mutualBox);
           }
 
           if (_supabase && uniqueProfileBeatenIds.length > 0) {
@@ -46689,6 +48229,7 @@
             ["ALT FLAGS", "admin-alt-flags"],
             ["MESSAGES", "admin-messages"],
             ["CODES", "admin-codes"],
+            ["SHOP SECTIONS", "admin-sections"],
           ].forEach(([text, target]) => {
             const b = document.createElement("button");
             b.className = "btn admin-btn";
@@ -46838,7 +48379,8 @@
           view === "admin-updated" ||
           view === "admin-alt-flags" ||
           view === "admin-messages" ||
-          view === "admin-codes"
+          view === "admin-codes" ||
+          view === "admin-sections"
         ) {
           subtitle.textContent =
             view === "admin-transactions"
@@ -46851,7 +48393,9 @@
                     ? "MESSAGES"
                     : view === "admin-codes"
                       ? "CODES"
-                      : "SUGGESTED DIFFICULTIES";
+                      : view === "admin-sections"
+                        ? "SHOP SECTIONS"
+                        : "SUGGESTED DIFFICULTIES";
           container.style.maxWidth = "800px";
           if (!currentUserIsAdmin) {
             showMenu("main");
@@ -46863,6 +48407,7 @@
           else if (view === "admin-updated") renderAdminNotices(container);
           else if (view === "admin-messages") renderAdminMessages(container);
           else if (view === "admin-codes") renderAdminCodes(container);
+          else if (view === "admin-sections") renderAdminShopSections(container);
           else renderAdminSuggestedDifficulties(container);
 
           const btnBack = document.createElement("button");
@@ -55445,13 +56990,16 @@
           who.className = "fr-name";
           who.textContent = name;
           who.onclick = () => openUserProfile(name, "friends");
+          const skin = playerSkinNode(name);
+          skin.onclick = who.onclick;
+          skin.style.cursor = "pointer";
           const st = document.createElement("span");
           st.className = "fr-status";
           st.textContent = text || "";
           const acts = document.createElement("span");
           acts.className = "fr-actions";
           (buttons || []).forEach((b) => acts.appendChild(b));
-          r.append(who, st, acts);
+          r.append(skin, who, st, acts);
           return r;
         };
         const button = (text, cls, onClick) => {
