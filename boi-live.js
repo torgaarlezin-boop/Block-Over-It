@@ -3035,6 +3035,7 @@
       st === 1 ? "lost" : st === 2 ? "won" : null,
       e ? e.id : null,
       e ? now() - e.at : 0,
+      typeof emoteSurpriseFile === "function" ? emoteSurpriseFile(e) : null,
     );
   }
 

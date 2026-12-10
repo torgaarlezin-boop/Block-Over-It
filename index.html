@@ -28587,9 +28587,9 @@
           emote: "tongueshake",
           crown: "chairlordcrown.png",
           voice: {
-            won: ["chairlordwin.mp3", "chairlordwin2.mp3"],
-            lost: ["chairlorddeath.mp3", "chairlorddeath2.mp3", "chairlordlose.mp3"],
-            idle: ["chairlordidle1.mp3", "chairlordidle2.mp3", "chairlordidle.mp3"],
+            won: ["chairlordwin.ogg", "chairlordwin2.ogg"],
+            lost: ["chairlorddeath.ogg", "chairlorddeath2.ogg", "chairlordlose.ogg"],
+            idle: ["chairlordidle1.ogg", "chairlordidle2.ogg", "chairlordidle.ogg"],
           },
         },
       };
@@ -28607,6 +28607,18 @@
           ["tongueright", 160],
         ],
       };
+      // Now and then an emote shows another picture for the whole time it
+      // plays instead of its frames (user, 2026-12-09: Tongue Shake is
+      // jack.png 5% of the time). Rolled once per play, on the emote itself.
+      const SKIN_EMOTE_SURPRISE = {
+        tongueshake: { file: "jack.png", chance: 0.05 },
+      };
+      function emoteSurpriseFile(e) {
+        const s = e && SKIN_EMOTE_SURPRISE[emoteBase(e.id)];
+        if (!s) return null;
+        if (e.surprise === undefined) e.surprise = Math.random() < s.chance;
+        return e.surprise ? s.file : null;
+      }
       function frameCycleAt(cycle, ms) {
         const total = cycle.reduce((sum, c) => sum + c[1], 0);
         let t = ((ms % total) + total) % total;
@@ -28668,13 +28680,16 @@
       })();
       // The picture a framed skin shows: `status` is the level's, `emote`
       // the one playing (or null) and `emoteMs` how long it has
-      function skinFrameFile(skin, status, emote, emoteMs) {
+      // `surprise`: the picture this play of the emote shows instead of its
+      // frames (emoteSurpriseFile), if it rolled one
+      function skinFrameFile(skin, status, emote, emoteMs, surprise) {
         const def = SKIN_FRAMES[skin];
         if (!def) return null;
         const f = def.frames;
         if (status === "lost") return f.death;
         if (status === "won") return f.win;
         const cycle = emote && SKIN_EMOTE_CYCLES[emoteBase(emote)];
+        if (cycle && surprise) return surprise;
         if (cycle) return f[frameCycleAt(cycle, emoteMs)];
         return f[frameCycleAt(SKIN_IDLE_CYCLE, performance.now())];
       }
@@ -28687,6 +28702,11 @@
         skinFramesLoaded.add(skin);
         Object.values(def.frames)
           .concat(def.crown ? [def.crown] : [])
+          .concat(
+            def.emote && SKIN_EMOTE_SURPRISE[def.emote]
+              ? [SKIN_EMOTE_SURPRISE[def.emote].file]
+              : [],
+          )
           .forEach((file) => {
             new Image().src = file;
           });
@@ -36662,6 +36682,7 @@
                   this.level.status,
                   e && e.id,
                   e ? performance.now() - e.at : 0,
+                  emoteSurpriseFile(e),
                 );
                 el.style.backgroundImage = "url('" + file + "')";
                 el.style.filter = "";
