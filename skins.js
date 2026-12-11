@@ -718,7 +718,8 @@ window.SKIN_DEFINITIONS = {
     copies: "1/8",
     artist: "Deacon",
     tag: "Farm",
-    color: "#ef8313"
+    color: "#ef8313",
+    collection: "Chicken"
   },
   pig: {
     name: "Pig",
@@ -726,6 +727,7 @@ window.SKIN_DEFINITIONS = {
     artist: "Deacon",
     tag: "Farm",
     color: "#ea75c9",
+    collection: "Pig"
   },
   coolguyfarmer: {
     name: "Cool Guy (Farmer)",
@@ -1050,7 +1052,7 @@ window.SKIN_DEFINITIONS = {
     gameUnlock: true,
   },
   mrolsen: {
-    name: "Cool Guy (Mr Olsen)",
+    name: "Cool Guy (Mr. Olsen)",
     copies: "1/5",
     collection: "Cool Guy",
     artist: "Torgaar, Bode H, Mcdongos",
@@ -1058,7 +1060,7 @@ window.SKIN_DEFINITIONS = {
     tag: "Icons",
   },
   mrolsenpink: {
-    name: "Cool Guy (Mr Olsen Pink House)",
+    name: "Cool Guy (Mr. Olsen Pink House)",
     copies: "1/3",
     collection: "Cool Guy",
     artist: "Torgaar, Bode H, Dbumgarner",
@@ -1393,7 +1395,8 @@ window.SKIN_DEFINITIONS = {
     copies: "N/A",
     color: "#e7191f",
     collection: "Cat",
-    tag: "Blockydays"
+    tag: "Blockydays",
+    tag: "Santa Hats"
   },
   shadow: {
     name: "Cat (Santa Shadow)",
@@ -1564,6 +1567,7 @@ window.SKIN_DEFINITIONS = {
     color: "#e7191f",
     collection: "Blocky",
     tag: "Blockydays",
+    tag: "Santa Hats"
   },
   emotionssanta: {
     name: "Emotions (Santa Hat)",
@@ -1572,7 +1576,8 @@ window.SKIN_DEFINITIONS = {
     color: "#e7191f",
     collection: "Emotions",
     tag: ["Blockydays", "SEC Styles"],
-    tag: "Animated"
+    tag: "Animated",
+    tag: "Santa Hats"
   },
   clownsanta: {
     name: "Clown (Santa Hat)",
@@ -1581,6 +1586,7 @@ window.SKIN_DEFINITIONS = {
     color: "#e7191f",
     collection: "Clown",
     tag: "Blockydays",
+    tag: "Santa Hats"
   },
   coolguysanta: {
     name: "Cool Guy (Santa Hat)",
@@ -1589,6 +1595,7 @@ window.SKIN_DEFINITIONS = {
     color: "#e7191f",
     collection: "Cool Guy",
     tag: "Blockydays",
+    tag: "Santa Hats"
   },
   coolguystarry: {
     name: "Cool Guy (Starry)",
@@ -1696,6 +1703,15 @@ window.SKIN_DEFINITIONS = {
     color: "#335699",
     artist: "MidgeMidge22 & Torgaar"
   },
+  dinosanta: {
+    name: "Dino (Santa Hat)",
+    collection: "Dino",
+    copies: "1/5",
+    color: "#e7191f",
+    artist: "Shadow & Mcdongos",
+    tag: "Blockydays",
+    tag: "Santa Hats"
+  }
 
 
 
@@ -1747,7 +1763,7 @@ window.SKIN_IMAGE_OVERRIDES = {
 
 window.SKIN_END_FACES = {
   emotionssanta: { win: "emotionssantawin.png", dead: "emotionssantadead.png" },
-  emocubemouth: { win: "emocubemouthwin.png", dead: "emocubemouthdead.png"}
+  emocubemouth: { win: "emocubemouthwin.png", dead: "emocubemouthdeath.png"}
 };
 
 window.TV_OVERLAY = {

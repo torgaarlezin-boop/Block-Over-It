@@ -5438,33 +5438,6 @@
         background: #222;
         cursor: pointer;
       }
-      /* Main Menu Button Color mod: the main menu's buttons only (not the
-         SEC button); body.mod-btn-color is only set on the main view */
-      body.mod-btn-color #main-menu .btn:not(.sec-btn),
-      body.mod-btn-color #main-menu .editor-btn,
-      body.mod-btn-color #main-menu .skins-btn,
-      body.mod-btn-color #main-menu .shop-btn,
-      body.mod-btn-color #main-menu .event-btn,
-      body.mod-btn-color #main-menu .leaderboard-btn,
-      body.mod-btn-color #main-menu .awards-btn,
-      body.mod-btn-color #main-menu .feedback-btn,
-      body.mod-btn-color #main-menu .friends-btn {
-        background: var(--mod-btn) !important;
-        border-color: var(--mod-btn-edge) !important;
-        color: var(--mod-btn-text) !important;
-      }
-      body.mod-btn-color #main-menu .btn:not(.sec-btn):hover,
-      body.mod-btn-color #main-menu .editor-btn:hover,
-      body.mod-btn-color #main-menu .skins-btn:hover,
-      body.mod-btn-color #main-menu .shop-btn:hover,
-      body.mod-btn-color #main-menu .event-btn:hover,
-      body.mod-btn-color #main-menu .leaderboard-btn:hover,
-      body.mod-btn-color #main-menu .awards-btn:hover,
-      body.mod-btn-color #main-menu .feedback-btn:hover,
-      body.mod-btn-color #main-menu .friends-btn:hover {
-        filter: brightness(1.15);
-      }
-
       .track-row {
         display: flex;
         align-items: center;
@@ -6125,6 +6098,42 @@
       .news-accordion-header:hover {
         background-color: #2a2a2a;
       }
+      /* Settings (desktop): one comfortable column, bigger rows and text.
+         Same elements; only their sizing. */
+      body.menu-settings:not(.mobile-mode) #menu-content {
+        max-width: 760px;
+        width: 100%;
+        gap: 0;
+      }
+      body.menu-settings:not(.mobile-mode) .accordion-section {
+        margin-bottom: 10px;
+      }
+      body.menu-settings:not(.mobile-mode) .accordion-header {
+        padding: 14px 18px;
+        font-size: 1.05rem;
+      }
+      body.menu-settings:not(.mobile-mode) .accordion-content {
+        padding: 16px 18px;
+        gap: 12px;
+      }
+      body.menu-settings:not(.mobile-mode) .accordion-content span {
+        font-size: 0.95rem !important;
+      }
+      body.menu-settings:not(.mobile-mode) #menu-content > .btn,
+      body.menu-settings:not(.mobile-mode) .accordion-content .btn {
+        padding: 12px 16px !important;
+        font-size: 0.95rem !important;
+        margin: 0 !important;
+      }
+      body.menu-settings:not(.mobile-mode) #menu-content > .btn {
+        width: 100%;
+        margin-bottom: 10px !important;
+        flex-shrink: 0;
+      }
+      body.menu-settings:not(.mobile-mode) .accordion-content input[type="range"] {
+        width: 100%;
+      }
+
       .news-accordion-header.active {
         background-color: #1a2a40;
         border-bottom: 2px solid #335699;
@@ -11766,7 +11775,7 @@
         <rect x="7.5" y="3" width="9" height="18" fill="currentColor" />
       </svg>
     </button>
-    <button id="restart-btn" class="btn" onclick="restartCurrentLevel()">
+    <button id="restart-btn" class="btn" onclick="restartPressed(false)">
       <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
         <path
           d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"
@@ -22418,6 +22427,189 @@
         }
       }
 
+      // LOG OUT, with its confirm. The session ends on the server too, so the
+      // token is no good to anyone who copies it off this device. Not waited
+      // on for long: logging out must work offline.
+      function confirmLogOut() {
+        showConfirmPopup(
+          "LOG OUT",
+          "Are you sure you want to log out?",
+          async () => {
+            if (_supabase && sessionToken()) {
+              await Promise.race([
+                _supabase.rpc("boi_sign_out").then(
+                  () => {},
+                  () => {},
+                ),
+                new Promise((r) => setTimeout(r, 2000)),
+              ]);
+            }
+            clearDeviceAndReload();
+          },
+        );
+      }
+
+      // CHANGE USERNAME (Settings > USER SETTINGS): SEC members only, once
+      // every 3 months. boi_change_username renames the account in every
+      // table and level credit on the server; this device then follows.
+      function formatChangeDate(iso) {
+        const d = new Date(iso);
+        if (isNaN(d)) return "later";
+        return d.toLocaleDateString(undefined, {
+          month: "long",
+          day: "numeric",
+          year: "numeric",
+        });
+      }
+
+      async function openChangeUsernameModal() {
+        if (!_supabase || !currentUser) return openLoginModal();
+        await loadSecStatus();
+        // SEC members, and admins (who have no 3-month wait either)
+        if (!secMember() && !currentUserIsAdmin) {
+          return showPopup(
+            "SEC ONLY",
+            "Changing your username is only for SEC members.",
+            () => {},
+          );
+        }
+        if (!sessionToken()) {
+          return showPopup(
+            "SIGN IN AGAIN",
+            "Sign out and back in to change your username.",
+            () => {},
+          );
+        }
+        let status = null;
+        try {
+          const { data, error } = await _supabase
+            .rpc("boi_username_change_status", { p_username: currentUser })
+            .setHeader("x-boi-session", sessionToken());
+          if (error) throw error;
+          status = data;
+        } catch (e) {
+          return showPopup("ERROR", "That could not be checked: " + e.message, () => {});
+        }
+        if (!status || !status.ok) {
+          return showPopup(
+            "SIGN IN AGAIN",
+            "Sign out and back in to change your username.",
+            () => {},
+          );
+        }
+        if (status.next) {
+          return showPopup(
+            "NOT YET",
+            "You can change your username once every 3 months. You can change it again on " +
+              formatChangeDate(status.next) + ".",
+            () => {},
+          );
+        }
+        popupManager.show({
+          title: "CHANGE USERNAME",
+          html:
+            '<div style="display:flex; flex-direction:column; gap:12px;">' +
+            '<div style="color:#ccc; line-height:1.5;">Does not apply to level credit</div>' +
+            '<input id="cu-name" type="text" maxlength="34" placeholder="New username" autocomplete="off" style="padding:10px; background:#333; color:white; border:1px solid #555;">' +
+            "</div>",
+          buttons: [
+            {
+              text: "CHANGE",
+              onClick: () => {
+                const v = (document.getElementById("cu-name") || {}).value || "";
+                confirmChangeUsername(v.trim());
+              },
+            },
+            { text: "CANCEL", style: "background:#333; border-color:#555;" },
+          ],
+        });
+      }
+
+      function confirmChangeUsername(name) {
+        if (!name)
+          return showPopup("ERROR", "Please enter a new username.", () => {});
+        if (name === currentUser)
+          return showPopup("ERROR", "That is already your username.", () => {});
+        showConfirmPopup(
+          "CHANGE USERNAME",
+          'Change your username to "' + name + '"?' +
+            (currentUserIsAdmin ? "" : " You can't change it again for 3 months."),
+          () => changeUsername(name),
+        );
+      }
+
+      async function changeUsername(name) {
+        if (!_supabase || !currentUser) return;
+        const oldName = currentUser;
+        let data = null;
+        try {
+          // The token isn't sent on every request (SEND_SESSION), so this
+          // call carries it itself: the server renames only the signed-in account
+          const res = await _supabase
+            .rpc("boi_change_username", { p_username: oldName, p_new: name })
+            .setHeader("x-boi-session", sessionToken());
+          if (res.error) throw res.error;
+          data = res.data;
+        } catch (e) {
+          return showPopup("ERROR", "Your username was not changed: " + e.message, () => {});
+        }
+        if (!data || !data.ok) {
+          const reason = data && data.reason;
+          const msg =
+            reason === "taken"
+              ? "That username is taken."
+              : reason === "invalid"
+                ? "Pick a name of 1 to 34 characters."
+                : reason === "cooldown"
+                  ? "You can change it again on " + formatChangeDate(data.next) + "."
+                  : reason === "not-sec"
+                    ? "Changing your username is only for SEC members."
+                    : reason === "same"
+                      ? "That is already your username."
+                      : "Sign out and back in, then try again.";
+          return showPopup("NOT CHANGED", msg, () => {});
+        }
+        const newName = data.username || name;
+        // This device follows the new name: the sign-in, the editor's link,
+        // the accounts-on-this-device list and anything kept under the name.
+        safeStorage.setItem("blockoverit_username", newName);
+        try {
+          if (localStorage.getItem("boi_editor_account") === oldName)
+            localStorage.setItem("boi_editor_account", newName);
+        } catch (e) {}
+        try {
+          const list = deviceAccounts().map((n) => (n === oldName ? newName : n));
+          if (!list.includes(newName)) list.push(newName);
+          safeStorage.setItem(DEVICE_ACCOUNTS_KEY, JSON.stringify(list));
+        } catch (e) {}
+        try {
+          const pending = JSON.parse(safeStorage.getItem(PENDING_SKINS_KEY) || "null");
+          if (pending && pending.user === oldName) {
+            pending.user = newName;
+            safeStorage.setItem(PENDING_SKINS_KEY, JSON.stringify(pending));
+          }
+        } catch (e) {}
+        try {
+          const owned = safeStorage.getItem(loadingOwnedKey(oldName));
+          if (owned != null) {
+            safeStorage.setItem(loadingOwnedKey(newName), owned);
+            localStorage.removeItem(loadingOwnedKey(oldName));
+          }
+        } catch (e) {}
+        currentUser = newName;
+        showPopup(
+          "USERNAME CHANGED",
+          'You are now "' + newName + '". Other devices signed in to this account need to sign in again.',
+          () => {
+            try {
+              (window.top || window).location.reload();
+            } catch (e) {
+              location.reload();
+            }
+          },
+        );
+      }
+
       // `code` fills the box in (a ?code= link). It is also a click handler,
       // where the argument is the click event, hence the string check.
       function openCodeRedeemModal(code) {
@@ -26497,7 +26689,6 @@
       // whenever a menu opens and whenever admin status is learned.
       function applyMods() {
         updateMenuHitboxes();
-        applyButtonColorMod();
         const title = document.querySelector("#main-menu h1");
         const text =
           (modOn("titleText") && String(modSettings.titleText || "").trim()) ||
@@ -39808,43 +39999,7 @@
 
         // R for Restart
         if (e.key.toLowerCase() === "r") {
-          if (activeLevelDisplay) {
-            if (currentGameMode === "practice") {
-              const level = activeLevelDisplay.level;
-              if (level.practiceStack && level.practiceStack.length > 0) {
-                const state =
-                  level.practiceStack[level.practiceStack.length - 1];
-                level.actors = state.map((a) => cloneActor(a));
-                level.player = level.actors.find((a) => a.type === "player");
-                level.dynamicActors = level.actors.filter(
-                  (a) =>
-                    a.type === "moving-block" ||
-                    a.type === "moving-group" ||
-                    a.type === "lava-group" ||
-                    (a.type === "lava" && a.speed),
-                );
-                showTopNotification("Respawned at practice point");
-              } else {
-                restartCurrentLevel();
-              }
-            } else if (currentGameMode === "chapter_speedrun") {
-              if (e.shiftKey) {
-                resetChapterSpeedrun();
-              } else {
-                showTopNotification("Press Shift+R to reset full run");
-                restartCurrentLevel();
-              }
-            } else if (currentGameMode === "impossible") {
-              if (e.shiftKey) {
-                resetChapterSpeedrun();
-              } else {
-                showTopNotification("Press Shift+R to reset full run");
-                resetChapterSpeedrun();
-              }
-            } else {
-              restartCurrentLevel();
-            }
-          }
+          if (activeLevelDisplay) restartPressed(e.shiftKey);
         }
 
         // H for Hitboxes
@@ -42173,6 +42328,71 @@
         } else {
           showMenu(currentMenuView);
         }
+      }
+
+      // Whether the player stands on the Practice Point that holds the saved
+      // spot (a little slack, so resting on its top counts).
+      function playerOnSavedPracticePoint(level) {
+        const p = level && level.player;
+        if (!p) return false;
+        const pad = level.actors.find((a) => a.type === "practice-point" && a.armed);
+        if (!pad) return false;
+        const e = 0.1;
+        return (
+          p.pos.x + p.size.x > pad.pos.x - e &&
+          p.pos.x < pad.pos.x + pad.size.x + e &&
+          p.pos.y + p.size.y > pad.pos.y - e &&
+          p.pos.y < pad.pos.y + pad.size.y + e
+        );
+      }
+
+      // R (and the restart button). A saved spot -- a practice-mode point,
+      // or a Practice Point block in the modes that honour one -- brings you
+      // back there, rebuilt from scratch like a death does, so pressing it
+      // mid death animation never keeps the shrunken player. Standing on the
+      // saved Practice Point already, it restarts the whole level instead.
+      function restartPressed(shift) {
+        if (!activeLevelDisplay) {
+          restartCurrentLevel();
+          return;
+        }
+        const level = activeLevelDisplay.level;
+        if (currentGameMode === "chapter_speedrun") {
+          if (shift) resetChapterSpeedrun();
+          else {
+            showTopNotification("Press Shift+R to reset full run");
+            restartCurrentLevel();
+          }
+          return;
+        }
+        if (currentGameMode === "impossible") {
+          if (!shift) showTopNotification("Press Shift+R to reset full run");
+          resetChapterSpeedrun();
+          return;
+        }
+        if (
+          currentGameMode === "practice" &&
+          level.practiceStack &&
+          level.practiceStack.length > 0
+        ) {
+          tempPracticeStack = level.practiceStack;
+          tempCheckpointState = level.checkpointState || null;
+          restartCurrentLevel();
+          showTopNotification("Respawned at practice point");
+          return;
+        }
+        if (
+          level.checkpointState &&
+          CHECKPOINT_MODES.includes(currentGameMode) &&
+          !playerOnSavedPracticePoint(level)
+        ) {
+          tempCheckpointState = level.checkpointState;
+          if (currentGameMode === "practice") tempPracticeStack = level.practiceStack;
+          restartCurrentLevel();
+          showTopNotification("Respawned at practice point");
+          return;
+        }
+        restartCurrentLevel();
       }
 
       function restartCurrentLevel() {
@@ -45008,27 +45228,7 @@
         { id: "hitboxColors", name: "Hitboxes Customization" },
         { id: "sortPlus", name: "Sort+" },
         { id: "titleText", name: "Title Text" },
-        { id: "buttonColor", name: "Main Menu Button Color" },
       ];
-
-      // Main Menu Button Color: the main menu's buttons take the colour --
-      // on the main view only, never other screens (see .mod-btn-color CSS)
-      function applyButtonColorMod() {
-        const on =
-          modOn("buttonColor") &&
-          currentMenuView === "main" &&
-          /^#[0-9a-f]{6}$/i.test(modSettings.buttonColor || "");
-        document.body.classList.toggle("mod-btn-color", !!on);
-        const root = document.documentElement.style;
-        if (!on) {
-          ["--mod-btn", "--mod-btn-edge", "--mod-btn-text"].forEach((v) => root.removeProperty(v));
-          return;
-        }
-        const c = modSettings.buttonColor;
-        root.setProperty("--mod-btn", c);
-        root.setProperty("--mod-btn-edge", mixColor(c, "#ffffff", 0.7));
-        root.setProperty("--mod-btn-text", textOn(c));
-      }
 
       function modSettingRow(label, control) {
         const row = document.createElement("div");
@@ -45113,34 +45313,6 @@
               applyMods();
             };
             box.appendChild(modSettingRow("TITLE", input));
-          } else if (mod.id === "buttonColor") {
-            const wrap = document.createElement("div");
-            wrap.style.cssText = "display:flex; gap:8px; align-items:center;";
-            const pick = document.createElement("input");
-            pick.type = "color";
-            pick.className = "mod-color";
-            pick.value = modSettings.buttonColor || "#333333";
-            pick.oninput = () => {
-              modSettings.buttonColor = pick.value;
-              applyMods();
-            };
-            pick.onchange = () => {
-              modSettings.buttonColor = pick.value;
-              saveSettings();
-              applyMods();
-            };
-            const reset = document.createElement("button");
-            reset.className = "btn";
-            reset.style.cssText = "padding:6px 12px; font-size:0.85rem;";
-            reset.textContent = "RESET";
-            reset.onclick = () => {
-              modSettings.buttonColor = "#333333";
-              pick.value = "#333333";
-              saveSettings();
-              applyMods();
-            };
-            wrap.append(pick, reset);
-            box.appendChild(modSettingRow("COLOR", wrap));
           }
           return box;
         });
@@ -45669,6 +45841,7 @@
         // Only the main view shows the pinned corner shortcuts, so only it
         // needs to leave room for them
         document.body.classList.toggle("menu-main", view === "main");
+        document.body.classList.toggle("menu-settings", view === "settings");
         const container = document.getElementById("menu-content");
         const subtitle = document.getElementById("menu-subtitle");
         container.innerHTML = "";
@@ -46085,16 +46258,31 @@
           };
           userItems.push(accountBtn);
 
+          // Signed in: the account's own settings. Change username is for
+          // SEC members only (the button shows once SEC status is known).
           if (currentUser) {
-            const codeBtn = document.createElement("button");
-            codeBtn.className = "btn";
-            codeBtn.style.padding = "6px 12px";
-            codeBtn.style.fontSize = "0.85rem";
-            codeBtn.textContent = "REDEEM CODE";
-            codeBtn.style.width = "100%";
-            codeBtn.style.marginTop = "10px";
-            codeBtn.onclick = () => openCodeRedeemModal();
-            userItems.push(codeBtn);
+            const userBtn = (label, onClick, extra) => {
+              const b = document.createElement("button");
+              b.className = "btn";
+              b.style.padding = "6px 12px";
+              b.style.fontSize = "0.85rem";
+              b.style.width = "100%";
+              b.style.marginTop = "10px";
+              if (extra) b.style.cssText += extra;
+              b.textContent = label;
+              b.onclick = onClick;
+              userItems.push(b);
+              return b;
+            };
+            const nameBtn = userBtn("CHANGE USERNAME", openChangeUsernameModal);
+            if (!currentUserIsAdmin) {
+              nameBtn.classList.add("sec-only");
+              nameBtn.style.display = secMember() ? "" : "none";
+            }
+            loadSecStatus();
+            userBtn("CHANGE PASSWORD", openChangePasswordModal);
+            userBtn("SIGN OUT OF ALL DEVICES", openSignOutEverywhereModal);
+            userBtn("LOG OUT", confirmLogOut, "background:#a44; border-color:#822;");
           }
 
           const openUser = context === "user";
@@ -46110,6 +46298,17 @@
                 context === "mods",
               ),
             );
+          }
+
+          if (currentUser) {
+            const codeBtn = document.createElement("button");
+            codeBtn.className = "btn";
+            codeBtn.style.padding = "6px 12px";
+            codeBtn.style.fontSize = "0.85rem";
+            codeBtn.textContent = "REDEEM CODE";
+            codeBtn.style.width = "100%";
+            codeBtn.onclick = () => openCodeRedeemModal();
+            container.appendChild(codeBtn);
           }
 
           const closeBtn = document.createElement("button");
@@ -46247,17 +46446,6 @@
           altCoinDiv.appendChild(acToggle);
           settingsContent.appendChild(altCoinDiv);
 
-          // Redeem Code Button
-          if (currentUser) {
-            const redeemBtn = document.createElement("button");
-            redeemBtn.className = "btn";
-            redeemBtn.textContent = "REDEEM CODE";
-            redeemBtn.style.cssText =
-              "background: #333; border: 1px solid #555; padding: 15px; border-radius: 12px; font-size: 1rem; width: 100%;";
-            redeemBtn.onclick = openCodeRedeemModal;
-            settingsContent.appendChild(redeemBtn);
-          }
-
           // Credits
           const credBtn = document.createElement("button");
           credBtn.className = "btn";
@@ -46276,6 +46464,35 @@
           fbBtn.onclick = openFeedbackModal;
           settingsContent.appendChild(fbBtn);
 
+          // USER SETTINGS: the signed-in account's own buttons
+          if (currentUser) {
+            const userTitle = document.createElement("div");
+            userTitle.className = "mod-mobile-title";
+            userTitle.textContent = "USER SETTINGS";
+            settingsContent.appendChild(userTitle);
+            [
+              ["CHANGE USERNAME", openChangeUsernameModal, true],
+              ["CHANGE PASSWORD", openChangePasswordModal],
+              ["SIGN OUT OF ALL DEVICES", openSignOutEverywhereModal],
+              ["LOG OUT", confirmLogOut],
+            ].forEach(([label, fn, secOnly]) => {
+              const b = document.createElement("button");
+              b.className = "btn";
+              b.textContent = label;
+              b.style.cssText =
+                label === "LOG OUT"
+                  ? "background: #a44; border: 1px solid #822; padding: 15px; border-radius: 12px; font-size: 1rem; width: 100%;"
+                  : "background: #333; border: 1px solid #555; padding: 15px; border-radius: 12px; font-size: 1rem; width: 100%;";
+              b.onclick = fn;
+              if (secOnly && !currentUserIsAdmin) {
+                b.classList.add("sec-only");
+                b.style.display = secMember() ? "" : "none";
+              }
+              settingsContent.appendChild(b);
+            });
+            loadSecStatus();
+          }
+
           if (modsAllowed()) {
             const modsDiv = document.createElement("div");
             modsDiv.className = "mod-mobile";
@@ -46285,6 +46502,18 @@
             );
             settingsContent.appendChild(modsDiv);
           }
+
+          // Redeem Code Button
+          if (currentUser) {
+            const redeemBtn = document.createElement("button");
+            redeemBtn.className = "btn";
+            redeemBtn.textContent = "REDEEM CODE";
+            redeemBtn.style.cssText =
+              "background: #333; border: 1px solid #555; padding: 15px; border-radius: 12px; font-size: 1rem; width: 100%;";
+            redeemBtn.onclick = openCodeRedeemModal;
+            settingsContent.appendChild(redeemBtn);
+          }
+
 
           container.appendChild(settingsContent);
 
@@ -47458,51 +47687,13 @@
             });
           }
 
-          // Change Password Button
-          const changePassBtn = document.createElement("button");
-          changePassBtn.className = "btn";
-          changePassBtn.textContent = "CHANGE PASSWORD";
-          changePassBtn.style.cssText =
-            "font-size: 1rem; padding: 15px; width: 100%; background: #333; border: 1px solid #555;";
-          changePassBtn.onclick = openChangePasswordModal;
-          actionGroup.appendChild(changePassBtn);
-
           // Logout
           const logoutBtn = document.createElement("button");
           logoutBtn.className = "btn";
           logoutBtn.textContent = "LOG OUT";
           logoutBtn.style.cssText =
             "background: #a44; border-color: #822; width: 100%; padding: 15px;";
-          logoutBtn.onclick = () => {
-            showConfirmPopup(
-              "LOG OUT",
-              "Are you sure you want to log out?",
-              async () => {
-                // The session ends on the server too, so the token is no
-                // good to anyone who copies it off this device. Not waited
-                // on for long: logging out must work offline.
-                if (_supabase && sessionToken()) {
-                  await Promise.race([
-                    _supabase.rpc("boi_sign_out").then(
-                      () => {},
-                      () => {},
-                    ),
-                    new Promise((r) => setTimeout(r, 2000)),
-                  ]);
-                }
-                clearDeviceAndReload();
-              },
-            );
-          };
-          // Every device at once, for when the account is open somewhere
-          // it should not be
-          const everywhereBtn = document.createElement("button");
-          everywhereBtn.className = "btn";
-          everywhereBtn.textContent = "SIGN OUT OF ALL DEVICES";
-          everywhereBtn.style.cssText =
-            "font-size: 1rem; padding: 15px; width: 100%; background: #333; border: 1px solid #555;";
-          everywhereBtn.onclick = openSignOutEverywhereModal;
-          actionGroup.appendChild(everywhereBtn);
+          logoutBtn.onclick = confirmLogOut;
           actionGroup.appendChild(logoutBtn);
           notifyFilledOffers();
           notifyAuctionWins();
