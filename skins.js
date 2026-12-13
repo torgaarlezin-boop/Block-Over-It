@@ -1701,6 +1701,14 @@ window.SKIN_DEFINITIONS = {
     color: "#e7191f",
     artist: "Shadow & Mcdongos",
     tag: ["Blockydays", "Santa Hats"]
+  },
+  coolguyminer: {
+    name: "Cool Guy (Miner)",
+    collection: "Cool Guy",
+    copies: "1/5",
+    color: "#ffc800",
+    artist: "TOBYISBETTER & Big To",
+    tag: "Icons"
   }
 
 
