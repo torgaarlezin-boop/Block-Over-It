@@ -55842,6 +55842,11 @@
         gameSettings.environment = id;
         saveSettings();
       }
+      // Picked in a LIVE room's settings (boi-live.js): equipped as well
+      window.boiEquipEnvironment = (id) => {
+        if (ownedEnvironments().includes(id) && id !== gameSettings.environment)
+          setEnvironment(id);
+      };
 
       // ---- an environment's picture ----
       // The environment itself, zoomed out: the game draws it once (the whole
@@ -59887,6 +59892,6 @@
         });
       })();
     </script>
-    <script src="boi-live.js?v=47"></script>
+    <script src="boi-live.js?v=48"></script>
   </body>
 </html>

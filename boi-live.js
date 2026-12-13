@@ -4233,6 +4233,14 @@
     renderBar();
     watchPanels();
   }
+  // The host picked another lobby: the room changes to it, and it becomes
+  // the one equipped on their profile too (the game ignores one that isn't
+  // theirs, such as the lobby of a room they took over)
+  function pickLobby(v) {
+    if (!isHost() || room.state.phase === "race") return;
+    hostSetState({ env: cleanEnv(v) });
+    if (window.boiEquipEnvironment) window.boiEquipEnvironment(cleanEnv(v));
+  }
   // The host's room settings (max difficulty, public/private, environment,
   // collisions, tag) stay out of the bar until SETTINGS, beside the room's
   // name on the board, is pressed. Closed again for each room.
@@ -4532,9 +4540,7 @@
               return { value: id, label: window.boiEnvironment(id).name.toUpperCase() };
             }),
             here,
-            function (v) {
-              if (isHost() && room.state.phase !== "race") hostSetState({ env: cleanEnv(v) });
-            },
+            pickLobby,
           ),
         );
         bar.appendChild(
@@ -4716,9 +4722,7 @@
               return { value: id, label: window.boiEnvironment(id).name.toUpperCase() };
             }),
             here,
-            function (v) {
-              if (isHost() && room.state.phase !== "race") hostSetState({ env: cleanEnv(v) });
-            },
+            pickLobby,
           ),
         );
       }
