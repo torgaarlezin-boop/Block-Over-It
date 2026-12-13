@@ -4172,6 +4172,7 @@
       .sv-chip.blocktober { background: #4a2408; border-color: #ff7a18; color: #ffc48c; }
       .sv-chip.the-city { background: #3a2f0a; border-color: #f1c40f; color: #ffe680; }
       .sv-chip.custom { background: #222; border-color: #555; color: #ddd; }
+      .sv-chip.backrooms { background: #4f4515; border-color: #e3d27e; color: #fff4b8; }
       .sv-chip.no-trade { background: #3a1a1a; border-color: #c0392b; color: #ffb3a8; }
       #skin-viewer .sv-lines {
         margin-top: 8px;
@@ -13762,9 +13763,8 @@
         "blockysilver",
         "blockygold",
       ]);
-      // What you got free with the Blocky Hacker Token (token_items): yours
-      // to keep, never to sell, offer or give. Other players' copies of the
-      // same skin are unaffected, so this is only checked for your own.
+      // What you got free with the Blocky Hacker Token (token_items). It used
+      // to be locked to you; see tokenLocked.
       const tokenItems = { user: null, items: new Set() };
       async function loadTokenItems() {
         const user = currentUser;
@@ -13779,8 +13779,11 @@
           tokenItems.items = new Set((data || []).map((r) => r.item));
         } catch (e) {}
       }
+      // 2026-12-12: no longer locked. What the token got you can be sold,
+      // offered and given like anything else (boi_item_locked no longer
+      // reads token_items either); token_items stays as a record only.
       function tokenLocked(id) {
-        return tokenItems.user === currentUser && tokenItems.items.has(id);
+        return false;
       }
       // Whether a skin may be listed, offered or given to someone
       function skinIsTradeable(id) {
@@ -19649,10 +19652,11 @@
       }
 
       // ---- PRESENT CRATES (Blockydays) --------------------------------------
-      // A Present Crate every day you play during Blockydays (three on
-      // Christmas Day), days on the Los Angeles calendar like everything
-      // else, and one for every 30 official levels you beat in the season.
-      // They never stack: a crate only comes while you have none to open
+      // A Present Crate every day you play during Blockydays, days on the
+      // Los Angeles calendar like everything else, and one for every 30
+      // official levels you beat in the season. On Christmas Day every one
+      // of them (a code's too) is three at once (boi_add_present).
+      // Otherwise they never stack: a crate only comes while you have none to open
       // (one due meanwhile waits for that). (One every 40 level Blue
       // Coins, 2x on Sundays, was taken out.) The server gives them (boi_present_status, which
       // also says how things stand) and opens them (boi_open_present: the
@@ -19703,7 +19707,6 @@
           return presents;
         }
         try {
-          loadTokenItems();
           const { data, error } = await _supabase.rpc("boi_present_status", {
             p_username: user,
           });
@@ -19733,8 +19736,13 @@
           const forLevels = Number(data.levelCrates) || 0;
           if (today && fromLogin) showAppPopup(() => showPresentArrived(today));
           else if (forLevels && fromLevel)
-            showAppPopup(() => showPresentArrived(1, presents.levelsPer));
-          else if (today || forLevels) showTopNotification("+1 Present Crate");
+            showAppPopup(() => showPresentArrived(forLevels, presents.levelsPer));
+          else if (today || forLevels)
+            showTopNotification(
+              today + forLevels > 1
+                ? "+" + (today + forLevels) + " Present Crates"
+                : "+1 Present Crate",
+            );
           // The Token changes the shop's prices
           if (presents.tokenOn !== hadToken && currentMenuView === "shop") showMenu("shop");
           if (currentMenuView === "city") drawCity();
@@ -19864,13 +19872,15 @@
             (text
               ? escapeHtml(text)
               : levels
-              ? "You beat " + levels + " official levels. Here's a Present Crate."
+              ? n > 1
+                ? "Merry Christmas! You beat " + levels + " official levels. Here are " + n + " Present Crates."
+                : "You beat " + levels + " official levels. Here's a Present Crate."
               : n > 1
-                ? "Merry Christmas! Your " + n + " Present Crates for today are here. Open one and the next comes."
+                ? "Merry Christmas! Your " + n + " Present Crates for today are here."
                 : "Your Present Crate for today is here.") +
             "</div></div>",
           buttons: [
-            { text: "OPEN IT", onClick: () => openPresentCrate() },
+            { text: n > 1 ? "OPEN ONE" : "OPEN IT", onClick: () => openPresentCrate() },
             { text: "LATER", class: "secondary", onClick: () => {} },
           ],
         });
@@ -19888,7 +19898,7 @@
           '<div class="present-stack">' + presentArtHTML() + "</div>" +
           '<div class="present-info">' +
           '<div class="present-have">' +
-          (!ready ? "..." : n ? "One to open" : "None to open") +
+          (!ready ? "..." : n > 1 ? n + " to open" : n ? "One to open" : "None to open") +
           "</div>" +
           (ready
             ? '<div class="present-bar" title="' + presents.levelsToward + "/" +
@@ -19900,7 +19910,7 @@
               '<div class="present-levels">' + presents.levelsToward + "/" +
               presents.levelsPer + " official levels to the next</div>" +
               (n && presents.waiting
-                ? '<div class="present-levels">Open it to get your next one</div>'
+                ? '<div class="present-levels">Open ' + (n > 1 ? "them" : "it") + " to get your next one</div>"
                 : "")
             : "") +
           '<button type="button" class="btn present-open" data-present-open' +
@@ -22824,7 +22834,14 @@
         }
         if (currentUser !== user) return;
         await loadPresents();
-        showPresentArrived(1, 0, "Redeemed with a code. Here's a Present Crate.");
+        const got = Number(claim.presents) || 1;
+        showPresentArrived(
+          got,
+          0,
+          got > 1
+            ? "Merry Christmas! Redeemed with a code. Here are " + got + " Present Crates."
+            : "Redeemed with a code. Here's a Present Crate.",
+        );
         if (currentMenuView === "city") drawCity();
       }
 
@@ -31324,8 +31341,14 @@
                 this.jumpFlickers.has(`${x},${y}`) || color === "jump_flicker";
               let isFlash = color === "flash";
               let isIllusion = this.illusions.has(`${x},${y}`);
+              // A block config `flicker: "rare"`: mostly there, now and then
+              // blinking out for a moment, like a failing light (still solid)
+              const rareCfg = this.blockConfigs[`${x},${y}`];
+              let isRareFlicker =
+                ch === "x" && !!(rareCfg && rareCfg.flicker === "rare");
 
               if (
+                isRareFlicker ||
                 isFlicker ||
                 isTouchFlicker ||
                 isJumpFlicker ||
@@ -31350,6 +31373,15 @@
                       this.blockConfigs[`${x},${y}`]?.flashInterval || 1;
                 } else {
                   wall.isVisible = true;
+                }
+                if (
+                  isRareFlicker &&
+                  !(isFlicker || isTouchFlicker || isJumpFlicker || isFlash)
+                ) {
+                  wall.flickerType = "rare";
+                  wall.isVisible = true;
+                  // Each light keeps its own time, so they never blink together
+                  wall.rareWait = 2 + Math.random() * 12;
                 }
 
                 wall.flickerTimer = 0;
@@ -31398,6 +31430,18 @@
           this.grid.push(gridLine);
         }
         this.groupWaterFlickers();
+        // Rare-flicker blocks side by side are one light: each follows the
+        // first block of its row of them
+        {
+          const rare = new Map();
+          this.actors.forEach((a) => {
+            if (a.flickerType === "rare") rare.set(a.pos.x + "," + a.pos.y, a);
+          });
+          rare.forEach((a) => {
+            const left = rare.get(a.pos.x - 1 + "," + a.pos.y);
+            if (left) a.rareLead = left.rareLead || left;
+          });
+        }
         this.players = this.actors.filter((a) => a.type === "player");
         this.player = this.players[0];
         this.status = this.finishDelay = null;
@@ -32738,7 +32782,47 @@
         });
       };
 
+      // When a rare flicker is out during its blink: [from, to] seconds.
+      // A single blink, a stutter, or a long one.
+      const RARE_FLICKER_BLINKS = [
+        [[0, 0.09]],
+        [[0, 0.06], [0.12, 0.2]],
+        [[0, 0.05], [0.1, 0.14], [0.2, 0.45]],
+      ];
       function updateFlicker(actor, step, level) {
+        if (actor.flickerType === "rare") {
+          // Part of a light that blinks as one: do what its first block does
+          // (the first is earlier in the actors, so already updated)
+          if (actor.rareLead) {
+            actor.isVisible = actor.rareLead.isVisible;
+            return;
+          }
+          if (actor.rareBlink) {
+            actor.rareT += step;
+            const offs = actor.rareBlink;
+            if (actor.rareT >= offs[offs.length - 1][1]) {
+              actor.rareBlink = null;
+              actor.isVisible = true;
+              // Next blink in 10-30 seconds
+              actor.rareWait = 10 + Math.random() * 20;
+            } else {
+              actor.isVisible = !offs.some(
+                (o) => actor.rareT >= o[0] && actor.rareT < o[1],
+              );
+            }
+          } else {
+            actor.rareWait -= step;
+            if (actor.rareWait <= 0) {
+              actor.rareBlink =
+                RARE_FLICKER_BLINKS[
+                  Math.floor(Math.random() * RARE_FLICKER_BLINKS.length)
+                ];
+              actor.rareT = 0;
+              actor.isVisible = false;
+            }
+          }
+          return;
+        }
         let shouldBeVisible = false;
 
         if (actor.isFlash) {
@@ -42835,6 +42919,9 @@
       function tagChip(cls, text) {
         return '<div class="sv-chip ' + cls + '">' + escapeHtml(text) + "</div>";
       }
+      // Free-text tags with a colour of their own (skin_explorer.html has the
+      // same list); any other is the plain grey "custom" chip
+      const CUSTOM_TAG_CLASSES = { Backrooms: "backrooms" };
       // The chips a definition carries -- a skin's in skins.js, or an
       // emote's in EMOTE_DEFINITIONS (Blocktober, a free-text `tag`...)
       function defTagChips(def, headline) {
@@ -42845,7 +42932,7 @@
             raw
               .map((t) => String(t).trim())
               .filter((t) => t && t !== headline)
-              .map((t) => tagChip("custom", t)),
+              .map((t) => tagChip(CUSTOM_TAG_CLASSES[t] || "custom", t)),
           );
       }
       function skinViewTagsHTML(id, headline) {
@@ -54005,12 +54092,25 @@
         if (!_supabase)
           return (list.innerHTML = "<div>Comments unavailable</div>");
         const id = typeof lvlOrId === "object" ? lvlOrId.id : lvlOrId;
-        const { data } = await _supabase
-          .from("level_comments")
-          .select("*")
-          .eq("level_id", id)
-          .order("created_at", { ascending: false })
-          .limit(20);
+        // Every comment, newest first: the database gives at most 1000 a
+        // request, so a longer list is read a page at a time
+        const PAGE = 1000;
+        let data = [];
+        for (let from = 0; ; from += PAGE) {
+          const res = await _supabase
+            .from("level_comments")
+            .select("*")
+            .eq("level_id", id)
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: false })
+            .range(from, from + PAGE - 1);
+          if (res.error || !res.data) {
+            if (!data.length) data = null;
+            break;
+          }
+          data = data.concat(res.data);
+          if (res.data.length < PAGE) break;
+        }
         if (!data || data.length === 0)
           return (list.innerHTML =
             "<div style='color:#666;'>No comments yet.</div>");
@@ -55369,22 +55469,18 @@
           id: "frogcrown",
           name: "Frog with a crown",
           artist: "Torgaar & Deacon",
-          // Its sky flashes green/gold, so in a still picture the green or
-          // the gold blocks would vanish into it; a deep green shows both
-          previewBackground: "#14532d",
           data: {
             name: "Frog with a crown",
             gravity: 16,
             tags: ["v2", "v3"],
             visualFont: "Comic Sans MS",
-            bgAnimation: {
-              type: "sequence",
-              values: ["#22c55e", "#D4AF37"],
-              interval: 200,
-            },
+            visualTitleColor: "white",
+            // The editor project as of 2026-12-12 22:34: the frogs filled
+            // in, on a still gold background (the flashing sky is gone)
+            background: "#D4AF37",
             colors: {
               "#22c55e":
-                "20,19 21,19 22,19 26,19 27,19 28,19 32,19 33,19 34,19 38,19 39,19 2,19 3,19 4,19 8,19 9,19 10,19 14,19 15,19 16,19 40,19 44,19 45,19 46,19 37,8 39,8 42,8 44,8 36,9 40,9 41,9 45,9 37,10 39,10 42,10 44,10 38,11 43,11 37,12 44,12 36,13 45,13 36,14 45,14 37,15 44,15 38,16 43,16 35,17 36,17 37,17 38,17 43,17 44,17 45,17 46,17 39,18 40,18 41,18 42,18 21,6 23,6 26,6 28,6 20,7 24,7 25,7 29,7 21,8 23,8 26,8 28,8 22,9 27,9 21,10 28,10 20,11 29,11 20,12 29,12 21,13 28,13 22,14 27,14 19,15 20,15 21,15 22,15 27,15 28,15 29,15 30,15 23,16 24,16 25,16 26,16 19,17 20,17 21,17 22,17 27,17 28,17 29,17 30,17 23,18 24,18 25,18 26,18 5,10 7,10 10,10 12,10 4,11 8,11 9,11 13,11 5,12 7,12 10,12 12,12 6,13 11,13 5,14 12,14 4,15 13,15 4,16 13,16 5,17 12,17 6,18 11,18",
+                "20,19 21,19 22,19 26,19 27,19 28,19 32,19 33,19 34,19 38,19 39,19 2,19 3,19 4,19 8,19 9,19 10,19 14,19 15,19 16,19 40,19 44,19 45,19 46,19 37,8 39,8 42,8 44,8 36,9 40,9 41,9 45,9 37,10 39,10 42,10 44,10 38,11 43,11 37,12 44,12 36,13 45,13 36,14 45,14 37,15 44,15 38,16 43,16 35,17 36,17 37,17 38,17 43,17 44,17 45,17 46,17 39,18 40,18 41,18 42,18 21,6 23,6 26,6 28,6 20,7 24,7 25,7 29,7 21,8 23,8 26,8 28,8 22,9 27,9 21,10 28,10 20,11 29,11 20,12 29,12 21,13 28,13 22,14 27,14 19,15 20,15 21,15 22,15 27,15 28,15 29,15 30,15 23,16 24,16 25,16 26,16 19,17 20,17 21,17 22,17 27,17 28,17 29,17 30,17 23,18 24,18 25,18 26,18 5,10 7,10 10,10 12,10 4,11 8,11 9,11 13,11 5,12 7,12 10,12 12,12 6,13 11,13 5,14 12,14 4,15 13,15 4,16 13,16 5,17 12,17 6,18 11,18 22,6 24,6 25,6 27,6 28,7 26,7 21,7 22,8 23,7 24,8 25,8 23,9 24,9 25,9 26,9 22,10 23,10 24,10 25,10 26,10 27,10 21,11 22,11 27,11 28,11 27,12 28,12 21,12 22,12 22,13 23,13 24,13 25,13 26,13 27,13 23,14 24,14 25,14 26,14 24,11 25,11 38,8 40,8 41,8 43,8 37,9 39,9 42,9 44,9 38,10 40,10 41,10 39,11 40,11 41,11 42,11 38,12 39,12 40,12 41,12 42,12 43,12 37,13 38,13 40,13 41,13 43,13 44,13 37,14 38,14 43,14 44,14 38,15 39,15 40,15 41,15 42,15 43,15 39,16 40,16 41,16 42,16 6,10 8,10 9,10 11,10 5,11 7,11 10,11 12,11 6,12 8,12 9,12 7,13 8,13 9,13 10,13 6,14 7,14 8,14 9,14 10,14 11,14 5,15 6,15 8,15 9,15 11,15 12,15 5,16 6,16 11,16 12,16 6,17 7,17 8,17 9,17 10,17 11,17 7,18 8,18 9,18 10,18",
               "#71797E":
                 "36,5 38,5 40,5 41,5 43,5 45,5 36,6 37,6 38,6 39,6 40,6 41,6 42,6 43,6 44,6 45,6 36,7 37,7 38,7 39,7 40,7 41,7 42,7 43,7 44,7 45,7",
               "#CD7F32":
@@ -55392,7 +55488,7 @@
               "#D4AF37":
                 "0,19 1,19 5,19 6,19 7,19 11,19 12,19 13,19 17,19 18,19 19,19 23,19 24,19 25,19 29,19 30,19 31,19 35,19 36,19 37,19 41,19 42,19 43,19 47,19 48,19 49,19 38,9 43,9 39,13 42,13 39,14 40,14 41,14 42,14 39,17 40,17 41,17 42,17 35,18 36,18 37,18 38,18 43,18 44,18 45,18 46,18 20,3 22,3 24,3 25,3 27,3 29,3 20,4 21,4 22,4 23,4 24,4 25,4 26,4 27,4 28,4 29,4 20,5 21,5 22,5 23,5 24,5 25,5 26,5 27,5 28,5 29,5 22,7 27,7 23,11 26,11 23,12 24,12 25,12 26,12 23,15 24,15 25,15 26,15 19,16 20,16 21,16 22,16 27,16 28,16 29,16 30,16 23,17 24,17 25,17 26,17 19,18 20,18 21,18 22,18 27,18 28,18 29,18 30,18 6,11 11,11 7,15 10,15 7,16 8,16 9,16 10,16",
             },
-            plan: ["50 ", "50 ", "25 @24 ", "20 x x 2x x x20 ", "20 10x20 ", "20 10x6 x x 2x x x4 ", "21 x x2 x x7 10x4 ", "4 x x 2x x x6 x x 2x x x6 10x4 ", "4 10x7 x x2 x x8 x x2 x x5 ", "4 10x8 x4 x8 x x 2x x x4 ", "5 x x2 x x8 x6 x8 x x2 x x5 ", "4 x x 2x x x6 x2 x2 x2 x8 x4 x6 ", "5 x x2 x x7 x2 4x2 x7 x6 x5 ", "6 x4 x9 x6 x7 x2 x2 x2 x4 ", "5 x6 x9 x4 x8 x2 4x2 x4 ", "4 x2 x2 x2 x5 12x6 x6 x5 ", "4 x2 4x2 x5 12x7 x4 x6 ", "5 x6 x6 12x4 12x3 ", "6 x4 x7 12x4 12x3 ", "50x"],
+            plan: ["50 ", "50 ", "25 @24 ", "20 x x 2x x x20 ", "20 10x20 ", "20 10x6 x x 2x x x4 ", "21 8x7 10x4 ", "4 x x 2x x x6 10x6 10x4 ", "4 10x7 6x x8 8x5 ", "4 10x8 6x8 10x4 ", "5 8x8 8x8 6x x5 ", "4 10x6 10x8 6x6 ", "5 6x x7 10x7 8x5 ", "6 6x9 8x7 10x4 ", "5 8x9 6x8 10x4 ", "4 10x5 12x6 8x5 ", "4 10x5 12x7 6x6 ", "5 8x6 12x4 12x3 ", "6 6x7 12x4 12x3 ", "50x"],
             fmt: "boi1",
           },
           // Crown points: gold x 20 22 27 29 (row 3), silver x 36 38 43 45
@@ -55559,6 +55655,107 @@
           ],
         });
       })();
+      // The Backrooms: by Torgaar (Big To's editor project "The Backrooms
+      // (Environment)", 3554). Striped mono-yellow wallpaper, carpet, a
+      // ceiling of fluorescent panels that each blink out now and then
+      // (block config flicker: "rare"), three standing walls. 1st on the
+      // tallest (middle), 2nd on the left, 3rd on the right; everyone else
+      // on the carpet.
+      ENVIRONMENTS.push({
+        id: "backrooms",
+        name: "The Backrooms",
+        artist: "Torgaar",
+        tag: "Backrooms",
+        // The picture: the middle of the room, round its three walls, filling
+        // the box (the whole room is so wide it came out small)
+        previewView: { x1: 3, y1: 0, x2: 32, y2: 14 },
+        data: {
+          name: "The Backrooms",
+          gravity: 17,
+          tags: ["v2", "v3"],
+          visualFont: "Courier New",
+          visualTitleColor: "white",
+          colors: {
+            "#8c7a3c":
+              "0,14 1,14 2,14 3,14 6,14 7,14 8,14 9,14 10,14 11,14 12,14 14,14 15,14 16,14 17,14 18,14 19,14 20,14 24,14 25,14 26,14 27,14 28,14 29,14 31,14 32,14 33,14 34,14 35,14 4,14 5,14 13,14 21,14 22,14 23,14 30,14",
+            "#a8954a": "35,13",
+            "#e3d27e":
+              "0,0 1,0 5,0 8,0 9,0 12,0 13,0 16,0 20,0 21,0 28,0 29,0 33,0 2,0 6,0 7,0 14,0 15,0 19,0 22,0 23,0 26,0 27,0 30,0 34,0 35,0 0,1 35,1 0,2 35,2 0,3 35,3 0,4 35,4 0,5 35,5 0,6 35,6 0,7 35,7 0,8 35,8 0,9 35,9 0,10 35,10 0,11 35,11 0,12 35,12 17,6 18,6 17,7 18,7 17,8 18,8 17,9 18,9 17,10 18,10 17,11 18,11 17,12 18,12 7,8 8,8 7,9 8,9 7,10 8,10 7,11 8,11 7,12 8,12 27,10 28,10 27,11 28,11 27,12 28,12 0,13 17,13 18,13 7,13 8,13 27,13 28,13 16,6 16,7 16,8 16,9 16,10 16,11 16,12 16,13 6,8 6,9 6,10 6,11 6,12 6,13 26,10 26,11 26,12 26,13",
+            "#fffbe8": "3,0 4,0 10,0 11,0 17,0 18,0 24,0 25,0 31,0 32,0",
+          },
+          blockConfigs: [
+            [
+              { glow: 30, flicker: "rare" },
+              "3,0 4,0 10,0 11,0 17,0 18,0 24,0 25,0 31,0 32,0",
+            ],
+            [
+              { parts: { border: "#b8a650" } },
+              "0,1 35,1 0,2 35,2 0,3 35,3 0,4 35,4 0,5 35,5 0,6 35,6 0,7 35,7 0,8 35,8 0,9 35,9 0,10 35,10 0,11 35,11 0,12 35,12 17,6 18,6 17,7 18,7 17,8 18,8 17,9 18,9 17,10 18,10 17,11 18,11 17,12 18,12 7,8 8,8 7,9 8,9 7,10 8,10 7,11 8,11 7,12 8,12 27,10 28,10 27,11 28,11 27,12 28,12 0,13 35,13 17,13 18,13 7,13 8,13 27,13 28,13 16,6 16,7 16,8 16,9 16,10 16,11 16,12 16,13 6,8 6,9 6,10 6,11 6,12 6,13 26,10 26,11 26,12 26,13 0,0 1,0 2,0 5,0 6,0 7,0 19,0 20,0 21,0 26,0 27,0 28,0 33,0 34,0 35,0 29,0 30,0 22,0 23,0 12,0 13,0 14,0 15,0 16,0 8,0 9,0",
+            ],
+          ],
+          areaBackgrounds: [
+            {
+              x1: 0,
+              y1: 1,
+              x2: 35,
+              y2: 13,
+              bg: "linear-gradient(90deg, #cbb65a 0 68%, #bfaa4f 68% 100%) 0 0 / calc(100% / 18) 100%, #c9b458",
+            },
+          ],
+          plan: ["36x", "x34 x", "x34 x", "x34 x", "x34 x", "x34 x", "x15 3x16 x", "x15 3x16 x", "x5 3x7 3x16 x", "x5 3x7 3x16 x", "x5 3x7 3x7 3x6 x", "x5 3x7 3x7 3x6 x", "x5 3x7 3x7 3x6 x", "x5 3x @5 3x7 3x6 x", "36x"],
+          fmt: "boi1",
+        },
+        // The carpet (row 14), clear of the walls (x 6-8, 16-18, 26-28)
+        spots: [1.25, 3.25, 4.75, 9.75, 11.25, 13.25, 14.75, 20.25, 22.25, 24.25, 30.25, 32.25, 33.75].map(
+          (x) => ({ x, y: 13 }),
+        ),
+        // The middle of each wall's top: the middle (x 16-18, row 6), the
+        // left (x 6-8, row 8), the right (x 26-28, row 10)
+        podium: [
+          { x: 17.25, y: 5 },
+          { x: 7.25, y: 7 },
+          { x: 27.25, y: 9 },
+        ],
+        // Each number on its wall
+        podiumLabels: [
+          { text: "1", x: 17.5, y: 10 },
+          { text: "2", x: 7.5, y: 11 },
+          { text: "3", x: 27.5, y: 12 },
+        ],
+      });
+      // OG: the user's own level (editor project 3565). 1st on top of the
+      // lava ring, 2nd on the higher platform to the right, 3rd on the raised
+      // part of the ground on the left (x 8-11); everyone else on the ground, clear of the lava pit (x 17-19)
+      // and of the ledge the ring drips on (x 23-27).
+      ENVIRONMENTS.push({
+        id: "og",
+        name: "OG",
+        artist: "Torgaar",
+        data: {
+          name: "OG",
+          gravity: 21,
+          tags: ["v2", "v3"],
+          visualFont: "Courier New",
+          visualTitleColor: "white",
+          blockConfigs: [[{ textures: ["lava"] }, "17,20 18,20 19,20"]],
+          plan: ["47 ", "47 ", "47 ", "47 ", "24 3x20 ", "23 2x!2x19 ", "23 x3!x19 ", "23 2x!2x19 ", "24 xvx20 ", "47 ", "47 ", "30 5x12 ", "47 ", "2 2x39 2x2 ", "2 x41 x2 ", "2 x33 5x3 x2 ", "2 x5 4x32 x2 ", "2 x5 x2 x3 @7 5x16 x2 ", "2 7x2 6x3 4x3 18x2 ", "16 x3 x26 ", "16 x3!x26 ", "16 x3!x26 ", "16 5x26 ", "47 ", "47 "],
+          fmt: "boi1",
+        },
+        // Left to right along the ground (row 18)
+        spots: [4.25, 6.25, 12.75, 14.75, 21.25, 29.25, 31.25, 33.25, 35.25, 37.25, 39.25, 41.25, 43.25].map(
+          (x) => ({ x, y: 17 }),
+        ),
+        podium: [
+          { x: 25.25, y: 3 },
+          { x: 32.25, y: 10 },
+          { x: 9.75, y: 15 },
+        ],
+        podiumLabels: [
+          { text: "1", x: 25.5, y: 4.5 },
+          { text: "2", x: 32.5, y: 11.5 },
+          { text: "3", x: 10, y: 16.5 },
+        ],
+      });
       const FREE_ENVIRONMENTS = ["default"];
 
       // An environment by id, Default for one this game doesn't know (a
@@ -55673,6 +55870,8 @@
               disableZoom: true,
               forceZoom: false,
               inTheDark: false,
+              // Never hitboxes in a picture, even with them switched on
+              blockHitboxes: true,
             }),
           );
           const display = new DOMDisplay(host, level);
@@ -55686,10 +55885,21 @@
           world.style.transformOrigin = "0 0";
           world.style.willChange = "";
           if (def.previewBackground) world.style.background = def.previewBackground;
+          // An environment may frame part of its room for the picture
+          // (previewView, in blocks): that part fills the box, cropping the rest
+          const view = def.previewView;
           art = {
             world,
             w: level.width * display.scale,
             h: level.height * display.scale,
+            view: view
+              ? {
+                  x: view.x1 * display.scale,
+                  y: view.y1 * display.scale,
+                  w: (view.x2 - view.x1 + 1) * display.scale,
+                  h: (view.y2 - view.y1 + 1) * display.scale,
+                }
+              : null,
             // An environment may set its own picture background (one whose
             // blocks match its real background would vanish in a still)
             outside:
@@ -55718,6 +55928,16 @@
           const bw = entry.contentRect.width;
           const bh = entry.contentRect.height;
           if (!world || !bw || !bh) return;
+          const v = art.view;
+          if (v) {
+            // The framed part covers the box: centred across, its bottom
+            // on the bottom edge, any spare cropped off the sides or top
+            const kv = Math.max(bw / v.w, bh / v.h);
+            world.style.transform =
+              "translate(" + ((bw - v.w * kv) / 2 - v.x * kv) + "px," +
+              (bh - (v.y + v.h) * kv) + "px) scale(" + kv + ")";
+            return;
+          }
           // As big as fits, centred across, with the ground on the bottom
           // edge like in the game; spare height goes above the room
           const k = Math.min(bw / art.w, bh / art.h);
@@ -59667,6 +59887,6 @@
         });
       })();
     </script>
-    <script src="boi-live.js?v=45"></script>
+    <script src="boi-live.js?v=47"></script>
   </body>
 </html>

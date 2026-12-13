@@ -411,6 +411,12 @@
                 border-color: #555;
                 color: #ddd;
             }
+            /* The Backrooms: its wallpaper yellow */
+            .skin-tag.backrooms {
+                background-color: #4f4515;
+                border-color: #e3d27e;
+                color: #fff4b8;
+            }
             .skin-artist {
                 font-size: 0.65rem;
                 color: #888;
@@ -1223,6 +1229,8 @@
                 { key: "blocktober", cls: "blocktober", label: "Blocktober" },
                 { key: "theCity", cls: "the-city", label: "The City" },
             ];
+            // Free-text tags with a colour of their own (the game has the same list)
+            const CUSTOM_TAG_CLASSES = { Backrooms: "backrooms" };
             function customTags(data) {
                 const raw = data && data.tag;
                 if (!raw) return [];
@@ -1246,7 +1254,7 @@
                 return known.concat(
                     customTags(data)
                         .filter((t) => t !== headline)
-                        .map((t) => chip("custom", t)),
+                        .map((t) => chip(CUSTOM_TAG_CLASSES[t] || "custom", t)),
                 );
             }
 

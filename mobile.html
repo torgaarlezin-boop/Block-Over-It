@@ -3554,12 +3554,25 @@
         sheetTitle(commentCounts.has(id) ? commentCounts.get(id) : null);
         list.innerHTML = '<div class="feed-msg" style="height:auto;padding-top:40px">LOADING...</div>';
         if (!db) return void (list.innerHTML = '<div class="feed-msg" style="height:auto">NOT CONNECTED</div>');
-        const { data, error } = await db
-          .from("level_comments")
-          .select("*")
-          .eq("level_id", id)
-          .order("created_at", { ascending: false })
-          .limit(100);
+        // Every comment, newest first, a page of 1000 (the most the
+        // database gives a request) at a time
+        let data = [];
+        let error = null;
+        for (let from = 0; ; from += 1000) {
+          const res = await db
+            .from("level_comments")
+            .select("*")
+            .eq("level_id", id)
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: false })
+            .range(from, from + 999);
+          if (res.error) {
+            if (!data.length) error = res.error;
+            break;
+          }
+          data = data.concat(res.data || []);
+          if (!res.data || res.data.length < 1000) break;
+        }
         if (run !== sheetRun) return;
         if (error) {
           list.innerHTML = '<div class="feed-msg" style="height:auto;padding-top:40px">COULD NOT LOAD COMMENTS<button class="btn">TRY AGAIN</button></div>';
@@ -3567,7 +3580,8 @@
           return;
         }
         const rows = data || [];
-        if (rows.length < 100) {
+        // The whole list is here now, so its length is the real count
+        {
           commentCounts.set(id, rows.length);
           sheetTitle(rows.length);
           document.querySelectorAll(".card").forEach((c) => {

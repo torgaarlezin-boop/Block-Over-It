@@ -80,8 +80,7 @@ window.SKIN_DEFINITIONS = {
     copies: "1/3",
     color: "#398dfa",
     artist: "ejohnson",
-    tag: "OG",
-    tag: "Animated"
+    tag: ["OG", "Animated"]
   },
   emo2: {
     name: "Emotions 2",
@@ -89,8 +88,7 @@ window.SKIN_DEFINITIONS = {
     copies: "1/5",
     color: "#476ffa",
     artist: "ejohnson",
-    tag: "OG",
-    tag: "Animated"
+    tag: ["OG", "Animated"]
   },
   emo3: {
     name: "Emotions 3",
@@ -98,8 +96,7 @@ window.SKIN_DEFINITIONS = {
     copies: "1/5",
     color: "#388bf6",
     artist: "ejohnson",
-    tag: "OG",
-    tag: "Animated"
+    tag: ["OG", "Animated"]
   },
   kingbanana: {
     name: "King Banana",
@@ -1395,8 +1392,7 @@ window.SKIN_DEFINITIONS = {
     copies: "N/A",
     color: "#e7191f",
     collection: "Cat",
-    tag: "Blockydays",
-    tag: "Santa Hats"
+    tag: ["Blockydays", "Santa Hats"]
   },
   shadow: {
     name: "Cat (Santa Shadow)",
@@ -1566,8 +1562,7 @@ window.SKIN_DEFINITIONS = {
     copies: "1/5",
     color: "#e7191f",
     collection: "Blocky",
-    tag: "Blockydays",
-    tag: "Santa Hats"
+    tag: ["Blockydays", "Santa Hats"]
   },
   emotionssanta: {
     name: "Emotions (Santa Hat)",
@@ -1575,9 +1570,7 @@ window.SKIN_DEFINITIONS = {
     copies: "1/5",
     color: "#e7191f",
     collection: "Emotions",
-    tag: ["Blockydays", "SEC Styles"],
-    tag: "Animated",
-    tag: "Santa Hats"
+    tag: ["Blockydays", "SEC Styles", "Animated", "Santa Hats"]
   },
   clownsanta: {
     name: "Clown (Santa Hat)",
@@ -1585,8 +1578,7 @@ window.SKIN_DEFINITIONS = {
     copies: "1/5",
     color: "#e7191f",
     collection: "Clown",
-    tag: "Blockydays",
-    tag: "Santa Hats"
+    tag: ["Blockydays", "Santa Hats"]
   },
   coolguysanta: {
     name: "Cool Guy (Santa Hat)",
@@ -1594,8 +1586,7 @@ window.SKIN_DEFINITIONS = {
     copies: "1/5",
     color: "#e7191f",
     collection: "Cool Guy",
-    tag: "Blockydays",
-    tag: "Santa Hats"
+    tag: ["Blockydays", "Santa Hats"]
   },
   coolguystarry: {
     name: "Cool Guy (Starry)",
@@ -1709,8 +1700,7 @@ window.SKIN_DEFINITIONS = {
     copies: "1/5",
     color: "#e7191f",
     artist: "Shadow & Mcdongos",
-    tag: "Blockydays",
-    tag: "Santa Hats"
+    tag: ["Blockydays", "Santa Hats"]
   }
 
 
@@ -1897,8 +1887,6 @@ window.AGE_GATED_TAGS = ["Animal Gangsters"];
     if (document.getElementById("boi-age-pop")) return;
     var wrap = document.createElement("div");
     wrap.id = "boi-age-pop";
-    // The game's own popup (index.html .popup): its look is copied below so
-    // every page that loads this file shows it the same
     wrap.innerHTML =
       '<div class="boi-age-box">' +
       '<button type="button" class="boi-age-x" aria-label="Close">&times;</button>' +
@@ -1953,7 +1941,6 @@ window.AGE_GATED_TAGS = ["Animal Gangsters"];
     scan();
     observer = new MutationObserver(queue);
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
-    // Pictures swapped by style alone (no new element) are caught here
     timer = setInterval(scan, 1500);
   }
   if (document.body) start();

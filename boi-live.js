@@ -243,6 +243,13 @@
     ".lv-board-top .lv-code{flex:1;min-width:0}",
     ".lv-hide{flex:none;background:#444;border:2px solid #333;color:#fff;font:inherit;font-size:10px;font-weight:900;letter-spacing:1px;padding:2px 6px;line-height:1.2;cursor:pointer;text-transform:uppercase;box-shadow:2px 2px 0 rgba(0,0,0,.35)}",
     ".lv-hide:hover{border-color:#eee}",
+    // SETTINGS beside the room's name: the host's room settings show in the
+    // bar only while it is on
+    ".lv-hide.lv-on{background:#335699;border-color:#1e3a6e}",
+    // ...and the board a little wider then, the room's name a little
+    // smaller and never squeezed, so the two can't run into each other
+    "#lv-hud .lv-board.lv-wide{width:310px}",
+    "#lv-hud .lv-board-top.lv-has-set .lv-code{flex:1 0 auto;font-size:18px;letter-spacing:3px;white-space:nowrap}",
     "#lv-hud .lv-board.lv-folded{width:auto;padding:6px 8px}",
     ".lv-prog{display:inline-flex;gap:2px;flex:none}",
     ".lv-prog i{display:block;width:5px;height:10px;background:#2e2e2e;border:1px solid #333}",
@@ -846,6 +853,7 @@
   function enterRoom(code, creating, init) {
     if (room || !currentUser) return;
     injectStyles();
+    settingsOpen = false;
     var r = (room = {
       code: code,
       ch: null,
@@ -4220,6 +4228,29 @@
     } catch (e) {}
     if (hud) hud.boardHtml = null;
     renderBoard();
+    // Folding the board puts the settings away with it
+    if (room) room.barKey = null;
+    renderBar();
+    watchPanels();
+  }
+  // The host's room settings (max difficulty, public/private, environment,
+  // collisions, tag) stay out of the bar until SETTINGS, beside the room's
+  // name on the board, is pressed. Closed again for each room.
+  var settingsOpen = false;
+  function canShowSettings() {
+    var st = room && room.state;
+    return !!st && isHost() && !st.ev && st.phase !== "race" && !phoneUi();
+  }
+  function settingsShown() {
+    return settingsOpen && !boardHidden && canShowSettings();
+  }
+  function toggleSettings(ev) {
+    if (ev) ev.stopPropagation();
+    settingsOpen = !settingsOpen;
+    if (hud) hud.boardHtml = null;
+    renderBoard();
+    if (room) room.barKey = null;
+    renderBar();
     watchPanels();
   }
   function fillBoard(b) {
@@ -4228,6 +4259,7 @@
     var phone = phoneUi();
     var hidden = boardHidden && !phone;
     hud.board.classList.toggle("lv-folded", hidden);
+    hud.board.classList.toggle("lv-wide", !phone && !hidden && canShowSettings());
     if (phone) {
       hud.board.classList.toggle("lv-ev", !!r.state.ev);
       if (r.state.ev) return fillEventBoard(b);
@@ -4236,6 +4268,17 @@
     var top = el("div", "lv-board-top");
     var code = el("div", "lv-code", "ROOM " + r.code);
     top.appendChild(code);
+    if (!boardHidden && canShowSettings()) {
+      var gear = el("button", "lv-hide" + (settingsOpen ? " lv-on" : ""), "SETTINGS");
+      gear.type = "button";
+      gear.title = settingsOpen ? "Hide the room settings" : "Show the room settings";
+      gear.onpointerdown = function (e) {
+        e.stopPropagation();
+      };
+      gear.onclick = toggleSettings;
+      top.appendChild(gear);
+      top.classList.add("lv-has-set");
+    }
     var hide = el("button", "lv-hide", boardHidden ? "SHOW" : "HIDE");
     hide.type = "button";
     hide.title = boardHidden ? "Show the players" : "Hide the players";
@@ -4440,7 +4483,7 @@
     var st = r.state;
     var host = isHost();
     var phone = phoneUi();
-    var key = [phone, host, st.phase, st.maxDiff, st.priv, r.starting, r.hostId, nameOf(r.hostId, ""), st.ev ? st.ev.m : "", st.env, st.coll, !!st.tag].join("|");
+    var key = [phone, host, st.phase, st.maxDiff, st.priv, r.starting, r.hostId, nameOf(r.hostId, ""), st.ev ? st.ev.m : "", st.env, st.coll, !!st.tag, settingsShown()].join("|");
     if (key === r.barKey) return;
     r.barKey = key;
     var bar = hud.bar;
@@ -4464,47 +4507,49 @@
       return;
     }
     if (host && st.phase !== "race") {
-      // How hard the random level can be -- the level itself is never picked
-      var items = [];
-      for (var d = 1; d <= 10; d++) items.push({ value: String(d), label: "MAX " + diffName(d) });
-      var dd = makeBlockDropdown(items, String(st.maxDiff), function (v) {
-        if (isHost() && room.state.phase !== "race")
-          hostSetState({ maxDiff: clamp(Math.round(num(v, 5)), 1, 10) });
-      });
-      bar.appendChild(dd);
-      bar.appendChild(
-        barButton(st.priv ? "PRIVATE" : "PUBLIC", "", function () {
-          if (isHost()) hostSetState({ priv: !room.state.priv });
-        }),
-      );
-      // The lobby: any environment the host owns (and the one the room is
-      // in, even if it isn't theirs -- a host who took over)
-      var envIds = window.boiOwnedEnvironments ? window.boiOwnedEnvironments() : ["default"];
-      var here = st.env || "default";
-      if (envIds.indexOf(here) === -1) envIds = [here].concat(envIds);
-      bar.appendChild(
-        makeBlockDropdown(
-          envIds.map(function (id) {
-            return { value: id, label: window.boiEnvironment(id).name.toUpperCase() };
+      if (settingsShown()) {
+        // How hard the random level can be -- the level itself is never picked
+        var items = [];
+        for (var d = 1; d <= 10; d++) items.push({ value: String(d), label: "MAX " + diffName(d) });
+        var dd = makeBlockDropdown(items, String(st.maxDiff), function (v) {
+          if (isHost() && room.state.phase !== "race")
+            hostSetState({ maxDiff: clamp(Math.round(num(v, 5)), 1, 10) });
+        });
+        bar.appendChild(dd);
+        bar.appendChild(
+          barButton(st.priv ? "PRIVATE" : "PUBLIC", "", function () {
+            if (isHost()) hostSetState({ priv: !room.state.priv });
           }),
-          here,
-          function (v) {
-            if (isHost() && room.state.phase !== "race") hostSetState({ env: cleanEnv(v) });
-          },
-        ),
-      );
-      bar.appendChild(
-        barButton(st.coll === false ? "COLLISIONS OFF" : "COLLISIONS ON", "", function () {
-          if (isHost()) hostSetState({ coll: room.state.coll === false });
-        }),
-      );
-      bar.appendChild(
-        barButton(st.tag ? "STOP TAG" : "PLAY TAG", "", function () {
-          if (!isHost() || room.state.phase !== "lobby") return;
-          if (room.state.tag) hostSetState({ tag: null });
-          else hostPickIt();
-        }),
-      );
+        );
+        // The lobby: any environment the host owns (and the one the room is
+        // in, even if it isn't theirs -- a host who took over)
+        var envIds = window.boiOwnedEnvironments ? window.boiOwnedEnvironments() : ["default"];
+        var here = st.env || "default";
+        if (envIds.indexOf(here) === -1) envIds = [here].concat(envIds);
+        bar.appendChild(
+          makeBlockDropdown(
+            envIds.map(function (id) {
+              return { value: id, label: window.boiEnvironment(id).name.toUpperCase() };
+            }),
+            here,
+            function (v) {
+              if (isHost() && room.state.phase !== "race") hostSetState({ env: cleanEnv(v) });
+            },
+          ),
+        );
+        bar.appendChild(
+          barButton(st.coll === false ? "COLLISIONS OFF" : "COLLISIONS ON", "", function () {
+            if (isHost()) hostSetState({ coll: room.state.coll === false });
+          }),
+        );
+        bar.appendChild(
+          barButton(st.tag ? "STOP TAG" : "PLAY TAG", "", function () {
+            if (!isHost() || room.state.phase !== "lobby") return;
+            if (room.state.tag) hostSetState({ tag: null });
+            else hostPickIt();
+          }),
+        );
+      }
       var go = barButton(r.starting ? "PICKING..." : "START RACE", "blue", hostStart);
       go.disabled = r.starting;
       bar.appendChild(go);
