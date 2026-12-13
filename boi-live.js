@@ -82,6 +82,9 @@
   function collisionsOn() {
     return !room || room.state.coll !== false;
   }
+  function envName(st) {
+    return window.boiEnvironment(st.env || "default").name.toUpperCase();
+  }
   function cleanEnv(id) {
     id = String(id || "").slice(0, 32);
     return /^[a-z0-9_-]+$/.test(id) ? id : "default";
@@ -323,6 +326,8 @@
     "#lv-hud .lv-bar.lv-phone{top:calc(var(--safe-t, 0px) + var(--touch, 48px) + 24px);left:10px;right:10px;transform:none;width:auto;max-width:none;display:flex;flex-direction:column;align-items:stretch;gap:6px;flex-wrap:nowrap}",
     "#lv-hud.lv-clock .lv-bar.lv-phone{top:calc(var(--safe-t, 0px) + var(--touch, 48px) + 50px)}",
     "#lv-hud .lv-phone-board .lv-sub{display:none}",
+    "#lv-hud .lv-env{color:#bbb;font-size:11px;font-weight:bold;letter-spacing:1px;line-height:1.35;margin:0 0 6px}",
+    "#lv-hud .lv-env b{color:#fff}",
     "#lv-hud .lv-strip{display:flex;gap:6px;align-items:stretch}",
     "#lv-hud .lv-roombtn{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 10px;font:inherit;font-weight:900;text-transform:uppercase;cursor:pointer;text-align:left}",
     "#lv-hud .lv-roombtn .lv-rcode{flex:none;font-size:17px;letter-spacing:3px;text-shadow:2px 2px 0 #335699}",
@@ -4014,7 +4019,8 @@
   function swatch(skin, tv) {
     var s = el("span", "lv-sw");
     var trail = TRAIL_SKINS[skin];
-    if (tv) s.style.backgroundImage = "url('" + skinImageFile(TV_SKIN) + "')";
+    // The TV with their skin in it, its screen in the skin's colour
+    if (tv) s.style.cssText += ";" + tvOverSkinCSS(skin || "default");
     else if (!skin || skin === "default" || !knownSkin(skin)) {
       s.className += " plain";
       s.style.background = "#335699";
@@ -4310,6 +4316,13 @@
 
     var st = r.state;
     var racing = st.phase === "race";
+    // The lobby everyone is standing in, for the whole room and not only
+    // the host who picks it. A race is in a level of its own.
+    if (!racing) {
+      var env = el("div", "lv-env", "ENVIRONMENT: ");
+      env.appendChild(el("b", "", envName(st)));
+      b.appendChild(env);
+    }
     var wins = st.wins || {};
     // After a race: how it went, in finishing order, then anyone who came
     // in since
@@ -4754,7 +4767,8 @@
         el(
           "div",
           "lv-minfo",
-          "HOST: " + nameOf(r.hostId, "-") + "\nDIFFICULTY: " + diffName(st.maxDiff) +
+          "HOST: " + nameOf(r.hostId, "-") + "\nENVIRONMENT: " + envName(st) +
+            "\nDIFFICULTY: " + diffName(st.maxDiff) +
             "\nCOLLISIONS " + (st.coll === false ? "OFF" : "ON") + " · " + (st.priv ? "PRIVATE" : "PUBLIC"),
         ),
       ).style.whiteSpace = "pre-line";

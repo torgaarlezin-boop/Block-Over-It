@@ -29271,7 +29271,7 @@
       // colour shows. Made once per colour on a canvas; until it is ready
       // (or if the browser won't), the plain TV.
       const TV_SCREEN_BLUE = [56, 182, 255];
-      const tvTints = {}; // colour -> data URL, "pending" or "failed"
+      const tvTints = {}; // colour -> blob URL, "pending" or "failed"
       let tvTintVersion = 0; // goes up as each one is ready
       let tvBaseImg = null;
       function tvScreenColor(id) {
@@ -29279,6 +29279,8 @@
           plainSkinColor(id) ||
           (TRAIL_SKINS[id] && TRAIL_SKINS[id].color) ||
           (skin_definitions[id] && skin_definitions[id].color) ||
+          // A gold card has no colour of its own
+          (skin_definitions[id] && skin_definitions[id].gold && SKIN_GOLD) ||
           (id === "default" ? "#335699" : null)
         );
       }
@@ -29299,6 +29301,17 @@
           tvBaseImg.src = base;
         }
         const img = tvBaseImg;
+        // Opened from a folder, the browser won't let a picture file be
+        // repainted: the copy inside skins.js can be
+        const fail = () => {
+          const copy = TV_OVERLAY.picture;
+          if (copy && tvBaseImg.src !== copy) {
+            tvBaseImg = new Image();
+            tvBaseImg.src = copy;
+          }
+          if (copy && img.src !== copy) makeTvTint(color);
+          else tvTints[color] = "failed";
+        };
         const paint = () => {
           try {
             const c = document.createElement("canvas");
@@ -29328,19 +29341,20 @@
               d[i + 2] = Math.round(Math.min(1, k) * to[2]);
             }
             ctx.putImageData(px, 0, 0);
-            tvTints[color] = c.toDataURL("image/png");
-            tvTintVersion++;
-            refreshTvPreviews();
+            c.toBlob((blob) => {
+              if (!blob) return fail();
+              tvTints[color] = URL.createObjectURL(blob);
+              tvTintVersion++;
+              refreshTvPreviews();
+            }, "image/png");
           } catch (e) {
-            tvTints[color] = "failed";
+            fail();
           }
         };
         if (img.complete && img.naturalWidth) paint();
         else {
           img.addEventListener("load", paint, { once: true });
-          img.addEventListener("error", () => (tvTints[color] = "failed"), {
-            once: true,
-          });
+          img.addEventListener("error", fail, { once: true });
         }
       }
 
@@ -29373,7 +29387,14 @@
       // (your own skin) so refreshTvPreviews can find it again.
       function tvPreviewCSS(cycle) {
         const inner = tvPreviewInner(cycle);
-        const id = inner.id;
+        if (inner.cycle) preloadTvShowcase();
+        return (
+          tvOverSkinCSS(inner.id) +
+          (inner.cycle ? "--tv-cycle:1;" : "--tv-mine:1;")
+        );
+      }
+      // The TV over skin `id` (LIVE's player list draws each player's)
+      function tvOverSkinCSS(id) {
         const sc = TV_OVERLAY.screen;
         const plain =
           plainSkinColor(id) ||
@@ -29398,7 +29419,6 @@
         }
         const mid = sc.top + sc.height / 2;
         const y = ((mid - h / 2) / (1 - h)) * 100;
-        if (inner.cycle) preloadTvShowcase();
         return (
           "background-image:" +
           pic +
@@ -29408,8 +29428,7 @@
           (h * 100).toFixed(2) +
           "%,auto 100%;background-position:50% " +
           y.toFixed(2) +
-          "%,50% 50%;background-repeat:no-repeat;background-color:transparent;" +
-          (inner.cycle ? "--tv-cycle:1;" : "--tv-mine:1;")
+          "%,50% 50%;background-repeat:no-repeat;background-color:transparent;"
         );
       }
       // A preview of any skin as the shop shows it: the TV's turns through
@@ -59892,6 +59911,6 @@
         });
       })();
     </script>
-    <script src="boi-live.js?v=48"></script>
+    <script src="boi-live.js?v=50"></script>
   </body>
 </html>
