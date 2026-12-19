@@ -3071,6 +3071,9 @@
     if (typeof syncSkinShine === "function")
       syncSkinShine(node, !tv && !st && skinFx(skin));
     var s = node.style;
+    // A Blocky picture is stretched to the hitbox
+    s.backgroundSize =
+      typeof skinFillsHitbox === "function" && skinFillsHitbox(skin) ? "100% 100%" : "";
     s.backgroundImage = "";
     s.filter = "";
     s.opacity = "";
@@ -3149,7 +3152,10 @@
       var at = rm.at;
       var skin = shownSkin(member, rm.skin);
       var tv = racerTv(member, rm, skin);
-      var w = isImageSkin(skin) ? 1 : 0.5;
+      // Blocky skins are drawn as their hitbox, pictures stretched to it;
+      // any other picture fits a box one block wide (as the game draws them)
+      var fills = typeof skinFillsHitbox === "function" && skinFillsHitbox(skin);
+      var w = fills || !isImageSkin(skin) ? 0.5 : 1;
       // How tall the block is drawn: the hitbox, or the TV's whole picture
       // with its body covering the hitbox (the game's tvBox)
       var hh = at.h;

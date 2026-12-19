@@ -1417,13 +1417,19 @@ window.SKIN_DEFINITIONS = {
     color: "#5d9210",
     tag: ["Bigtopia", "Seppe Collection"]
   },
-  blockytransformed: {
-    name: "Blocky (Transformed)",
+  blockyblock: {
+    name: "Blocky (Block)",
     artist: "Torgaar",
     copies: "1/7",
     color: "#444444",
-    collection: "Blocky",
-    tag: "Bigtopia"
+    collection: "Blocky"
+  },
+  blockylava: {
+    name: "Blocky (Lava)",
+    artist: "Torgaar",
+    copies: "1/7",
+    color: "#de2511",
+    collection: "Blocky"
   },
   peanutmangold: {
     name: "Peanut Man (Gold)",
@@ -1693,11 +1699,68 @@ window.SKIN_DEFINITIONS = {
     color: "#ffc800",
     artist: "TOBYISBETTER & Big To",
     tag: "Icons"
+  },
+  blockyhitbox: {
+    name: "Blocky (Hitbox)",
+    collection: "Blocky",
+    copies: "N/A",
+    color: "#ff0000",
+    artist: "Torgaar"
+  },
+  // SEC Style. Not a monthly SEC pick yet: that needs a
+  // sec_monthly_styles row, which there isn't.
+  blockyhitboxneon: {
+    name: "Blocky (Neon Blue Hitbox)",
+    collection: "Blocky",
+    copies: "N/A",
+    color: "#00e5ff",
+    artist: "Torgaar",
+    tag: ["SEC Styles"]
+  },
+  blockycolorchange: {
+    name: "Blocky (Color Change)",
+    collection: "Blocky",
+    copies: "N/A",
+    color: "#d23c3c",
+    artist: "Torgaar",
+    animated: true
+  },
+  coolguycolorchange: {
+    name: "Cool Guy (Color Change)",
+    collection: "Cool Guy",
+    copies: "N/A",
+    color: "#009fe3",
+    artist: "Torgaar",
+    animated: true
+  },
+  dinocolorchange: {
+    name: "Dino (Color Change)",
+    collection: "Dino",
+    copies: "N/A",
+    color: "#aefe61",
+    artist: "Mcdongos",
+    animated: true
   }
 
 
 
 
+};
+
+
+Object.keys(window.SKIN_DEFINITIONS).forEach(function (id) {
+  var d = window.SKIN_DEFINITIONS[id];
+  if (!d || !d.animated) return;
+  var tags = d.tag ? (Array.isArray(d.tag) ? d.tag.slice() : [d.tag]) : [];
+  if (tags.indexOf("Animated") < 0) d.tag = tags.concat("Animated");
+});
+
+// Blocky skins are drawn exactly the hitbox's size, their picture
+// stretched to it. Every other skin keeps its picture's shape, fitted in a
+// box one block wide.
+window.skinFillsHitbox = function (id) {
+  var d = window.SKIN_DEFINITIONS[id];
+  return !!d && d.collection === "Blocky";
 };
 
 window.ANIMATED_SKINS = [
@@ -1786,6 +1849,56 @@ window.SOLID_SKIN_COLORS = {
   blockysilver: "#C0C0C0",
   blockybronze: "#CD7F32",
   blockysnow: "#335699",
+  blockycolorchange: "#d23c3c",
+  blockyhitbox: "rgba(255, 0, 0, 0.2)",
+  blockyhitboxneon: "rgba(0, 229, 255, 0.2)",
+};
+
+
+window.SKIN_FX = {
+  blockycolorchange: "hue",
+  blockyhitbox: "hitbox",
+  blockyhitboxneon: "hitbox-neon",
+  coolguycolorchange: "part:coolguycolorchange",
+  dinocolorchange: "part:dinocolorchange",
+};
+window.SKIN_FX_PARTS = {
+  coolguycolorchange: "coolguycolorchange-part.png",
+  dinocolorchange: "dinocolorchange-part.png",
+};
+
+window.SKIN_FX_CYCLE_S = 6;
+window.boiSkinFxLayer = function (kind) {
+  if (!kind) return null;
+  var part = /^part:(.+)$/.exec(kind);
+  if (
+    kind !== "hue" && kind !== "hitbox" &&
+    kind !== "hitbox-neon" && !part
+  )
+    return null;
+  if (part && !window.SKIN_FX_PARTS[part[1]]) return null;
+  if (!document.getElementById("boi-skin-fx-css")) {
+    var css = document.createElement("style");
+    css.id = "boi-skin-fx-css";
+    css.textContent =
+      ".skin-fx-layer{position:absolute;inset:0;pointer-events:none}" +
+      ".skin-fx-hitbox{box-shadow:inset 0 0 0 1px rgba(255,0,0,.8)}" +
+      ".skin-fx-hitbox-neon{box-shadow:inset 0 0 0 1px rgba(0,229,255,.8)}" +
+      ".skin-fx-hue{animation:boi-skin-hue var(--fx-cycle) linear infinite}" +
+      ".skin-fx-part{background-size:inherit;background-position:inherit;background-repeat:no-repeat;animation:boi-skin-hue-rotate var(--fx-cycle) linear infinite}" +
+      "@keyframes boi-skin-hue{0%,100%{background-color:#d23c3c}17%{background-color:#e0b030}33%{background-color:#3fb04a}50%{background-color:#2fb3c4}67%{background-color:#335699}83%{background-color:#a23cc8}}" +
+      "@keyframes boi-skin-hue-rotate{from{filter:hue-rotate(0deg)}to{filter:hue-rotate(360deg)}}" +
+      "@media (prefers-reduced-motion: reduce){.skin-fx-layer{animation-duration:30s!important}}";
+    document.head.appendChild(css);
+  }
+  var el = document.createElement("div");
+  el.className = "skin-fx-layer skin-fx-" + (part ? "part" : kind);
+  var cycle = window.SKIN_FX_CYCLE_S;
+  el.style.setProperty("--fx-cycle", cycle + "s");
+  el.style.animationDelay = -((performance.now() / 1000) % cycle) + "s";
+  if (part)
+    el.style.backgroundImage = "url('" + window.SKIN_FX_PARTS[part[1]] + "')";
+  return el;
 };
 
 window.skinFileExtension = function (id) {

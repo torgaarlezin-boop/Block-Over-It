@@ -14441,7 +14441,6 @@
         dinowarrior: "Dinos",
         dinozombie: "Dinos",
         redgreenblue: SHOP_BIGTOPIA,
-        blockytransformed: SHOP_BIGTOPIA,
         bigtopia: SHOP_BIGTOPIA,
         midas: SHOP_BIGTOPIA,
         coolguyforehead: "Forehead",
@@ -29210,6 +29209,8 @@
       // A plain skin's moving effect: "metal" (metallic Blockies), "snow"
       // (Blocky (Snow)) or null
       function skinFx(id) {
+        // Hitbox, Color Change (skins.js SKIN_FX: drawn by boiSkinFxLayer)
+        if (window.SKIN_FX && window.SKIN_FX[id]) return window.SKIN_FX[id];
         if (SNOW_SKINS.includes(id)) return "snow";
         return isMetalSkin(id) ? "metal" : null;
       }
@@ -29218,7 +29219,7 @@
       function skinFxCSS(id) {
         const fx = skinFx(id);
         if (!fx) return "";
-        if (fx === "snow") return "--skin-fx:snow;";
+        if (fx !== "metal") return "--skin-fx:" + fx + ";";
         return "background-image:" + METAL_SKIN_BANDS + ";--skin-fx:" + fx + ";";
       }
       // Blocky (Snow)'s flakes: a heavy fall of white squares falling through
@@ -29252,6 +29253,12 @@
           el.boiSkinShine = s = null;
         }
         if (!kind) return;
+        if (!s && kind !== "metal" && kind !== "snow") {
+          s = window.boiSkinFxLayer ? window.boiSkinFxLayer(kind) : null;
+          if (!s) return;
+          s.boiFx = kind;
+          el.boiSkinShine = s;
+        }
         if (!s && kind === "snow") {
           s = document.createElement("div");
           s.className = "skin-shine skin-snow";
@@ -33616,8 +33623,8 @@
 
         if (otherActor) level.playerTouched(otherActor.type, otherActor);
         if (level.status == "lost") {
-          // How tall it was when it died: a picture skin squashes from this
-          // (syncActors), the way the plain block does
+          // How tall it was when it died: a fitted picture skin squashes
+          // from this (syncActors), the way the plain block does
           if (this.deathH == null)
             this.deathH = this.gravityAxis === "x" ? this.size.x : this.size.y;
           if (this.gravityAxis === "x") {
@@ -37129,7 +37136,7 @@
           }
 
           var visualW = actor.size.x;
-          var skinFullBox = false;
+          var keepShape = false;
           var visualH = actor.size.y;
           var visualX = actor.pos.x;
           var visualY = actor.pos.y;
@@ -37199,15 +37206,18 @@
                 el.style.backgroundImage = `url('${skinImageFile(skin)}')`;
                 el.style.filter = "";
               }
-              el.style.backgroundSize = "contain";
+              // A Blocky picture fills the hitbox exactly, stretched to it,
+              // so it is the plain block's size; every other skin keeps its
+              // shape, fitted in a box one block wide (skinFillsHitbox)
+              keepShape = !window.skinFillsHitbox(skin);
+              el.style.backgroundSize = keepShape ? "contain" : "100% 100%";
               el.style.backgroundRepeat = "no-repeat";
               el.style.backgroundPosition = "center";
               el.style.backgroundColor = "transparent";
-
-              // Adjust visuals for custom skins
-              visualW = 1.0;
-              visualX = actor.pos.x - (1.0 - actor.size.x) / 2;
-              skinFullBox = true;
+              if (keepShape) {
+                visualW = 1.0;
+                visualX = actor.pos.x - (1.0 - actor.size.x) / 2;
+              }
             } else if (actor.illusionType) {
               // Adjust size for full-block illusions
               if (
@@ -37241,7 +37251,6 @@
               const tv = tvBox(hb);
               visualW = tv.w;
               visualH = tv.h;
-              skinFullBox = true;
               if (sideways) {
                 // Laid out upright, then turned a quarter so its feet face
                 // the wall: its middle sits off the hitbox's, away from it
@@ -37259,21 +37268,21 @@
                     : actor.pos.y + actor.size.y - tv.h;
               }
             } else if (sideways) {
-              const uprightW = skinFullBox ? 1 : actor.size.y;
+              const uprightW = keepShape ? 1 : actor.size.y;
               const uprightH = actor.size.x;
               visualX = actor.pos.x + actor.size.x / 2 - uprightW / 2;
               visualY = actor.pos.y + actor.size.y / 2 - uprightH / 2;
               visualW = uprightW;
               visualH = uprightH;
             } else if (
-              skinFullBox &&
+              keepShape &&
               this.level.status === "lost" &&
               actor.deathH > 0
             ) {
-              // Dying, a picture skin squashes into the floor like the plain
-              // block: same width, only shorter (no red). Fitted in a box it
-              // would only shrink evenly, and not at all until the box got
-              // narrower than the picture.
+              // Dying, a fitted picture skin squashes into the floor like the
+              // plain block: same width, only shorter (no red). Fitted in a
+              // box it would only shrink evenly, and not at all until the box
+              // got narrower than the picture.
               const aspect = skinPictureAspect(el.style.backgroundImage);
               if (aspect) {
                 const full = actor.deathH;
@@ -43602,7 +43611,13 @@
         // `translate` stacks with the hover hop's transform.
         if (id === GHOST_SKIN)
           return art + "opacity:" + GHOST_OPACITY + "; translate:0 -8px;";
-        return art;
+        // Cool Guy / Dino (Color Change): their changing part on top.
+        // A Blocky picture fills its (hitbox-shaped) box as in a level.
+        return (
+          art +
+          (window.skinFillsHitbox(id) ? "background-size:100% 100%;" : "") +
+          skinFxCSS(id)
+        );
       }
 
       // Putting a skin on updates any collection already on screen in place.
@@ -52759,8 +52774,10 @@
         if (error) throw error;
 
         // The other tags that are plain columns are checked here
+        // A Blue Coin marked impossible can't be earned, so it isn't one
         const rows = keepLatestVersions(data || []).filter(
           (lvl) =>
+            !levelBlueCoinImpossible(lvl) &&
             blueCoinStatus(customBlueCoinKey(lvl.id), true).available &&
             LEVEL_TAG_COLUMNS.every((col) => !tags.includes(col) || lvl[col]) &&
             (!tags.includes("impossible") || lvl.impossible),

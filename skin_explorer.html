@@ -502,6 +502,17 @@
                 background-position: center bottom;
                 flex-shrink: 0;
             }
+            /* Blocky skins fill a box the hitbox's shape (1:2), stretched to
+               it, exactly as the game draws them in a level; in the full
+               view the box takes that shape too, whatever its height */
+            .skin-item-preview.fill-hitbox {
+                background-size: 100% 100%;
+            }
+            .modal-preview.fill-hitbox {
+                width: auto !important;
+                aspect-ratio: 1 / 2;
+                background-size: 100% 100% !important;
+            }
             .skin-inspect-platform {
                 width: min(48vh, 380px);
                 height: 16px;
@@ -1155,6 +1166,8 @@
             }
             // A plain skin's moving effect: "metal" or null
             function skinFx(id) {
+                // Hitbox, Color Change (skins.js SKIN_FX)
+                if (window.SKIN_FX && window.SKIN_FX[id]) return window.SKIN_FX[id];
                 if (id === "blockysnow") return "snow";
                 return isMetalSkin(id) ? "metal" : null;
             }
@@ -1174,12 +1187,18 @@
 
             function syncSkinShine(el, kind) {
                 if (kind === true) kind = "metal";
-                let s = el.querySelector(":scope > .skin-shine");
+                let s = el.querySelector(":scope > .skin-shine, :scope > .skin-fx-layer");
                 if (s && (!kind || s.dataset.fx !== kind)) {
                     s.remove();
                     s = null;
                 }
                 if (!kind) return;
+                if (!s && kind !== "metal" && kind !== "snow") {
+                    s = window.boiSkinFxLayer ? window.boiSkinFxLayer(kind) : null;
+                    if (!s) return;
+                    s.dataset.fx = kind;
+                    el.appendChild(s);
+                }
                 if (!s) {
                     s = document.createElement("div");
                     s.className = "skin-shine" + (kind === "snow" ? " snow" : "");
@@ -1198,7 +1217,17 @@
 
             function paintPreview(el, id, customImg) {
                 const solid = SOLID_SKIN_PREVIEW[id];
-                syncSkinShine(el, !!solid && !customImg && skinFx(id));
+                el.classList.toggle(
+                    "fill-hitbox",
+                    !customImg &&
+                        (!!solid || (!!window.skinFillsHitbox && window.skinFillsHitbox(id))),
+                );
+                syncSkinShine(
+                    el,
+                    !customImg &&
+                        (!!solid || !!(window.SKIN_FX && window.SKIN_FX[id])) &&
+                        skinFx(id),
+                );
                 if (solid && !customImg) {
                     el.style.backgroundImage = "none";
                     el.style.backgroundColor = solid;
@@ -1284,6 +1313,8 @@
             let lockerOrder = [];
 
             function openSkinModal(id) {
+                // The list starts on what the grid was searched for
+                lockerSearch.value = searchInput.value;
                 modal.classList.add("active");
                 buildLockerList();
                 showInLocker(id);
@@ -1293,30 +1324,11 @@
             }
 
             function buildLockerList() {
-                const terms = (lockerSearch.value || "")
-                    .trim()
-                    .toLowerCase()
-                    .split(/\s+/)
-                    .filter(Boolean);
-
-                lockerOrder = Object.entries(SKIN_DEFINITIONS)
-                    .filter(([id, data]) => {
-                        if (!terms.length) return true;
-                        const hay = (
-                            data.name +
-                            " " +
-                            id +
-                            " " +
-                            data.artist +
-                            " " +
-                            data.forPlayer +
-                            " " +
-                            customTags(data).join(" ")
-                        ).toLowerCase();
-                        return terms.every((t) => hay.includes(t));
-                    })
-                    .sort(skinComparator(sortSelect.value))
-                    .map(([id]) => id);
+                lockerOrder = searchSkins(
+                    Object.entries(SKIN_DEFINITIONS),
+                    lockerSearch.value,
+                    sortSelect.value,
+                ).map(([id]) => id);
 
                 lockerGrid.innerHTML = "";
                 if (!lockerOrder.length) {
@@ -1546,30 +1558,158 @@
                 };
             }
 
+            // ---- Search ----------------------------------------------------------
+            // One search for the grid and the full view's list. Every word typed
+            // has to be found somewhere on the skin: its name, id, collection,
+            // artist, who it is for, its tags and the line under its name.
+            // Brackets and capitals don't matter ("blocky glow" finds Blocky
+            // (Glow)), words can be cut short ("chair" finds Chairlord), joined
+            // or split ("coolguy" and "cool guy" both work), and one wrong
+            // letter in a longer word is forgiven ("chiarlord"). The best
+            // matches come first: the name itself, then names that start with
+            // it, then the rest, each in the order the sort box says.
+            const ARTIST_ALIASES = [
+                ["torgaar", "big to"],
+                ["seppe", "j imbo jimbo"],
+                ["j_imbo", "seppe jimbo"],
+                ["jimbo", "seppe j imbo"],
+            ];
+            const normSearch = (s) =>
+                String(s == null ? "" : s)
+                    .toLowerCase()
+                    .replace(/&/g, " and ")
+                    .replace(/[^a-z0-9]+/g, " ")
+                    .trim();
+            const searchIndex = {};
+            function skinSearchFields(id, data) {
+                if (searchIndex[id]) return searchIndex[id];
+                const name = normSearch(data.name);
+                const artist = String(data.artist || "").toLowerCase();
+                const flags = TAG_LIST.filter((t) => data[t.key]).map((t) => t.label);
+                const other = normSearch(
+                    [
+                        id.replace(/_/g, " "),
+                        data.collection,
+                        data.artist,
+                        data.forPlayer,
+                        customTags(data).join(" "),
+                        flags.join(" "),
+                        skinDescription(id),
+                        data.gold ? "gold" : "",
+                        data.animated ? "animated" : "",
+                    ]
+                        .concat(
+                            ARTIST_ALIASES.filter(([a]) => artist.includes(a)).map(
+                                ([, b]) => b,
+                            ),
+                        )
+                        .join(" "),
+                );
+                const f = {
+                    name,
+                    nameWords: name.split(" ").filter(Boolean),
+                    nameJoined: name.replace(/ /g, ""),
+                    id: id.toLowerCase(),
+                    other,
+                    otherWords: other.split(" ").filter(Boolean),
+                    otherJoined: other.replace(/ /g, ""),
+                };
+                return (searchIndex[id] = f);
+            }
+            // At most `max` letters different (one swap of two letters counts
+            // as one)
+            function closeWord(a, b, max) {
+                if (Math.abs(a.length - b.length) > max) return false;
+                let prev2 = null;
+                let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+                for (let i = 1; i <= a.length; i++) {
+                    const cur = [i];
+                    let best = i;
+                    for (let j = 1; j <= b.length; j++) {
+                        let v = Math.min(
+                            prev[j] + 1,
+                            cur[j - 1] + 1,
+                            prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+                        );
+                        if (
+                            prev2 && i > 1 && j > 1 &&
+                            a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]
+                        )
+                            v = Math.min(v, prev2[j - 2] + 1);
+                        cur.push(v);
+                        if (v < best) best = v;
+                    }
+                    if (best > max) return false;
+                    prev2 = prev;
+                    prev = cur;
+                }
+                return prev[b.length] <= max;
+            }
+            // How well one typed word fits a skin; 0 = not at all
+            function termScore(t, f) {
+                if (f.nameWords.includes(t) || f.id === t) return 4;
+                if (f.nameWords.some((w) => w.startsWith(t))) return 3;
+                if (f.nameJoined.includes(t)) return 2.5;
+                if (f.otherWords.includes(t)) return 2;
+                if (f.otherWords.some((w) => w.startsWith(t))) return 1.5;
+                if (t.length >= 2 && f.otherJoined.includes(t)) return 1;
+                // One wrong letter, in words of five letters or more
+                if (t.length >= 5) {
+                    const near = (w) =>
+                        w.length >= 5 &&
+                        (closeWord(t, w, 1) ||
+                            (w.length > t.length &&
+                                closeWord(t, w.slice(0, t.length), 1)));
+                    if (f.nameWords.some(near)) return 0.8;
+                    if (f.otherWords.some(near)) return 0.5;
+                }
+                return 0;
+            }
+            function skinSearchScore(id, data, query) {
+                const q = normSearch(query);
+                if (!q) return 1;
+                const f = skinSearchFields(id, data);
+                let total = 0;
+                for (const t of q.split(" ")) {
+                    const sc = termScore(t, f);
+                    if (!sc) {
+                        // "coolguy" typed against "cool guy" -- or the other way,
+                        // the whole query run together
+                        if (f.nameJoined.includes(q.replace(/ /g, ""))) {
+                            total = 2.5 * q.split(" ").length;
+                            break;
+                        }
+                        return 0;
+                    }
+                    total += sc;
+                }
+                if (f.name === q) total += 20;
+                else if (f.name.startsWith(q)) total += 8;
+                else if (f.nameJoined === q.replace(/ /g, "")) total += 15;
+                return total;
+            }
+            // `list` is [id, data] pairs: the ones that match, best first, ties in
+            // the sort box's order
+            function searchSkins(list, query, sortMode) {
+                const cmp = skinComparator(sortMode);
+                if (!normSearch(query)) return list.slice().sort(cmp);
+                return list
+                    .map((e) => [e, skinSearchScore(e[0], e[1], query)])
+                    .filter(([, sc]) => sc > 0)
+                    .sort((a, b) => b[1] - a[1] || cmp(a[0], b[0]))
+                    .map(([e]) => e);
+            }
+
             function renderSkins(filterText = "") {
                 grid.innerHTML = "";
-                const searchString = filterText.toLowerCase();
-                const searchTerms = searchString.split(/\s+/).filter((t) => t);
-                const sortMode = sortSelect.value;
 
-                let skinsList = Object.entries(SKIN_DEFINITIONS);
-
-                // Filter by Tag
-                skinsList = skinsList.filter(([id, data]) =>
-                    matchesFilter(data, currentFilter),
+                const skinsList = searchSkins(
+                    Object.entries(SKIN_DEFINITIONS).filter(([id, data]) =>
+                        matchesFilter(data, currentFilter),
+                    ),
+                    filterText,
+                    sortSelect.value,
                 );
-
-                // Filter by Search
-                skinsList = skinsList.filter(([id, data]) => {
-                    if (searchTerms.length === 0) return true;
-                    const searchableText =
-                        `${data.name} ${id} ${data.artist} ${data.forPlayer}`.toLowerCase();
-                    return searchTerms.every((term) =>
-                        searchableText.includes(term),
-                    );
-                });
-
-                skinsList.sort(skinComparator(sortMode));
 
                 skinsList.forEach(([id, data]) =>
                     grid.appendChild(skinCard(id, data)),
