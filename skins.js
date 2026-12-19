@@ -1740,7 +1740,23 @@ window.SKIN_DEFINITIONS = {
     color: "#aefe61",
     artist: "Mcdongos",
     animated: true
-  }
+  },
+  blockycamo: {
+    name: 'Blocky (Camo)',
+    collection: "Blocky",
+    copies: "1/5",
+    color: "#507335",
+    artist: "Torgaar",
+    tag: "Camouflage"
+  },
+  coolguycamo: {
+    name: 'Cool Guy (Camo)',
+    collection: "Cool Guy",
+    copies: "1/5",
+    color: "#507335",
+    artist: "Torgaar",
+    tag: "Camouflage"
+  },
 
 
 
