@@ -51,7 +51,21 @@
     { urls: "stun:stun.cloudflare.com:3478" },
   ];
   var TURN_CREDENTIALS_URL = "";
-  var LIVE_VERSION = 10;
+  var LIVE_VERSION = 11;
+  // The host is watched as well as listed: someone whose laptop shut or
+  // whose phone put the page to sleep stays on the server's list for up to
+  // a minute. Not heard from for HOST_ASK_MS, the room asks them to speak up;
+  // still nothing at HOST_GONE_MS and the next player takes over. Each one
+  // further down the line waits HOST_RANK_MS more, in case the one before
+  // them is asleep too.
+  var HOST_ASK_MS = 4000;
+  var HOST_ASK_EVERY_MS = 2500;
+  var HOST_GONE_MS = 11000;
+  var HOST_RANK_MS = 3000;
+  // A racer not heard from this long doesn't hold up the end of a race, and
+  // whoever is it, not seen moving a frame this long, loses it to someone else
+  var RACER_GONE_MS = 20000;
+  var TAG_AWAY_MS = 10000;
   // Tag in the lobby: how long whoever was just tagged has before they can
   // tag someone (so nobody is tagged straight back), and how often their
   // game asks the host to pass it on while they are touching someone
@@ -63,6 +77,39 @@
   var LIVE_COINS_PER_DAY = 10;
   var CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
   var NO_KEYS = { left: false, right: false, up: false, down: false, p: false };
+
+  // ---- HIDE AND SEEK ----
+  // Every round someone at random is the seeker, in a map at random. The
+  // others get HIDE_MS to hide while the seeker's screen is covered. A hider
+  // can turn into one of the six HIDE_COLORS, which the maps are painted in.
+  // Every REVEAL_MS one hider's colour is told to everyone. SEC only, and
+  // only for the host who starts it.
+  var HIDE_MS = 10000;
+  var SEEK_MS = 3 * 60000;
+  var REVEAL_MS = 30000;
+  // Whoever is revealed next is picked this long before, and keeps the
+  // colour they have from then on
+  var LOCK_MS = 10000;
+  var HIDE_OVER_MS = 6000;
+  // The six paints the maps are made of, exactly
+  var HIDE_COLORS = [
+    { name: "GREEN", hex: "#22c55e" },
+    { name: "RED", hex: "#a31935" },
+    { name: "LIGHT BROWN", hex: "#b87334" },
+    { name: "BROWN", hex: "#814e12" },
+    { name: "GRAY", hex: "#475569" },
+    { name: "DARK GRAY", hex: "#334155" },
+  ];
+  // { name, data }: level data whose "@" is where everyone starts
+  var HIDE_MAPS = [
+    // Editor project 4060, as saved 2026-12-19
+    { name: "HIDE AND SEEK", data: {"fmt":"boi1","name":"Hide and Seek","plan":["80 ","65 ><13 ","64 >2x<12 ","63 >x2 x<11 ","62 >x4 x<10 ","61 >x6 x<9 ","12 4x6 4x34 >x2!6 x<8 ","11 6x4 6x32 >2x2!6 2x<7 ","3 4x4 6x4 6x4 4x24 9x2w3x7 ","2 6x3 6x4 6x3 6x23 x8 2w2 x7 ","2 6x4 4x6 4x4 6x23 x8 2w2 x7 ","2 6x4 4x6 4x4 6x23 x8 2w2 x7 ","3 4x5 4x6 4x5 4x24 x8 2w2 x7 ","3 4x5 4x6 4x5 4x24 x8 2w2 x7 ","3 4x5 4x6 4x5 4x24 x8 2w2 x7 ","3 4x5 4x6 4x5 4x24 x8 2w2 x7 ","3 4x5 4x6 4x5 4x19 @4 x8 2w2 x7 ","68x2w10x","68x2w10x","68x2w10x","31x2w35x2w10x","31x2w35x2w10x","31x2w35x2w10x","22x9 2w26x9 2w10x","22x2!7 2w26x2!7 2w10x","22x2!7 2w26x2!7 2w10x","22xT!7 w 26xT!7 w 10x","80x","80x","80x"],"tags":["v2","v3"],"fakes":"59,24 60,24 59,25 60,25 60,26 59,14 59,15 59,16 22,24 23,24 22,25 23,25 23,26 3,13 4,13 5,13 6,13 3,14 4,14 5,14 6,14 3,15 4,15 5,15 6,15 3,16 4,16 5,16 6,16 2,9 3,9 4,9 5,9 6,9 7,9 2,10 3,10 4,10 5,10 6,10 7,10 2,11 3,11 4,11 5,11 6,11 7,11 3,8 4,8 5,8 6,8 12,13 13,13 14,13 15,13 12,14 13,14 14,14 15,14 12,15 13,15 14,15 15,15 12,16 13,16 14,16 15,16 12,6 13,6 14,6 15,6 11,7 12,7 13,7 14,7 15,7 16,7 11,8 12,8 13,8 14,8 15,8 16,8 11,9 12,9 13,9 14,9 15,9 16,9 12,11 13,11 14,11 15,11 12,12 13,12 14,12 15,12 22,6 23,6 24,6 25,6 21,7 22,7 23,7 24,7 25,7 26,7 21,8 22,8 23,8 24,8 25,8 26,8 21,9 22,9 23,9 24,9 25,9 26,9 22,11 23,11 24,11 25,11 22,12 23,12 24,12 25,12 22,13 23,13 24,13 25,13 22,14 23,14 24,14 25,14 22,15 23,15 24,15 25,15 22,16 23,16 24,16 25,16 31,8 32,8 33,8 34,8 30,9 31,9 32,9 33,9 34,9 35,9 30,10 31,10 32,10 33,10 34,10 35,10 30,11 31,11 32,11 33,11 34,11 35,11 31,13 32,13 33,13 34,13 31,14 32,14 33,14 34,14 31,15 32,15 33,15 34,15 31,16 32,16 33,16 34,16 62,6 63,6 62,7 63,7 59,12 59,13","width":80,"colors":{"#22c55e":"3,8 4,8 5,8 6,8 2,9 3,9 4,9 5,9 6,9 7,9 2,10 3,10 4,10 5,10 6,10 7,10 2,11 3,11 4,11 5,11 6,11 7,11 12,6 13,6 14,6 15,6 11,7 12,7 13,7 14,7 15,7 16,7 11,8 12,8 13,8 14,8 15,8 16,8 11,9 12,9 13,9 14,9 15,9 16,9 22,6 23,6 24,6 25,6 21,7 22,7 23,7 24,7 25,7 26,7 21,8 22,8 23,8 24,8 25,8 26,8 21,9 22,9 23,9 24,9 25,9 26,9 31,8 32,8 33,8 34,8 30,9 31,9 32,9 33,9 34,9 35,9 30,10 31,10 32,10 33,10 34,10 35,10 30,11 31,11 32,11 33,11 34,11 35,11","#334155":"34,25 17,25 18,25 47,25 54,25 55,25 0,26 1,26 2,26 4,26 5,26 6,26 7,26 8,26 9,26 10,26 13,26 14,26 15,26 16,26 17,26 18,26 19,26 34,26 35,26 36,26 37,26 40,26 41,26 42,26 43,26 44,26 46,26 47,26 48,26 49,26 50,26 51,26 52,26 53,26 54,26 55,26 56,26 57,26 58,26 70,26 71,26 72,26 73,26 76,26 77,26 78,26 79,26 0,27 1,27 2,27 3,27 4,27 5,27 6,27 7,27 8,27 9,27 10,27 12,27 13,27 14,27 15,27 16,27 17,27 18,27 19,27 34,27 35,27 36,27 37,27 38,27 39,27 40,27 41,27 42,27 43,27 44,27 45,27 46,27 47,27 48,27 49,27 50,27 51,27 52,27 53,27 54,27 55,27 56,27 57,27 58,27 59,27 60,27 61,27 62,27 63,27 64,27 65,27 66,27 67,27 68,27 69,27 70,27 71,27 72,27 73,27 74,27 76,27 77,27 78,27 79,27 0,28 1,28 2,28 3,28 4,28 5,28 6,28 7,28 8,28 9,28 10,28 11,28 12,28 13,28 14,28 15,28 16,28 17,28 18,28 19,28 20,28 21,28 22,28 23,28 24,28 25,28 26,28 27,28 28,28 29,28 30,28 31,28 32,28 33,28 34,28 35,28 36,28 37,28 38,28 39,28 40,28 41,28 42,28 43,28 44,28 45,28 46,28 47,28 48,28 49,28 50,28 51,28 52,28 53,28 54,28 55,28 56,28 57,28 58,28 59,28 60,28 61,28 62,28 63,28 64,28 65,28 66,28 67,28 68,28 69,28 70,28 71,28 72,28 73,28 74,28 75,28 76,28 77,28 78,28 79,28 0,29 1,29 2,29 3,29 4,29 5,29 6,29 7,29 8,29 9,29 10,29 11,29 12,29 13,29 14,29 15,29 16,29 17,29 18,29 19,29 20,29 21,29 22,29 23,29 24,29 25,29 26,29 27,29 28,29 29,29 30,29 31,29 32,29 33,29 34,29 35,29 36,29 37,29 38,29 39,29 40,29 41,29 42,29 43,29 44,29 45,29 46,29 47,29 48,29 49,29 50,29 51,29 52,29 53,29 54,29 55,29 56,29 57,29 58,29 59,29 60,29 61,29 62,29 63,29 64,29 65,29 66,29 67,29 68,29 69,29 70,29 71,29 72,29 73,29 74,29 75,29 76,29 77,29 78,29 79,29 20,26 21,26 33,26 20,27 21,27 22,27 23,27 24,27 25,27 26,27 27,27 28,27 29,27 30,27 31,27 32,27 33,27","#475569":"34,21 10,21 11,21 49,21 62,21 63,21 0,22 2,22 3,22 4,22 6,22 7,22 8,22 9,22 10,22 11,22 12,22 13,22 14,22 15,22 16,22 18,22 19,22 34,22 35,22 36,22 39,22 40,22 41,22 42,22 43,22 45,22 46,22 47,22 48,22 49,22 50,22 52,22 53,22 54,22 55,22 57,22 59,22 60,22 61,22 62,22 63,22 64,22 65,22 66,22 67,22 70,22 71,22 72,22 73,22 74,22 75,22 76,22 78,22 79,22 0,23 1,23 2,23 3,23 4,23 5,23 6,23 7,23 8,23 9,23 10,23 11,23 12,23 13,23 14,23 15,23 16,23 17,23 18,23 19,23 34,23 35,23 36,23 37,23 39,23 40,23 41,23 42,23 43,23 44,23 45,23 46,23 47,23 48,23 49,23 50,23 51,23 52,23 53,23 54,23 55,23 56,23 57,23 58,23 70,23 71,23 72,23 73,23 74,23 75,23 76,23 77,23 78,23 79,23 0,24 1,24 2,24 3,24 4,24 5,24 6,24 7,24 8,24 9,24 10,24 11,24 12,24 13,24 14,24 15,24 16,24 17,24 18,24 19,24 34,24 35,24 36,24 37,24 38,24 39,24 40,24 41,24 42,24 43,24 44,24 45,24 46,24 47,24 48,24 49,24 50,24 51,24 52,24 53,24 54,24 55,24 56,24 57,24 58,24 70,24 71,24 72,24 73,24 74,24 75,24 76,24 77,24 78,24 79,24 0,25 1,25 2,25 3,25 4,25 5,25 6,25 7,25 8,25 9,25 10,25 11,25 12,25 13,25 14,25 15,25 16,25 19,25 35,25 36,25 37,25 38,25 39,25 40,25 41,25 42,25 43,25 44,25 45,25 46,25 48,25 49,25 50,25 51,25 52,25 53,25 56,25 57,25 58,25 70,25 71,25 72,25 73,25 74,25 75,25 76,25 77,25 78,25 79,25 3,26 11,26 12,26 38,26 39,26 45,26 74,26 75,26 11,27 75,27 25,21 26,21 20,22 22,22 23,22 24,22 25,22 26,22 27,22 28,22 29,22 30,22 33,22 20,23 21,23 33,23 20,24 21,24 33,24 20,25 21,25 33,25","#814e12":"0,17 1,17 8,17 9,17 10,17 11,17 12,17 13,17 14,17 15,17 16,17 17,17 18,17 19,17 20,17 21,17 22,17 23,17 24,17 25,17 26,17 27,17 28,17 29,17 33,17 34,17 36,17 37,17 38,17 39,17 40,17 41,17 42,17 43,17 44,17 45,17 46,17 47,17 48,17 49,17 50,17 51,17 52,17 53,17 54,17 55,17 56,17 57,17 58,17 59,17 60,17 61,17 62,17 63,17 64,17 65,17 66,17 67,17 70,17 71,17 72,17 73,17 74,17 75,17 76,17 77,17 78,17 79,17 0,18 1,18 2,18 3,18 4,18 5,18 6,18 7,18 8,18 9,18 10,18 11,18 12,18 13,18 14,18 15,18 16,18 17,18 18,18 19,18 20,18 21,18 22,18 23,18 24,18 25,18 26,18 27,18 28,18 29,18 33,18 34,18 36,18 37,18 38,18 39,18 40,18 41,18 42,18 43,18 44,18 45,18 46,18 47,18 48,18 49,18 50,18 51,18 52,18 53,18 54,18 55,18 56,18 57,18 58,18 59,18 60,18 61,18 62,18 63,18 64,18 65,18 66,18 67,18 70,18 71,18 72,18 73,18 74,18 75,18 76,18 77,18 78,18 79,18 0,19 1,19 2,19 3,19 4,19 5,19 6,19 7,19 8,19 9,19 10,19 11,19 12,19 13,19 14,19 15,19 16,19 17,19 18,19 19,19 20,19 21,19 22,19 23,19 24,19 25,19 26,19 27,19 28,19 29,19 31,19 33,19 34,19 36,19 37,19 38,19 39,19 40,19 41,19 42,19 43,19 44,19 45,19 46,19 47,19 48,19 49,19 50,19 51,19 52,19 53,19 54,19 55,19 56,19 57,19 58,19 59,19 60,19 61,19 62,19 63,19 64,19 65,19 66,19 67,19 70,19 71,19 72,19 73,19 74,19 75,19 76,19 77,19 78,19 79,19 0,20 1,20 2,20 3,20 4,20 5,20 6,20 7,20 8,20 9,20 10,20 11,20 12,20 13,20 14,20 15,20 16,20 17,20 18,20 19,20 34,20 35,20 36,20 37,20 38,20 39,20 40,20 41,20 42,20 43,20 44,20 45,20 46,20 47,20 48,20 49,20 50,20 51,20 52,20 53,20 54,20 55,20 56,20 57,20 58,20 59,20 60,20 61,20 62,20 63,20 64,20 65,20 66,20 67,20 70,20 71,20 72,20 73,20 74,20 75,20 76,20 77,20 78,20 79,20 0,21 1,21 2,21 3,21 4,21 5,21 6,21 7,21 8,21 9,21 12,21 13,21 14,21 15,21 16,21 17,21 18,21 19,21 35,21 36,21 37,21 38,21 39,21 40,21 41,21 42,21 43,21 44,21 45,21 46,21 47,21 48,21 50,21 51,21 52,21 53,21 54,21 55,21 56,21 57,21 58,21 59,21 60,21 61,21 64,21 65,21 66,21 67,21 70,21 71,21 72,21 73,21 74,21 75,21 76,21 77,21 78,21 79,21 1,22 5,22 17,22 37,22 38,22 44,22 51,22 56,22 58,22 77,22 38,23 20,21 21,21 22,21 23,21 24,21 27,21 28,21 29,21 30,21 33,21 21,22 20,20 21,20 22,20 23,20 24,20 25,20 26,20 27,20 28,20 29,20 30,20 33,20 31,17 32,17 31,18 32,18 32,19 2,17 3,17 4,17 5,17 6,17 7,17 30,17 30,18 30,19 35,17 35,18 35,19","#B87334":"68,8 69,8 68,9 69,9 68,10 69,10 68,11 69,11 68,12 69,12 68,13 69,13 68,14 69,14 68,15 69,15 68,17 69,17 68,18 69,18 68,19 69,19 68,20 69,20 68,21 69,21 68,22 69,22 68,23 69,23 68,24 69,24 68,16 68,25 69,25 68,26 59,24 60,24 59,25 60,25 60,26 69,16 59,26 31,21 32,21 31,22 32,22 31,23 32,23 22,24 23,24 31,24 32,24 22,25 23,25 31,25 32,25 22,26 23,26 31,26 31,20 32,20 4,12 4,13 5,13 4,14 5,14 4,15 5,15 4,16 5,16 6,12 6,13 6,14 6,15 6,16 5,12 3,12 3,13 3,14 3,15 3,16 12,12 13,12 14,12 15,12 12,13 13,13 14,13 15,13 12,14 13,14 14,14 15,14 12,15 13,15 14,15 15,15 12,16 13,16 14,16 15,16 12,10 13,10 14,10 15,10 12,11 13,11 14,11 15,11 22,10 23,10 24,10 25,10 22,11 23,11 24,11 25,11 22,12 23,12 24,12 25,12 22,13 23,13 24,13 25,13 22,14 23,14 24,14 25,14 22,15 23,15 24,15 25,15 22,16 23,16 24,16 25,16 31,12 32,12 33,12 34,12 31,13 32,13 33,13 34,13 31,14 32,14 33,14 34,14 31,15 32,15 33,15 34,15 31,16 32,16 33,16 34,16 62,6 63,6 62,7 63,7","#a31935":"72,8 72,9 72,10 72,11 72,12 72,13 72,14 72,15 72,16 59,8 59,9 59,10 59,11 59,12 59,13 59,14 59,15 59,16 65,1 66,1 64,2 65,2 66,2 67,2 63,3 64,3 67,3 68,3 62,4 63,4 68,4 69,4 61,5 62,5 69,5 70,5 60,6 61,6 70,6 71,6 59,7 60,7 61,7 70,7 71,7 72,7 70,8 71,8 60,8 61,8 62,8 63,8 64,8 65,8 66,8 67,8"},"height":30,"gravity":27,"forceZoom":true,"illusions":"68,8 69,9 68,10 69,11 68,12 69,13 68,14 69,15 69,17 68,18 69,19 68,20 69,21 68,22 69,23 68,24 68,16 69,25 68,26 59,26 32,21 31,22 32,23 31,24 32,25 22,26 31,26 31,20","cameraZoom":125,"deadlyEdges":{"top":false,"left":true,"right":false,"bottom":true},"blockConfigs":[[{"textures":["grass"]},"0,17 1,17 8,17 9,17 10,17 11,17 12,17 13,17 14,17 15,17 16,17 17,17 18,17 19,17 20,17 21,17 22,17 23,17 24,17 25,17 26,17 27,17 28,17 29,17 36,17 37,17 38,17 39,17 40,17 41,17 42,17 43,17 44,17 45,17 46,17 47,17 48,17 49,17 50,17 51,17 52,17 53,17 54,17 55,17 56,17 57,17 58,17 59,17 60,17 61,17 62,17 63,17 64,17 65,17 66,17 67,17 70,17 71,17 72,17 73,17 74,17 75,17 76,17 77,17 78,17 79,17 2,17 3,17 4,17 5,17 7,17 6,17 30,17 31,17 32,17 33,17 34,17 35,17"],[{"illusion":"x"},"68,8 69,9 68,10 69,11 68,12 69,13 68,14 69,15 69,17 68,18 69,19 68,20 69,21 68,22 69,23 68,24 68,16 69,25 68,26 32,21 31,22 32,23 31,24 32,25 31,26 31,20"],[{"opacity":0},"69,8 68,9 69,10 68,11 69,12 68,13 69,14 68,15 68,17 69,18 68,19 69,20 68,21 69,22 68,23 69,24 68,25 69,16 31,21 32,22 31,23 32,24 31,25 32,20"],[{"illusion":"!","teleGroup":0},"59,26 22,26"]]} },
+  ];
+  // Each colour is a plain Blocky in that colour, worn for the round only
+  window.SOLID_SKIN_COLORS = window.SOLID_SKIN_COLORS || {};
+  HIDE_COLORS.forEach(function (c, i) {
+    window.SOLID_SKIN_COLORS["hide" + i] = c.hex;
+  });
 
   // ---- ENVIRONMENTS ----
   // The room's lobby is the environment its creator picked on their
@@ -80,7 +127,7 @@
   // Whether racers bump into and push each other in this room (the host's
   // COLLISIONS toggle; on unless switched off)
   function collisionsOn() {
-    return !room || room.state.coll !== false;
+    return !room || (room.state.coll !== false && !hideOn());
   }
   function envName(st) {
     return window.boiEnvironment(st.env || "default").name.toUpperCase();
@@ -171,7 +218,13 @@
     Object.keys(state).forEach(function (key) {
       var metas = state[key];
       if (!metas || !metas.length) return;
-      var m = Object.assign({}, metas[metas.length - 1]);
+      // After a dropped connection the old entry can still be beside the new
+      // one, in any order: the highest count (q) is the newest
+      var newest = metas[metas.length - 1];
+      metas.forEach(function (x) {
+        if (num(x.q) > num(newest.q)) newest = x;
+      });
+      var m = Object.assign({}, newest);
       m.id = key;
       out.push(m);
     });
@@ -186,10 +239,37 @@
       quiet(ch.send({ type: "broadcast", event: event, payload: payload }));
     } catch (e) {}
   }
+  var metaCount = 0;
   function track(ch, meta) {
+    meta.q = ++metaCount;
     try {
-      quiet(ch.track(meta));
+      var p = Promise.resolve(ch.track(meta));
+      quiet(p);
+      return p;
+    } catch (e) {
+      return Promise.resolve("error");
+    }
+  }
+  // supabase-js hands back the old channel while it is still closing, and
+  // that one never joins again. `then` runs once the topic is free.
+  function whenTopicFree(topic, then, tries) {
+    var old = null;
+    try {
+      old = _supabase.getChannels().find(function (c) {
+        return c.topic === "realtime:" + topic;
+      });
     } catch (e) {}
+    if (!old) return then();
+    tries = tries || 0;
+    if (tries >= 25) {
+      try {
+        old.teardown();
+      } catch (e) {}
+      return then();
+    }
+    setTimeout(function () {
+      whenTopicFree(topic, then, tries + 1);
+    }, 100);
   }
 
   // ---- WHO YOU ARE ------------------------------------------------------------
@@ -212,6 +292,7 @@
   }
   // What this player is wearing, the way the game decides it in syncActors
   function wornSkin() {
+    if (hideOn() && !iSeek()) return "hide" + room.hue;
     var skin = gameSettings.currentSkin || "default";
     if (getAvailableSkins().indexOf(skin) === -1) return "default";
     return skin;
@@ -219,7 +300,7 @@
   // Whether this player has TV (Remastered) on over that skin (the game's
   // tvOverlayOn; see TV_OVERLAY in skins.js)
   function wornTv() {
-    return typeof tvOverlayOn === "function" && tvOverlayOn();
+    return (!hideOn() || iSeek()) && typeof tvOverlayOn === "function" && tvOverlayOn();
   }
 
   var STYLE = [
@@ -246,12 +327,25 @@
     ".lv-board-top .lv-code{flex:1;min-width:0}",
     ".lv-hide{flex:none;background:#444;border:2px solid #333;color:#fff;font:inherit;font-size:10px;font-weight:900;letter-spacing:1px;padding:2px 6px;line-height:1.2;cursor:pointer;text-transform:uppercase;box-shadow:2px 2px 0 rgba(0,0,0,.35)}",
     ".lv-hide:hover{border-color:#eee}",
+    // Hide and Seek: the cover over the seeker's screen, and the six colours
+    "#lv-hud .lv-blind{position:absolute;inset:0;background:#1a1a1a;display:none}",
+    "#lv-hud .lv-hues{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:none;gap:6px;padding:8px;pointer-events:auto}",
+    "#lv-hud .lv-hue{position:relative;width:38px;height:38px;padding:0;border:3px solid #333;border-radius:0;cursor:pointer}",
+    "#lv-hud .lv-hue.lv-on{border-color:#fff}",
+    // The padlock over the colour you can't change
+    "#lv-hud .lv-hue svg{display:none;position:absolute;left:50%;bottom:calc(100% + 20px);width:28px;height:32px;margin-left:-14px;pointer-events:none}",
+    "#lv-hud .lv-locked .lv-hue{cursor:not-allowed}",
+    "#lv-hud .lv-locked .lv-hue:not(.lv-on){opacity:.35}",
+    "#lv-hud .lv-locked .lv-hue.lv-on svg{display:block}",
+    "body.mobile-mode #lv-hud .lv-hues{bottom:112px}",
+    "@media (max-height:500px){body.mobile-mode #lv-hud .lv-hues{bottom:10px}#lv-hud .lv-hue{width:32px;height:32px}}",
+    ".lv-out{opacity:.35!important}",
     // SETTINGS beside the room's name: the host's room settings show in the
     // bar only while it is on
     ".lv-hide.lv-on{background:#335699;border-color:#1e3a6e}",
     // ...and the board a little wider then, the room's name a little
     // smaller and never squeezed, so the two can't run into each other
-    "#lv-hud .lv-board.lv-wide{width:310px}",
+    "#lv-hud .lv-board.lv-wide{width:372px}",
     "#lv-hud .lv-board-top.lv-has-set .lv-code{flex:1 0 auto;font-size:18px;letter-spacing:3px;white-space:nowrap}",
     "#lv-hud .lv-board.lv-folded{width:auto;padding:6px 8px}",
     ".lv-prog{display:inline-flex;gap:2px;flex:none}",
@@ -268,7 +362,9 @@
     "#lv-hud .lv-st{color:#ccc;font-size:11px;flex:none}",
     "#lv-hud .lv-st.done{color:#2ecc71}",
     "#lv-hud .lv-st.dead{color:#e57373}",
-    "#lv-hud .lv-bar{position:absolute;left:50%;top:20px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;width:max-content;max-width:calc(100vw - 380px);pointer-events:auto}",
+    "#lv-hud .lv-bar{position:absolute;left:50%;top:20px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;width:max-content;max-width:calc(100vw - 380px)}",
+    // Only its buttons take clicks: its empty corners can lie over the board
+    "#lv-hud .lv-bar>*{pointer-events:auto}",
     "#lv-hud .lv-note{padding:8px 12px;font-weight:bold;font-size:13px;letter-spacing:1px}",
     "#lv-hud .lv-note:empty{display:none}",
     // A message LIVE has for you (notify), in the bar for a few seconds
@@ -430,6 +526,7 @@
     ch: null,
     status: "off",
     members: [],
+    opening: null,
     tracked: false,
     synced: false,
     joinedAt: 0,
@@ -442,7 +539,7 @@
     return typeof window.boiNetworkBlocked === "function" && window.boiNetworkBlocked();
   }
   function connectLobby() {
-    if (lobby.ch) return;
+    if (lobby.ch || lobby.opening) return;
     if (networkBlocked()) {
       lobby.status = "offline";
       return;
@@ -457,6 +554,15 @@
     lobby.tracked = false;
     lobby.synced = false;
     lobby.members = [];
+    var opening = (lobby.opening = {});
+    whenTopicFree(LOBBY_TOPIC, function () {
+      if (lobby.opening !== opening) return;
+      lobby.opening = null;
+      openLobby();
+    });
+    refreshMenu();
+  }
+  function openLobby() {
     var ch = _supabase.channel(LOBBY_TOPIC, {
       config: { presence: { key: myId } },
     });
@@ -530,6 +636,7 @@
   function dropLobby(status) {
     var ch = lobby.ch;
     lobby.ch = null;
+    lobby.opening = null;
     lobby.tracked = false;
     lobby.synced = false;
     lobby.members = [];
@@ -635,7 +742,7 @@
     // the lobby
     if (!currentUser) {
       menuEls = null;
-      if (lobby.ch) dropLobby("off");
+      if (lobby.ch || lobby.opening) dropLobby("off");
       var ask = el("div", "lv-menu-status", "SIGN IN TO PLAY LIVE");
       var signIn = el("button", "btn", "SIGN IN");
       signIn.onclick = function () {
@@ -849,16 +956,26 @@
       notify("ROOM " + code + " IS ON ANOTHER VERSION OF LIVE, RELOAD THE PAGE");
       return;
     }
-    enterRoom(code, false);
-    // Known to be an event room before its state arrives, so it isn't
-    // taken for a full ordinary room meanwhile
-    if (room) room.big = !!r.ev;
+    var big = !!r.ev;
+    if (joiningCode) return;
+    joiningCode = code;
+    whenTopicFree(ROOM_TOPIC + code, function () {
+      if (joiningCode !== code) return;
+      joiningCode = null;
+      if (room || lobby.status !== "on") return;
+      enterRoom(code, false);
+      // Known to be an event room before its state arrives, so it isn't
+      // taken for a full ordinary room meanwhile
+      if (room) room.big = big;
+    });
   }
+  // The room being joined, while its old channel is still closing
+  var joiningCode = null;
 
   function enterRoom(code, creating, init) {
     if (room || !currentUser) return;
     injectStyles();
-    settingsOpen = false;
+    settingsOpen = gamesOpen = false;
     var r = (room = {
       code: code,
       ch: null,
@@ -868,7 +985,26 @@
       peers: {},
       remotes: {},
       hostId: creating ? myId : null,
-      hostFlag: !!creating,
+      // My turn as host, 0 when I'm not. Each new host's is one higher than
+      // any before it, and the highest is the host: one that comes back
+      // after being replaced sees that and steps down.
+      term: creating ? 1 : 0,
+      topTerm: creating ? 1 : 0,
+      termSure: creating ? 1 : 0, // the last turn the server is known to have
+      // Whose state this is: newer by the host's turn first, then by `v`
+      stTerm: creating ? 1 : 0,
+      stHost: creating ? myId : "",
+      heard: {}, // when each one was last heard from, however they were
+      gone: {}, // who said they were leaving (see sayBye)
+      awakeAt: now(),
+      tickAt: now(),
+      hostSeen: now(),
+      askedAt: -1e9,
+      asks: 0,
+      noHostAt: null,
+      toldAt: -1e9,
+      myFin: null,
+      hue: 0, // my colour in Hide and Seek
       joinedAt: Date.now(),
       state: Object.assign(
         {
@@ -903,12 +1039,18 @@
     r.ch = ch;
     function mine(fn) {
       return function (msg) {
-        if (room === r && msg && msg.payload) fn(msg.payload);
+        if (room !== r || !msg || !msg.payload) return;
+        var p = msg.payload;
+        var who = p.host || p.from || p.id;
+        if (who) r.heard[who] = now();
+        fn(p);
       };
     }
     ch.on("broadcast", { event: "state" }, mine(onStateMessage));
     ch.on("broadcast", { event: "fin" }, mine(onFinish));
     ch.on("broadcast", { event: "tag" }, mine(onTagClaim));
+    ch.on("broadcast", { event: "ask" }, mine(onAsk));
+    ch.on("broadcast", { event: "bye" }, mine(onBye));
     ch.on("broadcast", { event: "sig" }, mine(onSignal));
     ch.on(
       "broadcast",
@@ -938,8 +1080,19 @@
     ch.subscribe(function (status, err) {
       if (room !== r) return;
       if (status === "SUBSCRIBED") {
+        var back = r.status === "reconnecting";
         r.status = "on";
+        r.awakeAt = now();
+        // Took over while it was really me that was gone: not any more
+        if (back && r.term !== r.termSure) r.term = 0;
         track(ch, roomMeta());
+        // Back after a dropped connection: whatever was said meanwhile was
+        // missed, on both sides
+        if (back) {
+          if (isHost()) broadcastState(r.state);
+          else askHost();
+          if (r.myFin) send(ch, "fin", r.myFin);
+        }
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
         if (r.status === "joining") {
           var msg = String((err && err.message) || err || "");
@@ -964,16 +1117,45 @@
       n: myName(),
       u: currentUser || null,
       t: room.joinedAt,
-      h: room.hostFlag ? 1 : 0,
+      h: room.term,
+      g: room.gotState ? 1 : 0,
     };
   }
 
+  // Said on the way out, so nobody waits for the server to notice
+  function sayBye() {
+    if (!room) return;
+    var bye = { id: myId, t: room.joinedAt };
+    send(room.ch, "bye", bye);
+    try {
+      quiet(room.ch.untrack());
+    } catch (e) {}
+    var text = JSON.stringify({ k: "bye", t: bye.t });
+    Object.keys(room.peers).forEach(function (id) {
+      room.peers[id].send(text, true);
+    });
+  }
+  function onBye(p) {
+    var id = String(p.id);
+    if (!room || id === myId) return;
+    room.gone[id] = Math.max(num(room.gone[id]), num(p.t));
+    onRoomPresence();
+  }
+  // The page is being closed or left. If the browser keeps it and brings it
+  // back, it is out of the room by then.
+  window.addEventListener("pagehide", sayBye);
+  window.addEventListener("pageshow", function (e) {
+    if (e.persisted && room) leaveRoom("DISCONNECTED FROM " + room.code);
+  });
+
   function leaveRoom(reason) {
+    joiningCode = null;
     if (!room) return;
     // What I changed in the race goes back for the others now, rather than
     // when the server notices I've gone
     if (run && run.kind === "race" && run.changes) undoMine();
     stopPicker();
+    sayBye();
     var r = room;
     room = null;
     evShown = null;
@@ -983,9 +1165,6 @@
     Object.keys(r.peers).forEach(function (id) {
       r.peers[id].close();
     });
-    try {
-      r.ch.untrack();
-    } catch (e) {}
     try {
       _supabase.removeChannel(r.ch);
     } catch (e) {}
@@ -1014,7 +1193,11 @@
 
   function onRoomPresence() {
     var r = room;
-    var list = presenceList(r.ch).sort(byJoin);
+    var list = presenceList(r.ch)
+      .filter(function (m) {
+        return r.gone[m.id] == null || num(m.t) > r.gone[m.id];
+      })
+      .sort(byJoin);
     r.members = list;
     var mine = list.findIndex(function (m) {
       return m.id === myId;
@@ -1025,37 +1208,44 @@
     }
     // More than a room holds got in together: the latest to join goes again
     var size = roomSize(r);
-    if (list.length > size && mine >= size && !r.hostFlag) {
+    if (list.length > size && mine >= size && !r.term) {
       leaveRoom("ROOM " + r.code + " IS FULL");
       return;
     }
 
-    // The host is whoever holds the flag (the lowest id if two somehow do).
-    // When the host leaves, the lowest id left picks the flag up. Ids rather
-    // than join times, so no one's clock can decide it.
-    var flagged = list
+    // What I know of myself is newer than the server's copy of it
+    list[mine].h = r.term;
+    list[mine].g = r.gotState ? 1 : 0;
+    list.forEach(function (m) {
+      // The list runs a second or two late; a new host's word comes at once
+      if (m.id === r.stHost && r.stTerm === r.topTerm) m.h = Math.max(num(m.h), r.stTerm);
+      r.topTerm = Math.max(r.topTerm, num(m.h));
+      if (r.heard[m.id] == null) r.heard[m.id] = now();
+    });
+    // The host is whoever holds the highest turn (the lowest id if two took
+    // the same one at once). When nobody has one the host left, and the
+    // first in line takes it up; the others only if that one doesn't
+    // (watchHost).
+    var held = list
       .filter(function (m) {
-        return m.h;
+        return num(m.h) > 0;
       })
-      .map(function (m) {
-        return m.id;
-      })
-      .sort();
-    var host = flagged.length
-      ? flagged[0]
-      : list
-          .map(function (m) {
-            return m.id;
-          })
-          .sort()[0];
-    r.hostId = host;
-    if (host === myId && !r.hostFlag) {
-      r.hostFlag = true;
-      track(r.ch, roomMeta());
-    } else if (host !== myId && r.hostFlag) {
-      r.hostFlag = false;
-      track(r.ch, roomMeta());
+      .sort(function (x, y) {
+        return num(y.h) - num(x.h) || (x.id < y.id ? -1 : 1);
+      })[0];
+    if (held) {
+      setHost(held.id);
+      if (held.id !== myId && r.term) {
+        r.term = 0;
+        track(r.ch, roomMeta());
+        askHost();
+      }
+    } else {
+      var next = hostLine()[0];
+      if (next === myId) takeHost();
+      else setHost(next);
     }
+    var host = r.hostId;
 
     syncPeers();
 
@@ -1091,6 +1281,110 @@
     pushLobbyPresence();
   }
 
+  // ---- WHO IS HOST ---------------------------------------------------------------
+  function setHost(id) {
+    if (room.hostId === id) return;
+    room.hostId = id;
+    room.hostSeen = now();
+    room.asks = 0;
+  }
+  // Who would be host next: those who have the room's state first, then by
+  // id rather than join time, so no one's clock can decide it
+  function hostLine(without) {
+    return room.members
+      .filter(function (m) {
+        return m.id !== without;
+      })
+      .sort(function (x, y) {
+        return num(y.g) - num(x.g) || (x.id < y.id ? -1 : 1);
+      })
+      .map(function (m) {
+        return m.id;
+      });
+  }
+  function takeHost() {
+    var r = room;
+    var term = (r.term = r.topTerm = r.topTerm + 1);
+    setHost(myId);
+    r.gotState = true;
+    r.noHostAt = null;
+    r.stTerm = term;
+    r.stHost = myId;
+    track(r.ch, roomMeta()).then(function (res) {
+      // It never reached the server: it was my own connection that was gone,
+      // not the host. Without this I'd take the room off them on coming back.
+      if (room !== r || r.term !== term) return;
+      var there = presenceList(r.ch).some(function (m) {
+        return m.id === myId && num(m.h) === term;
+      });
+      if (res === "ok" || there) r.termSure = term;
+      else {
+        r.term = 0;
+        onRoomPresence();
+      }
+    });
+    broadcastState(r.state);
+    renderBar();
+    renderBoard();
+    pushLobbyPresence();
+  }
+  function quietFor(id, t) {
+    return t - Math.max(num(room.heard[id]), room.awakeAt);
+  }
+  function askHost() {
+    if (!room) return;
+    room.askedAt = now();
+    room.asks++;
+    send(room.ch, "ask", { from: myId });
+  }
+  // Anyone may ask; the host answers with the room's state, once for a few
+  // asking together. This is an event, so a host in a background tab (whose
+  // frames and timers have stopped) still answers.
+  function onAsk() {
+    var t = now();
+    if (!isHost()) {
+      // Someone has asked already: no need to ask as well
+      if (!room.gotState) return;
+      room.askedAt = t;
+      room.asks++;
+      return;
+    }
+    if (t - room.toldAt < 400) return;
+    room.toldAt = t;
+    broadcastState(room.state);
+  }
+  function watchHost(t) {
+    var r = room;
+    // Timers stopped for a while (a background tab, a sleeping computer): I
+    // was the one not listening, so the waiting starts again
+    if (t - r.tickAt > 3000) r.awakeAt = t;
+    r.tickAt = t;
+    if (r.status !== "on" || r.term || !memberOf(myId)) {
+      r.noHostAt = null;
+      return;
+    }
+    var holder = memberOf(r.hostId);
+    var rank;
+    if (!holder || !num(holder.h)) {
+      if (r.noHostAt == null || r.noHostAt < r.awakeAt) r.noHostAt = t;
+      rank = hostLine().indexOf(myId);
+      if (t - r.noHostAt > 1000 + rank * HOST_RANK_MS) takeHost();
+      return;
+    }
+    r.noHostAt = null;
+    if (!r.gotState) {
+      if (t - r.askedAt > HOST_ASK_EVERY_MS) askHost();
+    }
+    var silent = Math.min(quietFor(r.hostId, t), t - r.hostSeen);
+    if (silent < HOST_ASK_MS) {
+      r.asks = 0;
+      return;
+    }
+    rank = hostLine(r.hostId).indexOf(myId);
+    if (silent > HOST_GONE_MS + rank * HOST_RANK_MS && r.asks >= 2) takeHost();
+    else if (t - r.askedAt > HOST_ASK_EVERY_MS + rank * 300) askHost();
+  }
+
   // ---- THE ROOM'S STATE ---------------------------------------------------------
   // Only the host changes it. Times travel as "this long from now", because
   // no two players' clocks agree.
@@ -1099,6 +1393,7 @@
     var t = now();
     var wire = {
       host: myId,
+      tm: room.term,
       v: st.v,
       phase: st.phase,
       round: st.round,
@@ -1113,6 +1408,7 @@
         st.phase === "lobby" && st.tag
           ? { it: st.tag.it, by: st.tag.by || null, ago: Math.round(t - st.tag.at) }
           : null,
+      hs: st.phase === "hide" ? hideWire(st.hs, t) : null,
       // when the show started, as "this long ago" like every other time
       ev: st.ev ? { m: st.ev.m, at: Math.round(st.ev.start - Date.now()) } : null,
     };
@@ -1125,6 +1421,12 @@
       wire.ids = st.ids;
       wire.players = st.players;
       wire.goIn = Math.round(st.goAt - t);
+      // Who has finished, for anyone who missed hearing it (and might be
+      // the host before the race is over)
+      wire.fins = Object.keys(room.fins).map(function (id) {
+        return [id, room.fins[id], num(room.finDeaths[id])];
+      });
+      if (room.firstFinAt) wire.ffa = Math.round(t - room.firstFinAt);
     } else if (st.phase === "showoff") {
       wire.results = st.results;
       wire.endsIn = Math.round(st.endsAt - t);
@@ -1141,11 +1443,21 @@
   }
 
   function onStateMessage(w) {
-    if (room.gotState && num(w.v) < num(room.state.v)) return;
+    var tm = num(w.tm);
+    var from = String(w.host);
+    if (room.gotState) {
+      if (tm < room.stTerm) return;
+      if (tm === room.stTerm) {
+        if (from === room.stHost ? num(w.v) < num(room.state.v) : from > room.stHost) return;
+      }
+    }
     var t = now();
     var st = {
       v: num(w.v),
-      phase: w.phase === "race" || w.phase === "showoff" ? w.phase : "lobby",
+      phase:
+        w.phase === "race" || w.phase === "showoff" || (w.phase === "hide" && w.hs)
+          ? w.phase
+          : "lobby",
       round: Math.max(0, Math.floor(num(w.round))),
       maxDiff: clamp(Math.round(num(w.maxDiff, 5)), 1, 10),
       priv: !!w.priv,
@@ -1211,8 +1523,36 @@
         });
       st.endsAt = t + num(w.endsIn);
     }
+    if (st.phase === "hide") st.hs = readHide(w.hs, t);
+    var first = !room.gotState;
     room.gotState = true;
+    var turned = tm !== room.stTerm || from !== room.stHost;
+    room.stTerm = tm;
+    room.stHost = from;
+    room.topTerm = Math.max(room.topTerm, tm);
+    if (turned) {
+      onRoomPresence();
+      if (!room) return;
+    }
+    if (first) track(room.ch, roomMeta());
     applyState(st);
+    if (room && st.phase === "race") takeFins(w, t);
+  }
+  function takeFins(w, t) {
+    var r = room;
+    var heardMine = false;
+    (Array.isArray(w.fins) ? w.fins : []).slice(0, EVENT_ROOM_SIZE * 2).forEach(function (f) {
+      var id = String(f && f[0]);
+      var time = num(f && f[1], -1);
+      if (id === myId) heardMine = true;
+      if (time < 0 || id === myId || r.fins[id] != null) return;
+      r.fins[id] = time;
+      r.finDeaths[id] = Math.max(0, Math.floor(num(f[2])));
+    });
+    if (w.ffa != null && !r.firstFinAt) r.firstFinAt = t - Math.max(0, num(w.ffa));
+    // The host never heard me finish
+    if (!heardMine && r.myFin && r.myFin.round === r.state.round) send(r.ch, "fin", r.myFin);
+    renderBoard();
   }
 
   function applyState(st) {
@@ -1233,6 +1573,7 @@
         r.finDeaths = {};
         r.firstFinAt = null;
         r.myFinish = null;
+        r.myFin = null;
       }
       var inIt = st.players.some(function (p) {
         return p.id === myId;
@@ -1252,6 +1593,8 @@
         enterShowoff(st);
         if (phoneUi()) setPhoneBoard(true);
       }
+    } else if (st.phase === "hide") {
+      enterHide(prev.phase === "hide" ? prev.hs : null, st.hs);
     } else if (!st.ev) {
       stopPicker();
       if (run && run.kind !== "hub") enterHub();
@@ -1357,13 +1700,13 @@
   // The level is always left to chance: nobody picks it, the host only says
   // how hard it can be
   function hostStart() {
-    if (!isHost() || room.starting || room.state.phase === "race") return;
+    if (!isHost() || room.starting || inGame()) return;
     var r = room;
     r.starting = true;
     renderBar();
     levelPool(r.state.maxDiff)
       .then(function (pool) {
-        if (room !== r || !isHost()) return;
+        if (room !== r || !isHost() || inGame()) return;
         if (!pool.length) {
           notify("NO OFFICIAL LEVELS UP TO " + diffName(r.state.maxDiff));
           return;
@@ -1412,10 +1755,14 @@
 
   function hostTick(t) {
     var st = room.state;
+    if (st.phase === "hide") return hostHideTick(st.hs, t);
     if (st.phase === "race") {
       if (t < st.goAt) return;
       var here = st.players.filter(function (p) {
-        return room.knownIds[p.id];
+        return (
+          room.knownIds[p.id] &&
+          (p.id === myId || room.fins[p.id] != null || quietFor(p.id, t) < RACER_GONE_MS)
+        );
       });
       var allDone =
         here.length > 0 &&
@@ -1426,6 +1773,13 @@
       if (allDone || late || !here.length || t - st.goAt > RACE_MAX_MS) endRace();
     } else if (st.phase === "showoff") {
       if (t >= st.endsAt) hostSetState({ phase: "lobby" });
+    } else if (tagOn() && t - st.tag.at > TAG_AWAY_MS && !playingNow(st.tag.it, t)) {
+      // Whoever is it has gone to another tab or app: someone who is here is
+      // it instead
+      var others = room.members.some(function (m) {
+        return m.id !== st.tag.it && playingNow(m.id, t);
+      });
+      if (others) hostPickIt();
     }
   }
 
@@ -1468,6 +1822,7 @@
     if (!room) return;
     var t = now();
     tendPeers(t);
+    watchHost(t);
     if (isHost()) hostTick(t);
     evTick();
     // The link times on the board, and in a race everyone's coins
@@ -1515,6 +1870,7 @@
       time: time,
       d: run.deaths || 0,
     };
+    room.myFin = msg;
     send(room.ch, "fin", msg);
     onFinish(msg);
     // Done: whatever I changed in the level goes back for the others
@@ -1710,7 +2066,14 @@
     var level = new Level(JSON.parse(JSON.stringify(run.data)));
     // Racing is where skins are shown off, so a level's FORCE DEFAULT SKIN
     // doesn't apply here
-    level.forceDefaultSkin = false;
+    // -- and in Hide and Seek everyone but the seeker wears one of its
+    // colours instead
+    level.forceDefaultSkin = run.kind === "hide" && !iSeek();
+    if (run.kind === "hide" && room) {
+      if (!iSeek()) level.liveColor = "hide" + room.hue;
+      // Only the seeker is held zoomed in
+      level.forceZoom = iSeek();
+    }
     if (spawn && level.player) level.player.pos = new Vector(spawn.x, spawn.y);
     if (settle)
       for (var i = 0; i < 18 && !level.status; i++) level.animate(1 / 60, NO_KEYS);
@@ -1753,7 +2116,12 @@
       l.style.top = "0";
       l.style.pointerEvents = "none";
     });
-    display.world.insertBefore(racers, display.actorLayer);
+    // -- but over them in Hide and Seek, or a door or a ladder would cover
+    // whoever stands at it
+    display.world.insertBefore(
+      racers,
+      run.kind === "hide" ? display.actorLayer.nextSibling : display.actorLayer,
+    );
     display.world.appendChild(tags);
     return { racers: racers, tags: tags, podium: null, podiumScale: 0 };
   }
@@ -1777,12 +2145,15 @@
   function liveFrame(step) {
     if (!run || !room || run.kind === "flip") return false;
     var t = now();
+    run.frameAt = t;
     var level = run.level;
     var p = level.player;
     var startX = p ? p.pos.x : 0;
     var startY = p ? p.pos.y : 0;
     // Everyone is held at the start until GO
-    var counting = run.kind === "race" && t < run.goAt;
+    // (or, for the seeker, until everyone has hidden)
+    var counting =
+      (run.kind === "race" && t < run.goAt) || (run.kind === "hide" && blindNow(t));
 
     // Seconds of play this frame
     var played = 0;
@@ -1813,6 +2184,8 @@
         played = step;
         if (run.kind === "race" && !run.finished && level.status === "won")
           finishRace(t);
+        // A hiding map isn't there to be beaten
+        if (run.kind === "hide" && level.status === "won") level.status = null;
         if (run.kind === "event" && !run.finished && level.status === "won") {
           run.finished = true;
           bigBanner("BEAT IT", "", true, 2500, false, "ev");
@@ -1828,6 +2201,7 @@
     placeRemotes(t, step);
     if (!counting) touchOthers(level, t);
     tagCheck(level, t);
+    seekCheck(level, t);
     run.display.drawFrame(step);
     drawRemotes(t, step);
     hudTick(t);
@@ -2293,7 +2667,9 @@
     for (var id in room.remotes) {
       var rm = room.remotes[id];
       var member = memberOf(id);
-      rm.live = !!(member && rm.lv === run.token && rm.buf.length && t - rm.heard < 8000);
+      rm.live =
+        !!(member && rm.lv === run.token && rm.buf.length && t - rm.heard < 8000) &&
+        !(run.kind === "hide" && unseen(id, t));
       if (!rm.live) {
         rm.box = null;
         rm.disp = null;
@@ -2940,7 +3316,7 @@
   // placeEmote). The Blue Coin Mog carries your balance (`n`). An alt (Red
   // Balloons, say) travels as its own id and is drawn in its own colours.
   function sendEmote(id, dir, coins) {
-    if (!room || !run) return;
+    if (!room || !run || run.kind === "hide") return;
     var msg = { k: "emo", id: String(id || "").slice(0, 32), lv: run.token, dir: dir > 0 ? 1 : -1 };
     if (coins != null) msg.n = coins;
     var json = JSON.stringify(msg);
@@ -3124,6 +3500,7 @@
     var s = run.display.scale;
     var L = run.layers;
     if (run.kind === "hub") drawPodium(L, s);
+    if (run.kind === "hide" && !iSeek()) drawYou(L, s);
     Object.keys(room.remotes).forEach(function (id) {
       var rm = room.remotes[id];
       if (!rm.live) {
@@ -3134,11 +3511,13 @@
       if (!rm.el) {
         rm.el = L.racers.appendChild(el("div", "lv-racer"));
         rm.tag = L.tags.appendChild(el("div", "lv-tag"));
+        rm.hidden = null; // set up below, in this level
       }
       if (rm.hidden !== false) {
         rm.hidden = false;
         rm.el.style.display = "";
-        rm.tag.style.display = "";
+        // A name over a hidden block would give it away
+        rm.tag.style.display = run.kind === "hide" ? "none" : "";
       }
       var name = cleanName(member.n);
       if (rm.tag.lvName !== name) rm.tag.textContent = rm.tag.lvName = name;
@@ -3312,6 +3691,7 @@
   // from the same users row the game keeps their skins in.
   var skinOwners = {};
   function shownSkin(member, skin) {
+    if (/^hide[0-5]$/.test(skin)) return hideOn() ? skin : "default";
     if (!skin || skin === "default" || !knownSkin(skin)) return "default";
     var u = member && member.u ? String(member.u) : null;
     if (!u) return "default";
@@ -3372,18 +3752,39 @@
   }
 
   // Someone in the room at random is it (the host too), not whoever was
+  // -- and, if it can be, someone who is really there: not in another tab
+  function playingNow(id, t) {
+    if (id === myId) return !!run && t - num(run.frameAt) < TAG_AWAY_MS;
+    var rm = room.remotes[id];
+    return !!rm && t - rm.heard < TAG_AWAY_MS;
+  }
+  // PLAY TAG works while the last race's results are up too: that takes
+  // the room back to the lobby there and then.
   function hostPickIt() {
-    if (!isHost() || room.state.phase !== "lobby") return;
+    if (!isHost() || inGame()) return;
+    var t = now();
+    var old = room.state.tag ? room.state.tag.it : null;
     var ids = room.members.map(function (m) {
       return m.id;
     });
     if (!ids.length) ids = [myId];
-    var old = room.state.tag ? room.state.tag.it : null;
     var pool = ids.filter(function (id) {
       return id !== old;
     });
+    var there = pool.filter(function (id) {
+      return playingNow(id, t);
+    });
+    if (there.length) pool = there;
     if (!pool.length) pool = ids;
-    hostSetState({ tag: { it: pool[Math.floor(Math.random() * pool.length)], by: null, at: now() } });
+    hostSetState({
+      phase: "lobby",
+      tag: { it: pool[Math.floor(Math.random() * pool.length)], by: null, at: t },
+    });
+  }
+  function toggleTag() {
+    if (!isHost() || inGame()) return;
+    if (tagOn()) hostSetState({ tag: null });
+    else hostPickIt();
   }
 
   // The host passes it on when whoever is it says they touched someone --
@@ -3396,7 +3797,324 @@
     hostSetState({ tag: { it: to, by: from, at: now() } });
   }
   function onTagClaim(p) {
-    if (p && room && room.knownIds[p.from]) hostTag(String(p.from), String(p.to));
+    if (!p || !room || !room.knownIds[p.from]) return;
+    if (p.hs) hostFound(String(p.from), String(p.to), String(p.hs));
+    else hostTag(String(p.from), String(p.to));
+  }
+
+  // ---- HIDE AND SEEK --------------------------------------------------------------
+  // The host keeps the round in the state's `hs`: { id, map, seeker, hiders,
+  // found, startAt, rev (the last colour told), over (who won), overAt }.
+  // Like tag, the seeker's own game sees the touch and asks the host.
+  function hideOn() {
+    return !!(room && room.state.phase === "hide" && room.state.hs);
+  }
+  function inGame() {
+    return !!room && (room.state.phase === "race" || room.state.phase === "hide");
+  }
+  function hideAllowed() {
+    return typeof modsAllowed === "function" && modsAllowed();
+  }
+  function hideWire(hs, t) {
+    return {
+      id: hs.id, map: hs.map, seeker: hs.seeker, hiders: hs.hiders, found: hs.found,
+      ago: Math.round(t - hs.startAt), rev: hs.rev || null, next: hs.next || null, over: hs.over || "",
+      oago: hs.over ? Math.round(t - hs.overAt) : 0,
+    };
+  }
+  function readHide(w, t) {
+    var ids = function (list) {
+      return (Array.isArray(list) ? list : []).slice(0, EVENT_ROOM_SIZE).map(function (id) {
+        return String(id).slice(0, 32);
+      });
+    };
+    var id = String(w.id).replace(/[^A-Za-z0-9]/g, "").slice(0, 16);
+    var cur = room.state.hs;
+    var same = room.state.phase === "hide" && cur && cur.id === id;
+    return {
+      id: id,
+      map: clamp(Math.floor(num(w.map)), 0, Math.max(0, HIDE_MAPS.length - 1)),
+      seeker: String(w.seeker).slice(0, 32),
+      hiders: ids(w.hiders),
+      found: ids(w.found),
+      startAt: same ? cur.startAt : t - num(w.ago),
+      rev: w.rev
+        ? { n: num(w.rev.n), id: String(w.rev.id).slice(0, 32), c: clamp(Math.floor(num(w.rev.c)), 0, 5) }
+        : null,
+      next: w.next ? { n: num(w.next.n), id: String(w.next.id).slice(0, 32) } : null,
+      over: /^(seeker|hiders|left)$/.test(w.over) ? w.over : "",
+      overAt: t - Math.max(0, num(w.oago)),
+    };
+  }
+  function seekAt(hs) {
+    return hs.startAt + HIDE_MS;
+  }
+  function stillHiding(hs) {
+    return hs.hiders.filter(function (id) {
+      return hs.found.indexOf(id) === -1 && room.knownIds[id];
+    });
+  }
+  // Found, or came in during the round: only watching
+  function watching(hs, id) {
+    return id !== hs.seeker && (hs.hiders.indexOf(id) === -1 || hs.found.indexOf(id) !== -1);
+  }
+  function blindNow(t) {
+    return hideOn() && room.state.hs.seeker === myId && !room.state.hs.over && t < seekAt(room.state.hs);
+  }
+  function unseen(id, t) {
+    if (!hideOn()) return false;
+    var hs = room.state.hs;
+    return watching(hs, id) || (id === hs.seeker && t < seekAt(hs));
+  }
+
+  // The mark after its name
+  function beta(n) {
+    var tag = el("span", "lv-tagblock gold", "BETA");
+    tag.style.marginLeft = "6px";
+    n.appendChild(tag);
+    return n;
+  }
+  function toggleHide() {
+    if (!isHost()) return;
+    if (hideOn()) return hostSetState({ phase: "lobby", hs: null });
+    if (inGame()) return;
+    if (!hideAllowed()) return notify("ONLY SEC MEMBERS CAN START HIDE AND SEEK");
+    if (!HIDE_MAPS.length) return notify("HIDE AND SEEK HAS NO MAPS YET");
+    if (!hostHideRound()) notify("HIDE AND SEEK NEEDS 2 PLAYERS");
+  }
+  // A new round: a seeker and a map, neither the same as last time if there
+  // is another
+  function hostHideRound() {
+    var t = now();
+    var last = room.state.phase === "hide" ? room.state.hs : null;
+    var ids = room.members
+      .map(function (m) {
+        return m.id;
+      })
+      .filter(function (id) {
+        return playingNow(id, t);
+      });
+    if (ids.length < 2) return false;
+    var pickFrom = function (list, not) {
+      var rest = list.filter(function (x) {
+        return x !== not;
+      });
+      if (rest.length) list = rest;
+      return list[Math.floor(Math.random() * list.length)];
+    };
+    var seeker = pickFrom(ids, last ? last.seeker : null);
+    hostSetState({
+      phase: "hide",
+      tag: null,
+      hs: {
+        id: randomId(8),
+        map: pickFrom(Object.keys(HIDE_MAPS).map(Number), room.lastMap),
+        seeker: seeker,
+        hiders: ids.filter(function (id) {
+          return id !== seeker;
+        }),
+        found: [],
+        startAt: t,
+        rev: null,
+        next: null,
+        over: "",
+        overAt: 0,
+      },
+    });
+    return true;
+  }
+  function hostHideSet(patch) {
+    hostSetState({ hs: Object.assign({}, room.state.hs, patch) });
+  }
+  function hostFound(from, to, round) {
+    if (!isHost() || !hideOn()) return;
+    var hs = room.state.hs;
+    if (hs.id !== round || hs.over || from !== hs.seeker || now() < seekAt(hs) - 300) return;
+    if (stillHiding(hs).indexOf(to) === -1) return;
+    hostHideSet({ found: hs.found.concat([to]) });
+  }
+  function hostHideTick(hs, t) {
+    if (hs.over) {
+      if (t - hs.overAt < HIDE_OVER_MS) return;
+      if (!hideAllowed() || !hostHideRound()) hostSetState({ phase: "lobby", hs: null });
+      return;
+    }
+    if (!HIDE_MAPS.length) return hostSetState({ phase: "lobby", hs: null });
+    var left = stillHiding(hs);
+    var seeking = t >= seekAt(hs);
+    var over = "";
+    if (!room.knownIds[hs.seeker] || (seeking && !playingNow(hs.seeker, t))) over = "left";
+    else if (!left.length) over = "seeker";
+    else if (t >= seekAt(hs) + SEEK_MS) over = "hiders";
+    if (over) return hostHideSet({ over: over, overAt: t });
+    if (!seeking) return;
+    // Gone to another tab: their block isn't in anyone's level any more
+    var away = left.filter(function (id) {
+      return !playingNow(id, t);
+    });
+    if (away.length) return hostHideSet({ found: hs.found.concat(away) });
+    // The next reveal: n is the one LOCK_MS from now or nearer
+    var n = Math.floor((t + LOCK_MS - seekAt(hs)) / REVEAL_MS);
+    if (n <= (hs.rev ? hs.rev.n : 0) || n * REVEAL_MS >= SEEK_MS) return;
+    var next = hs.next;
+    // Someone else if they have been found since
+    if (!next || next.n !== n || left.indexOf(next.id) === -1) {
+      next = { n: n, id: left[Math.floor(Math.random() * left.length)] };
+      return hostHideSet({ next: next });
+    }
+    if (t < seekAt(hs) + n * REVEAL_MS) return;
+    var skin = next.id === myId ? "hide" + room.hue : (room.remotes[next.id] || {}).skin;
+    if (/^hide[0-5]$/.test(skin))
+      hostHideSet({ rev: { n: n, id: next.id, c: Number(skin.slice(4)) }, next: null });
+  }
+
+  // Everyone's side of it: into the map for a new round, and what changed said
+  function enterHide(was, hs) {
+    var same = !!was && was.id === hs.id;
+    if (!same || !run || run.kind !== "hide") {
+      var map = HIDE_MAPS[hs.map];
+      if (!map) return;
+      stopPicker();
+      clearBanner();
+      if (phoneUi()) phoneBoardOpen = false;
+      room.lastMap = hs.map;
+      room.hue = Math.floor(Math.random() * HIDE_COLORS.length);
+      // Not a campaign level, and a death starts you again at once
+      map.data.levelType = "custom";
+      map.data.customLevelIndex = -1;
+      map.data.disableDeathAnim = true;
+      showLevel(map.data, "hide", "hide" + hs.id, null);
+      if (watching(hs, myId)) bigBanner("ROUND IN PROGRESS", "YOU'RE IN THE NEXT ONE", false, 4000);
+      else if (hs.seeker !== myId && now() < seekAt(hs))
+        bigBanner("HIDE", nameOf(hs.seeker, "SOMEONE") + " IS THE SEEKER", true, 3000);
+    }
+    if (!same) return;
+    hs.found.forEach(function (id) {
+      if (was.found.indexOf(id) !== -1) return;
+      if (id === myId) bigBanner("FOUND", "", true, 2500);
+      else notify(nameOf(id, "SOMEONE") + " WAS FOUND");
+    });
+    if (hs.rev && !(was.rev && was.rev.n === hs.rev.n))
+      bigBanner(nameOf(hs.rev.id, "SOMEONE") + " IS " + HIDE_COLORS[hs.rev.c].name, "", true, 4000);
+    if (hs.over && !was.over)
+      bigBanner(
+        hs.over === "seeker" ? "SEEKER WINS" : hs.over === "hiders" ? "HIDERS WIN" : "SEEKER LEFT",
+        "",
+        true,
+        HIDE_OVER_MS - 500,
+      );
+  }
+
+  // While you seek: whoever your block touches is found
+  function seekCheck(level, t) {
+    if (run.kind !== "hide" || !hideOn()) return;
+    var hs = room.state.hs;
+    var p = level.player;
+    var mine = p && run.display.actorElements.get(p.id);
+    if (mine) mine.classList.toggle("lv-out", watching(hs, myId));
+    if (hs.seeker !== myId || hs.over || !p || level.status || t < seekAt(hs)) return;
+    if (t - (run.tagAskAt || 0) < TAG_CLAIM_MS) return;
+    var hit = whoTouches(p);
+    if (!hit) return;
+    run.tagAskAt = t;
+    if (isHost()) hostFound(myId, hit, hs.id);
+    else send(room.ch, "tag", { from: myId, to: hit, hs: hs.id });
+  }
+
+  // You blend in to yourself as well, so your own block is marked
+  function drawYou(L, s) {
+    var p = run.level.player;
+    if (!p) return;
+    if (!L.you) L.you = L.tags.appendChild(el("div", "lv-tag", "YOU"));
+    var x = Math.round((p.pos.x + p.size.x / 2) * s);
+    var y = Math.round((p.gravityDirection < 0 ? p.pos.y + p.size.y + 0.6 : p.pos.y) * s) - 4;
+    L.you.style.translate = x + "px " + y + "px";
+  }
+
+  // The seeker wears their own skin
+  function iSeek() {
+    return hideOn() && room.state.hs.seeker === myId;
+  }
+  // The seeker has no colour, and whoever has been found is only watching
+  function canPickHue() {
+    if (!hideOn() || !run || run.kind !== "hide") return false;
+    var hs = room.state.hs;
+    return hs.seeker !== myId && !watching(hs, myId);
+  }
+  // My colour is the next to be told
+  function hueLocked() {
+    if (!canPickHue()) return false;
+    var hs = room.state.hs;
+    return !!hs.next && hs.next.id === myId && !hs.over;
+  }
+  function pickHue(i) {
+    if (!canPickHue() || hueLocked() || !HIDE_COLORS[i]) return;
+    room.hue = i;
+    if (run.level) run.level.liveColor = "hide" + i;
+    paintHues();
+  }
+  function paintHues() {
+    if (!hud || !room) return;
+    hud.hues.classList.toggle("lv-locked", hueLocked());
+    Array.prototype.forEach.call(hud.hues.children, function (b, i) {
+      b.classList.toggle("lv-on", i === room.hue);
+    });
+  }
+  window.addEventListener("keydown", function (e) {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !hideOn() || !/^[1-6x]$/i.test(e.key)) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "")) return;
+    if (typeof emotePanelOpen === "function" && emotePanelOpen()) return;
+    // X is the next colour along
+    pickHue(/x/i.test(e.key) ? (room.hue + 1) % HIDE_COLORS.length : Number(e.key) - 1);
+  });
+
+  // The cover, the colours and the countdown, each frame; returns the note
+  function hideHudTick(t) {
+    var on = hideOn() && run.kind === "hide";
+    var hs = on ? room.state.hs : null;
+    var out = on && watching(hs, myId);
+    var blind = on && blindNow(t);
+    var mode = on ? hs.id + (out ? "o" : "") + (blind ? "b" : "") + (hueLocked() ? "l" : "") : "";
+    if (hud.hideMode !== mode) {
+      hud.hideMode = mode;
+      hud.hues.style.display = canPickHue() ? "flex" : "none";
+      hud.blind.style.display = blind ? "block" : "none";
+      paintHues();
+    }
+    if (!on) return "";
+    if (hs.over) return "NEXT ROUND SOON";
+    if (t < seekAt(hs)) {
+      var n = Math.ceil((seekAt(hs) - t) / 1000);
+      if (blind && n !== run.shownCount) {
+        run.shownCount = n;
+        bigBanner(String(n), "YOU'RE THE SEEKER", false, 1100, true);
+      }
+      return blind ? "" : "HIDE · " + n;
+    }
+    if (hs.seeker === myId && !run.wentGo) {
+      run.wentGo = true;
+      bigBanner("SEEK", "", true, 1200);
+    }
+    var left = Math.max(0, Math.ceil((seekAt(hs) + SEEK_MS - t) / 1000));
+    return (
+      (hs.seeker === myId ? "SEEK" : out ? "WATCHING" : "STAY HIDDEN") + " · " +
+      Math.floor(left / 60) + ":" + ("0" + (left % 60)).slice(-2) + " · " +
+      stillHiding(hs).length + " HIDING"
+    );
+  }
+
+  // Someone your block is touching, or undefined
+  function whoTouches(p) {
+    var m = 0.05;
+    return Object.keys(room.remotes).find(function (id) {
+      var rm = room.remotes[id];
+      var b = rm.box;
+      return (
+        rm.live && b && !b.st &&
+        p.pos.x - m < b.x + b.w && p.pos.x + p.size.x + m > b.x &&
+        p.pos.y - m < b.y + b.h && p.pos.y + p.size.y + m > b.y
+      );
+    });
   }
 
   // While you are it: anyone your block touches is tagged
@@ -3411,16 +4129,7 @@
         t - room.state.tag.at >= TAG_GRACE_MS &&
         t - (run.tagAskAt || 0) >= TAG_CLAIM_MS
       ) {
-        var m = 0.05;
-        var hit = Object.keys(room.remotes).find(function (id) {
-          var rm = room.remotes[id];
-          var b = rm.box;
-          return (
-            rm.live && b && !b.st &&
-            p.pos.x - m < b.x + b.w && p.pos.x + p.size.x + m > b.x &&
-            p.pos.y - m < b.y + b.h && p.pos.y + p.size.y + m > b.y
-          );
-        });
+        var hit = whoTouches(p);
         if (hit) {
           run.tagAskAt = t;
           if (isHost()) hostTag(myId, hit);
@@ -3637,6 +4346,7 @@
       if (self.pc !== pc) return;
       self.open = true;
       self.state = "open";
+      self.tries = 0;
       if (room) renderBoard();
     };
     dc.onclose = function () {
@@ -3786,8 +4496,8 @@
       } else if (
         peer.state === "failed" &&
         caller &&
-        peer.tries < 3 &&
-        t - peer.failedAt > 15000
+        peer.tries < 4 &&
+        t - peer.failedAt > (peer.tries < 2 ? 3000 : 15000)
       ) {
         peer.call();
       }
@@ -3813,7 +4523,9 @@
     } catch (e) {
       return;
     }
-    if (!m) return;
+    if (!m || !room || room.peers[peer.id] !== peer) return;
+    room.heard[peer.id] = now();
+    if (m.k === "bye") return onBye({ id: peer.id, t: m.t });
     if (m.k === "s") onRemoteState(peer.id, m, false);
     else if (m.k === "b") onBump(peer.id, m);
     else if (m.k === "w") onWorldMessage(peer.id, m);
@@ -3954,6 +4666,28 @@
   // ---- THE OVERLAY --------------------------------------------------------------
   var hud = null;
 
+  // The board and the bar are built again when what they say changes (a ping
+  // is enough). Done between press and release, the button being pressed is
+  // gone and its click never happens, so that waits for the release.
+  var pressedAt = -1e9;
+  function pressing() {
+    return now() - pressedAt < 10000;
+  }
+  function released() {
+    if (!pressing()) return;
+    setTimeout(function () {
+      pressedAt = -1e9;
+      renderBoard();
+      renderBar();
+    }, 0);
+  }
+  window.addEventListener("click", released, true);
+  window.addEventListener("pointercancel", released, true);
+  window.addEventListener("pointerup", function () {
+    // The click comes right after the release, if there is one
+    setTimeout(released, 60);
+  }, true);
+
   function buildHud() {
     if (hud) return hud;
     injectStyles();
@@ -3967,10 +4701,34 @@
     big.appendChild(bigMain);
     big.appendChild(bigSub);
     var bar = el("div", "lv-bar");
-    [board, label, big, bar].forEach(function (n) {
+    var blind = el("div", "lv-blind");
+    var hues = el("div", "lv-hues lv-block");
+    HIDE_COLORS.forEach(function (c, i) {
+      var b = hues.appendChild(el("button", "lv-hue"));
+      b.type = "button";
+      b.title = c.name + " (" + (i + 1) + ")";
+      b.setAttribute("aria-label", c.name);
+      b.style.backgroundColor = c.hex;
+      b.innerHTML =
+        '<svg viewBox="0 0 14 16" shape-rendering="crispEdges" aria-hidden="true">' +
+        '<path fill="#333" d="M2 0h10v6h2v10H0V6h2z"/>' +
+        '<path fill="#fff" d="M3 1h8v6h-2V3H5v4H3z"/><path fill="#fff" d="M1 7h12v8H1z"/>' +
+        '<path fill="#333" d="M6 9h2v4H6z"/></svg>';
+      b.onpointerdown = function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        pickHue(i);
+      };
+    });
+    [blind, board, label, hues, big, bar].forEach(function (n) {
       root.appendChild(n);
     });
     document.body.appendChild(root);
+    [board, bar].forEach(function (n) {
+      n.addEventListener("pointerdown", function () {
+        pressedAt = now();
+      }, true);
+    });
     // Where the bar ends, for the board under it on narrow screens
     if (typeof ResizeObserver === "function")
       new ResizeObserver(function () {
@@ -3985,6 +4743,9 @@
       bigSub: bigSub,
       bigUntil: 0,
       bar: bar,
+      blind: blind,
+      hues: hues,
+      hideMode: "",
       note: null,
       boardRows: -1,
     };
@@ -4194,9 +4955,11 @@
     }
     if (hud.bigUntil && t > hud.bigUntil) clearBanner();
 
+    var hideNote = hideHudTick(t);
     var note = "";
     var st = room.state;
-    if (st.ev) note = evNote;
+    if (hideNote) note = hideNote;
+    else if (st.ev) note = evNote;
     else if (tagOn())
       note = st.tag.it === myId ? "YOU'RE IT" : nameOf(st.tag.it, "SOMEONE") + " IS IT";
     else if (st.phase === "race" && room.firstFinAt && t >= st.goAt) {
@@ -4213,7 +4976,7 @@
   // twice a second in a race, and swapping it every time restyled and
   // relaid the panel even when nothing on it had changed.
   function renderBoard() {
-    if (!room || !hud) return;
+    if (!room || !hud || pressing()) return;
     var phone = phoneUi();
     hud.board.classList.toggle("lv-phone-board", phone);
     hud.board.classList.toggle("lv-shut", phone && !phoneBoardOpen);
@@ -4259,14 +5022,29 @@
   var settingsOpen = false;
   function canShowSettings() {
     var st = room && room.state;
-    return !!st && isHost() && !st.ev && st.phase !== "race" && !phoneUi();
+    return !!st && isHost() && !st.ev && !inGame() && !phoneUi();
+  }
+  // GAMES, beside SETTINGS: the games the host can start show in the bar the
+  // same way. Only one of the two is open at a time.
+  var gamesOpen = false;
+  function gamesShown() {
+    return gamesOpen && !boardHidden && canShowSettings();
+  }
+  function toggleGames(ev) {
+    if (!gamesOpen) settingsOpen = false;
+    gamesOpen = !gamesOpen;
+    redrawPanels(ev);
   }
   function settingsShown() {
     return settingsOpen && !boardHidden && canShowSettings();
   }
   function toggleSettings(ev) {
-    if (ev) ev.stopPropagation();
+    if (!settingsOpen) gamesOpen = false;
     settingsOpen = !settingsOpen;
+    redrawPanels(ev);
+  }
+  function redrawPanels(ev) {
+    if (ev) ev.stopPropagation();
     if (hud) hud.boardHtml = null;
     renderBoard();
     if (room) room.barKey = null;
@@ -4297,6 +5075,12 @@
       };
       gear.onclick = toggleSettings;
       top.appendChild(gear);
+      var games = el("button", "lv-hide" + (gamesOpen ? " lv-on" : ""), "GAMES");
+      games.type = "button";
+      games.title = gamesOpen ? "Hide the games" : "Show the games";
+      games.onpointerdown = gear.onpointerdown;
+      games.onclick = toggleGames;
+      top.appendChild(games);
       top.classList.add("lv-has-set");
     }
     var hide = el("button", "lv-hide", boardHidden ? "SHOW" : "HIDE");
@@ -4324,10 +5108,33 @@
     var racing = st.phase === "race";
     // The lobby everyone is standing in, for the whole room and not only
     // the host who picks it. A race is in a level of its own.
-    if (!racing) {
+    if (!racing && !hideOn()) {
       var env = el("div", "lv-env", "ENVIRONMENT: ");
       env.appendChild(el("b", "", envName(st)));
       b.appendChild(env);
+    }
+    // Hide and Seek: who is what, and never what colour they are
+    if (hideOn()) {
+      var hs = st.hs;
+      var game = el("div", "lv-sub");
+      game.appendChild(beta(el("span", "", "HIDE AND SEEK")));
+      b.appendChild(game);
+      r.members.forEach(function (m) {
+        var row = el("div", "lv-row" + (m.id === myId ? " me" : ""));
+        row.appendChild(el("span", "lv-nm", cleanName(m.n)));
+        if (m.id === hs.seeker) row.appendChild(el("span", "lv-tagblock red", "SEEKER"));
+        else
+          row.appendChild(
+            el(
+              "span",
+              "lv-st",
+              hs.hiders.indexOf(m.id) === -1 ? "WAITING" : watching(hs, m.id) ? "FOUND" : "HIDING",
+            ),
+          );
+        if (canKick(m)) row.appendChild(kickButton(m));
+        b.appendChild(row);
+      });
+      return;
     }
     var wins = st.wins || {};
     // After a race: how it went, in finishing order, then anyone who came
@@ -4505,12 +5312,12 @@
   }
 
   function renderBar() {
-    if (!room || !hud) return;
+    if (!room || !hud || pressing()) return;
     var r = room;
     var st = r.state;
     var host = isHost();
     var phone = phoneUi();
-    var key = [phone, host, st.phase, st.maxDiff, st.priv, r.starting, r.hostId, nameOf(r.hostId, ""), st.ev ? st.ev.m : "", st.env, st.coll, !!st.tag, settingsShown()].join("|");
+    var key = [phone, host, st.phase, st.maxDiff, st.priv, r.starting, r.hostId, nameOf(r.hostId, ""), st.ev ? st.ev.m : "", st.env, st.coll, !!st.tag, settingsShown(), gamesShown()].join("|");
     if (key === r.barKey) return;
     r.barKey = key;
     var bar = hud.bar;
@@ -4533,7 +5340,13 @@
       watchPanels();
       return;
     }
-    if (host && st.phase !== "race") {
+    if (host && st.phase === "hide") {
+      bar.appendChild(beta(barButton("STOP HIDE AND SEEK", "", toggleHide)));
+    } else if (host && st.phase !== "race") {
+      if (gamesShown()) {
+        bar.appendChild(barButton(st.tag ? "STOP TAG" : "TAG", "", toggleTag));
+        bar.appendChild(beta(barButton("HIDE AND SEEK", "", toggleHide)));
+      }
       if (settingsShown()) {
         // How hard the random level can be -- the level itself is never picked
         var items = [];
@@ -4565,13 +5378,6 @@
         bar.appendChild(
           barButton(st.coll === false ? "COLLISIONS OFF" : "COLLISIONS ON", "", function () {
             if (isHost()) hostSetState({ coll: room.state.coll === false });
-          }),
-        );
-        bar.appendChild(
-          barButton(st.tag ? "STOP TAG" : "PLAY TAG", "", function () {
-            if (!isHost() || room.state.phase !== "lobby") return;
-            if (room.state.tag) hostSetState({ tag: null });
-            else hostPickIt();
           }),
         );
       }
@@ -4637,6 +5443,8 @@
     strip.appendChild(roomBtn);
     if (st.ev) {
       if (host && st.ev.m !== "live") strip.appendChild(barButton("SKIP", "blue", evSkip));
+    } else if (host && st.phase === "hide") {
+      strip.appendChild(barButton("STOP", "", toggleHide));
     } else if (host && st.phase !== "race") {
       var go = barButton(r.starting ? "PICKING..." : "START", "blue", hostStart);
       go.disabled = r.starting;
@@ -4665,6 +5473,7 @@
       var racing = (r.state.players || []).length;
       text = racing + " RACING";
     } else if (r.state.phase === "showoff") text = "RESULTS";
+    else if (hideOn()) text = stillHiding(r.state.hs).length + " HIDING";
     else text = n + " / " + roomSize(r) + (n === 1 ? " PLAYER" : " PLAYERS");
     if (hud.roomCount.textContent !== text) hud.roomCount.textContent = text;
     hud.roomBtn.classList.toggle("open", phoneBoardOpen);
@@ -4720,7 +5529,7 @@
       '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>';
     head.appendChild(x);
     p.appendChild(head);
-    if (!st.ev && host && st.phase !== "race") {
+    if (!st.ev && host && !inGame()) {
       p.appendChild(el("div", "lv-mlabel", "DIFFICULTY"));
       var items = [];
       for (var d = 1; d <= 10; d++) items.push({ value: String(d), label: diffName(d) });
@@ -4757,16 +5566,22 @@
           if (isHost()) hostSetState({ coll: room.state.coll === false });
         }),
       );
-      if (st.phase === "lobby")
-        g.appendChild(
-          menuButton(st.tag ? "STOP TAG" : "PLAY TAG", "", function () {
-            if (!isHost() || room.state.phase !== "lobby") return;
-            if (room.state.tag) hostSetState({ tag: null });
-            else hostPickIt();
-            closeRoomMenu();
-          }),
-        );
       p.appendChild(g);
+      p.appendChild(el("div", "lv-mlabel", "GAMES"));
+      var games = el("div", "lv-mgrid");
+      games.appendChild(
+        menuButton(st.tag ? "STOP TAG" : "TAG", "", function () {
+          closeRoomMenu();
+          toggleTag();
+        }),
+      );
+      games.appendChild(
+        beta(menuButton("HIDE AND SEEK", "", function () {
+          closeRoomMenu();
+          toggleHide();
+        })),
+      );
+      p.appendChild(games);
     } else if (!st.ev) {
       // What the host has set, for everyone else
       p.appendChild(
@@ -5507,7 +6322,7 @@
       if (run.kind === "flip") return;
       if (run.kind === "race" && (run.finished || now() < run.goAt)) return;
       // No jumping back to a spawn to get away (or to someone) in tag
-      if (run.kind === "hub" && tagOn()) return;
+      if ((run.kind === "hub" && tagOn()) || run.kind === "hide") return;
       respawn();
       return;
     }
@@ -5522,7 +6337,7 @@
     var out = realShowMenu.apply(this, arguments);
     if (view !== "live" && !room) {
       menuEls = null;
-      if (lobby.ch) dropLobby("off");
+      if (lobby.ch || lobby.opening) dropLobby("off");
     }
     return out;
   };
@@ -5538,10 +6353,16 @@
     showMenu("live");
     if (code.length !== 4) return;
     var waited = 0;
+    var looked = 0;
     var join = setInterval(function () {
       waited++;
       if (room) return clearInterval(join);
-      if (lobby.status === "on" && (lobby.synced || waited > 8)) {
+      // A room made a moment ago takes a few seconds to be listed
+      if (lobby.status === "on") looked++;
+      var listed = lobbyRooms().some(function (r) {
+        return r.code === code;
+      });
+      if (lobby.status === "on" && (listed || looked > 20)) {
         clearInterval(join);
         joinRoom(code);
       } else if (lobby.status === "full" || lobby.status === "offline" || waited > 60) {
@@ -5556,7 +6377,7 @@
   function watchLobby(on) {
     if (on) {
       if (currentUser) connectLobby();
-    } else if (!room && lobby.ch) dropLobby("off");
+    } else if (!room && (lobby.ch || lobby.opening)) dropLobby("off");
   }
   function lobbyInfo() {
     var admin = amAdmin();
@@ -5618,7 +6439,7 @@
     // The game found its network banned: out of any room and the lobby
     block: function () {
       if (room) leaveRoom();
-      if (lobby.ch) dropLobby("off");
+      if (lobby.ch || lobby.opening) dropLobby("off");
     },
     startEvent: startEvent,
     emote: sendEmote,
@@ -5643,6 +6464,7 @@
         room: room,
         run: run,
         relaying: relaying,
+        hideMaps: HIDE_MAPS,
         skinOwners: skinOwners,
       };
     },
