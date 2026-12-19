@@ -135,7 +135,7 @@ window.SKIN_DEFINITIONS = {
     copies: "1/5",
     color: "#009fe3",
     artist: "Torgaar",
-    competitive: true,
+    tag: "OG"
   },
   rainbownoir: {
     name: "Rainbow Monster (Noir)",
@@ -160,14 +160,6 @@ window.SKIN_DEFINITIONS = {
     color: "#85bdd4",
     artist: "ejohnson & Torgaar",
     tag: "Animated"
-  },
-  coolguyglassesdown: {
-    name: "Cool Guy (Glasses Down)",
-    collection: "Cool Guy",
-    copies: "1/1",
-    color: "#019adc",
-    artist: "Torgaar",
-    competitive: true,
   },
   dasher: {
     name: "Dasher",
