@@ -25,7 +25,85 @@
           if (phone) location.replace("mobile.html" + q + location.hash);
         } catch (e) {}
       })();
+      // Phones play mobile.html, not this page. A phone that still lands
+      // here (?desktop), or any window 920px wide or less, sees only a
+      // button to the mobile version. The game's phone code stays: it is
+      // what mobile.html's hidden ?embed copy of this page plays with.
+      (function () {
+        try {
+          if (window.BOI_EMBEDDED || window.BOI_BOT_SANDBOX) return;
+          if (window.self !== window.top) return;
+          var ua = navigator.userAgent || "";
+          if (/Xbox/i.test(ua)) return;
+          var phone =
+            /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini|Kindle|Mobi/i.test(
+              ua,
+            ) ||
+            (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+          var narrow = window.matchMedia("(max-width: 920px)");
+          var box = null;
+          function sync() {
+            var on = phone || narrow.matches;
+            document.documentElement.classList.toggle("boi-mobile-only", on);
+            if (!on || box || !document.body) return;
+            box = document.createElement("div");
+            box.id = "boi-mobile-only";
+            box.innerHTML =
+              "<p>Click here for mobile version</p>" +
+              '<a class="btn" href="mobile.html' +
+              location.search
+                .replace(/([?&])desktop(=[^&]*)?(&|$)/, "$1")
+                .replace(/[?&]$/, "")
+                .replace(/"/g, "&quot;") +
+              location.hash.replace(/"/g, "&quot;") +
+              '">MOBILE VERSION</a>';
+            document.body.appendChild(box);
+          }
+          sync();
+          if (!document.body)
+            document.addEventListener("DOMContentLoaded", sync);
+          if (narrow.addEventListener) narrow.addEventListener("change", sync);
+          else narrow.addListener(sync);
+        } catch (e) {}
+      })();
     </script>
+    <style>
+      #boi-mobile-only {
+        display: none;
+      }
+      html.boi-mobile-only,
+      html.boi-mobile-only body {
+        overflow: hidden !important;
+      }
+      html.boi-mobile-only #boi-mobile-only {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        background: #111;
+        color: #ddd;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        padding: 24px;
+        text-align: center;
+        font-family: "Courier New", monospace;
+        font-size: 1.2rem;
+      }
+      html.boi-mobile-only #boi-mobile-only p {
+        margin: 0;
+      }
+      html.boi-mobile-only #boi-mobile-only .btn {
+        text-decoration: none;
+        padding: 15px 30px !important;
+        width: auto !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        font-size: 1rem !important;
+      }
+    </style>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js"></script>
     <script>
       window.supabase ||
@@ -15739,11 +15817,11 @@
               .map(
                 (r) =>
                   r.seller +
-                  " sold you " +
-                  skinDisplayName(r.item) +
-                  " for " +
+                  " accepted your offer of " +
                   r.price +
-                  " Blue Coins.",
+                  " Blue Coins for " +
+                  skinDisplayName(r.item) +
+                  ".",
               )
               .join(" "),
             () => {},
@@ -15754,6 +15832,71 @@
           filledOfferCheck = false;
         }
       }
+
+      // Tells you, once, about listings of yours that someone bought while
+      // you weren't looking. The server flags a sold listing unseen
+      // (shop.seller_seen, set by a trigger when it sells) and
+      // boi_sales_seen clears the flag before the popup shows, so another
+      // tab or a reload never repeats it.
+      let soldListingCheck = false;
+      async function notifySoldListings() {
+        if (!currentUser || !_supabase || soldListingCheck) return;
+        const user = currentUser;
+        soldListingCheck = true;
+        try {
+          const { data, error } = await _supabase
+            .from("shop")
+            .select("id, skin_id, price, buyer")
+            .eq("seller", user)
+            .eq("seller_seen", false)
+            .not("sold_at", "is", null)
+            .order("sold_at", { ascending: true });
+          if (error || !data || !data.length || currentUser !== user) return;
+          const { error: seenError } = await _supabase.rpc("boi_sales_seen", {
+            p_username: user,
+            p_ids: data.map((r) => r.id),
+          });
+          if (seenError) return;
+          await loadBlueCoinWallet(true);
+          updateBlueCoinDisplays();
+          showPopup(
+            data.length > 1 ? "ITEMS SOLD" : "ITEM SOLD",
+            data
+              .map(
+                (r) =>
+                  r.buyer +
+                  " bought your " +
+                  skinDisplayName(r.skin_id) +
+                  " for " +
+                  r.price +
+                  " Blue Coins.",
+              )
+              .join(" "),
+            () => {},
+          );
+        } catch (e) {
+          console.warn("Sold listings could not be read:", e);
+        } finally {
+          soldListingCheck = false;
+        }
+      }
+
+      // Both run on the shop and account pages, and also in the background
+      // (a little after load, every 2 minutes, on returning to the tab) so a
+      // sale is heard about without opening the shop. Never during a level:
+      // it waits until you're back in the menus.
+      function notifyShopNews() {
+        notifySoldListings();
+        notifyFilledOffers();
+      }
+      function notifyShopNewsInBackground() {
+        if (document.hidden || window.BOI_EMBEDDED) return;
+        if (document.body.classList.contains("in-game")) return;
+        notifyShopNews();
+      }
+      setTimeout(notifyShopNewsInBackground, 7000);
+      setInterval(notifyShopNewsInBackground, 120000);
+      document.addEventListener("visibilitychange", notifyShopNewsInBackground);
 
       // ---- ANTI-ALT RULES ---------------------------------------------------
       // Stops a fresh account farming free things and passing them to a main
@@ -17773,7 +17916,7 @@
 
       async function renderShop(container) {
         notifyAltFlagDecisions();
-        notifyFilledOffers();
+        notifyShopNews();
         const isMobile = document.body.classList.contains("mobile-mode");
         container.style.maxWidth = isMobile ? "100%" : "1000px";
         container.style.width = "100%";
@@ -28901,6 +29044,24 @@
         if (cycle) return f[frameCycleAt(cycle, emoteMs)];
         return f[frameCycleAt(SKIN_IDLE_CYCLE, performance.now())];
       }
+      // Width / height of a skin picture, from its CSS url("..."): null until
+      // it has loaded (the death squash then falls back to the fitted
+      // picture for that frame). Pictures are cached, so this is quick.
+      const skinPictureAspects = new Map();
+      function skinPictureAspect(cssUrl) {
+        const m = /url\(["']?([^"')]+)["']?\)/.exec(cssUrl || "");
+        if (!m) return null;
+        const src = m[1];
+        if (skinPictureAspects.has(src)) return skinPictureAspects.get(src);
+        skinPictureAspects.set(src, null);
+        const img = new Image();
+        img.onload = () => {
+          if (img.naturalWidth && img.naturalHeight)
+            skinPictureAspects.set(src, img.naturalWidth / img.naturalHeight);
+        };
+        img.src = src;
+        return null;
+      }
       // Every picture a framed skin can show, fetched before it is needed, so
       // the first blink doesn't flash empty
       const skinFramesLoaded = new Set();
@@ -33455,6 +33616,10 @@
 
         if (otherActor) level.playerTouched(otherActor.type, otherActor);
         if (level.status == "lost") {
+          // How tall it was when it died: a picture skin squashes from this
+          // (syncActors), the way the plain block does
+          if (this.deathH == null)
+            this.deathH = this.gravityAxis === "x" ? this.size.x : this.size.y;
           if (this.gravityAxis === "x") {
             // Squashed against the wall it stands on
             if (this.gravityDirection > 0) this.pos.x += step;
@@ -37100,6 +37265,28 @@
               visualY = actor.pos.y + actor.size.y / 2 - uprightH / 2;
               visualW = uprightW;
               visualH = uprightH;
+            } else if (
+              skinFullBox &&
+              this.level.status === "lost" &&
+              actor.deathH > 0
+            ) {
+              // Dying, a picture skin squashes into the floor like the plain
+              // block: same width, only shorter (no red). Fitted in a box it
+              // would only shrink evenly, and not at all until the box got
+              // narrower than the picture.
+              const aspect = skinPictureAspect(el.style.backgroundImage);
+              if (aspect) {
+                const full = actor.deathH;
+                const w = Math.min(1, aspect * full);
+                const h = w / aspect;
+                const gap = (full - h) / 2;
+                const squashedH = h * Math.max(0, actor.size.y / full);
+                visualW = w;
+                visualH = squashedH;
+                visualX = actor.pos.x + actor.size.x / 2 - w / 2;
+                visualY = actor.pos.y + actor.size.y - gap - squashedH;
+                el.style.backgroundSize = "100% 100%";
+              }
             }
             const flipY = !sideways && actor.gravityDirection < 0;
             const sideTurn = sideways
@@ -47801,7 +47988,7 @@
             "background: #a44; border-color: #822; width: 100%; padding: 15px;";
           logoutBtn.onclick = confirmLogOut;
           actionGroup.appendChild(logoutBtn);
-          notifyFilledOffers();
+          notifyShopNews();
           notifyAuctionWins();
           container.appendChild(actionGroup);
         } else if (view === "user-profile") {
