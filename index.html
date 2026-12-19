@@ -36773,6 +36773,8 @@
         // Watching a friend: their skin, not yours
         if (this.level.watchSkin && skin_definitions[this.level.watchSkin])
           skin = this.level.watchSkin;
+        // LIVE's Hide and Seek: the colour you picked
+        if (this.level.liveColor) skin = this.level.liveColor;
 
         drawList.forEach((actor) => {
           activeIds.add(actor.id);
@@ -37588,7 +37590,8 @@
         var key =
           window.innerWidth + "x" + window.innerHeight + "|" +
           this.cameraMode + "|" + this.scale + "|" +
-          this.level.width + "x" + this.level.height;
+          this.level.width + "x" + this.level.height + "|" +
+          (this.forcedView || "");
         if (lastViewMeasure && lastViewMeasure.key === key) {
           this.viewSize = lastViewMeasure.size;
           return;
@@ -37679,10 +37682,49 @@
         return Math.round(btn + pad + 8);
       }
 
+      // A forced zoom is the same 15 blocks across on every screen, but a
+      // phone held upright is far taller than a desktop, so it used to show
+      // rows above and below that a desktop player can't see. On mobile a
+      // forced-zoom level is therefore played through a window of a desktop
+      // screen's shape, above the touch buttons, with plain bars around it.
+      // Everything that asks where the camera is measures the wrap, so it
+      // all follows from the wrap's size. A phone held sideways is already
+      // wider than that and shows less than a desktop: it keeps its screen.
+      const FORCED_VIEW_RATIO = 9 / 16;
+      DOMDisplay.prototype.fitForcedView = function () {
+        const st = this.wrap.style;
+        this.forcedView = "";
+        if (
+          !this.level.forceZoom ||
+          // The mobile app counts whatever its window's size: opened wide on
+          // a computer, the game inside it is not in mobile-mode
+          !(
+            window.BOI_EMBEDDED ||
+            document.body.classList.contains("mobile-mode")
+          )
+        ) {
+          st.height = st.minHeight = st.top = st.boxShadow = "";
+          return;
+        }
+        const h = Math.min(
+          window.innerHeight,
+          Math.round(window.innerWidth * FORCED_VIEW_RATIO),
+        );
+        const room = window.innerHeight - this.ctrlReserve;
+        const top = Math.max(0, Math.round((room - h) / 2));
+        st.height = st.minHeight = h + "px";
+        st.top = top + "px";
+        st.boxShadow = "0 0 0 100vmax #111";
+        // Only what the buttons still cover of the window itself
+        this.ctrlReserve = Math.max(0, top + h - room);
+        this.forcedView = top + "+" + h;
+      };
+
       DOMDisplay.prototype.updateScale = function () {
         // The ground sits on the bottom of the screen, so on a phone it has
         // to sit above the touch buttons, not under them
         this.ctrlReserve = mobileControlsReserve();
+        this.fitForcedView();
         if (this.cameraMode === "wide") {
           this.scale = Math.min(
             window.innerWidth / this.level.width,
@@ -55700,12 +55742,12 @@
             tags: ["v2", "v3"],
             visualFont: "Comic Sans MS",
             visualTitleColor: "white",
-            // The editor project as of 2026-12-12 22:34: the frogs filled
-            // in, on a still gold background (the flashing sky is gone)
+            // The editor project as of 2026-12-19, on the gold background it
+            // already had (the project itself has none)
             background: "#D4AF37",
             colors: {
               "#22c55e":
-                "20,19 21,19 22,19 26,19 27,19 28,19 32,19 33,19 34,19 38,19 39,19 2,19 3,19 4,19 8,19 9,19 10,19 14,19 15,19 16,19 40,19 44,19 45,19 46,19 37,8 39,8 42,8 44,8 36,9 40,9 41,9 45,9 37,10 39,10 42,10 44,10 38,11 43,11 37,12 44,12 36,13 45,13 36,14 45,14 37,15 44,15 38,16 43,16 35,17 36,17 37,17 38,17 43,17 44,17 45,17 46,17 39,18 40,18 41,18 42,18 21,6 23,6 26,6 28,6 20,7 24,7 25,7 29,7 21,8 23,8 26,8 28,8 22,9 27,9 21,10 28,10 20,11 29,11 20,12 29,12 21,13 28,13 22,14 27,14 19,15 20,15 21,15 22,15 27,15 28,15 29,15 30,15 23,16 24,16 25,16 26,16 19,17 20,17 21,17 22,17 27,17 28,17 29,17 30,17 23,18 24,18 25,18 26,18 5,10 7,10 10,10 12,10 4,11 8,11 9,11 13,11 5,12 7,12 10,12 12,12 6,13 11,13 5,14 12,14 4,15 13,15 4,16 13,16 5,17 12,17 6,18 11,18 22,6 24,6 25,6 27,6 28,7 26,7 21,7 22,8 23,7 24,8 25,8 23,9 24,9 25,9 26,9 22,10 23,10 24,10 25,10 26,10 27,10 21,11 22,11 27,11 28,11 27,12 28,12 21,12 22,12 22,13 23,13 24,13 25,13 26,13 27,13 23,14 24,14 25,14 26,14 24,11 25,11 38,8 40,8 41,8 43,8 37,9 39,9 42,9 44,9 38,10 40,10 41,10 39,11 40,11 41,11 42,11 38,12 39,12 40,12 41,12 42,12 43,12 37,13 38,13 40,13 41,13 43,13 44,13 37,14 38,14 43,14 44,14 38,15 39,15 40,15 41,15 42,15 43,15 39,16 40,16 41,16 42,16 6,10 8,10 9,10 11,10 5,11 7,11 10,11 12,11 6,12 8,12 9,12 7,13 8,13 9,13 10,13 6,14 7,14 8,14 9,14 10,14 11,14 5,15 6,15 8,15 9,15 11,15 12,15 5,16 6,16 11,16 12,16 6,17 7,17 8,17 9,17 10,17 11,17 7,18 8,18 9,18 10,18",
+                "20,19 21,19 22,19 26,19 27,19 28,19 32,19 33,19 34,19 38,19 39,19 2,19 3,19 4,19 8,19 9,19 10,19 14,19 15,19 16,19 40,19 44,19 45,19 46,19 37,8 39,8 42,8 44,8 36,9 40,9 41,9 45,9 37,10 39,10 42,10 44,10 38,11 43,11 37,12 44,12 36,13 45,13 36,14 45,14 37,15 44,15 38,16 43,16 35,17 36,17 37,17 38,17 43,17 44,17 45,17 46,17 39,18 40,18 41,18 42,18 21,6 23,6 26,6 28,6 20,7 24,7 25,7 29,7 21,8 23,8 26,8 28,8 22,9 27,9 21,10 28,10 20,11 29,11 20,12 29,12 21,13 28,13 22,14 27,14 19,15 20,15 21,15 22,15 27,15 28,15 29,15 30,15 23,16 24,16 25,16 26,16 19,17 20,17 21,17 22,17 27,17 28,17 29,17 30,17 23,18 24,18 25,18 26,18 5,10 7,10 10,10 12,10 4,11 8,11 9,11 13,11 5,12 7,12 10,12 12,12 6,13 11,13 5,14 12,14 4,15 13,15 4,16 13,16 5,17 12,17 6,18 11,18 22,6 24,6 25,6 27,6 28,7 26,7 21,7 22,8 23,7 24,8 25,8 23,9 24,9 25,9 26,9 22,10 23,10 24,10 25,10 26,10 27,10 21,11 22,11 27,11 28,11 27,12 28,12 21,12 22,12 22,13 23,13 24,13 25,13 26,13 27,13 23,14 24,14 25,14 26,14 24,11 25,11 38,8 40,8 41,8 43,8 37,9 39,9 42,9 44,9 38,10 40,10 41,10 39,11 40,11 41,11 42,11 38,12 39,12 40,12 41,12 42,12 43,12 37,13 38,13 40,13 41,13 43,13 44,13 37,14 38,14 43,14 44,14 38,15 39,15 40,15 41,15 42,15 43,15 39,16 40,16 41,16 42,16 6,10 8,10 9,10 11,10 5,11 7,11 10,11 12,11 6,12 8,12 9,12 7,13 8,13 9,13 10,13 6,14 7,14 8,14 9,14 10,14 11,14 5,15 6,15 8,15 9,15 11,15 12,15 5,16 6,16 11,16 12,16 6,17 7,17 8,17 9,17 10,17 11,17 7,18 8,18 9,18 10,18 11,12 43,10 27,8",
               "#71797E":
                 "36,5 38,5 40,5 41,5 43,5 45,5 36,6 37,6 38,6 39,6 40,6 41,6 42,6 43,6 44,6 45,6 36,7 37,7 38,7 39,7 40,7 41,7 42,7 43,7 44,7 45,7",
               "#CD7F32":
@@ -55713,7 +55755,7 @@
               "#D4AF37":
                 "0,19 1,19 5,19 6,19 7,19 11,19 12,19 13,19 17,19 18,19 19,19 23,19 24,19 25,19 29,19 30,19 31,19 35,19 36,19 37,19 41,19 42,19 43,19 47,19 48,19 49,19 38,9 43,9 39,13 42,13 39,14 40,14 41,14 42,14 39,17 40,17 41,17 42,17 35,18 36,18 37,18 38,18 43,18 44,18 45,18 46,18 20,3 22,3 24,3 25,3 27,3 29,3 20,4 21,4 22,4 23,4 24,4 25,4 26,4 27,4 28,4 29,4 20,5 21,5 22,5 23,5 24,5 25,5 26,5 27,5 28,5 29,5 22,7 27,7 23,11 26,11 23,12 24,12 25,12 26,12 23,15 24,15 25,15 26,15 19,16 20,16 21,16 22,16 27,16 28,16 29,16 30,16 23,17 24,17 25,17 26,17 19,18 20,18 21,18 22,18 27,18 28,18 29,18 30,18 6,11 11,11 7,15 10,15 7,16 8,16 9,16 10,16",
             },
-            plan: ["50 ", "50 ", "25 @24 ", "20 x x 2x x x20 ", "20 10x20 ", "20 10x6 x x 2x x x4 ", "21 8x7 10x4 ", "4 x x 2x x x6 10x6 10x4 ", "4 10x7 6x x8 8x5 ", "4 10x8 6x8 10x4 ", "5 8x8 8x8 6x x5 ", "4 10x6 10x8 6x6 ", "5 6x x7 10x7 8x5 ", "6 6x9 8x7 10x4 ", "5 8x9 6x8 10x4 ", "4 10x5 12x6 8x5 ", "4 10x5 12x7 6x6 ", "5 8x6 12x4 12x3 ", "6 6x7 12x4 12x3 ", "50x"],
+            plan: ["50 ", "50 ", "25 @24 ", "20 x x 2x x x20 ", "20 10x20 ", "20 10x6 x x 2x x x4 ", "21 8x7 10x4 ", "4 x x 2x x x6 10x6 10x4 ", "4 10x7 8x8 8x5 ", "4 10x8 6x8 10x4 ", "5 8x8 8x8 8x5 ", "4 10x6 10x8 6x6 ", "5 8x7 10x7 8x5 ", "6 6x9 8x7 10x4 ", "5 8x9 6x8 10x4 ", "4 10x5 12x6 8x5 ", "4 10x5 12x7 6x6 ", "5 8x6 12x4 12x3 ", "6 6x7 12x4 12x3 ", "50x"],
             fmt: "boi1",
           },
           // Crown points: gold x 20 22 27 29 (row 3), silver x 36 38 43 45
@@ -60117,6 +60159,6 @@
         });
       })();
     </script>
-    <script src="boi-live.js?v=50"></script>
+    <script src="boi-live.js?v=58"></script>
   </body>
 </html>

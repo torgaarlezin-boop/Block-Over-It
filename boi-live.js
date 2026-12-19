@@ -82,8 +82,8 @@
   // Every round someone at random is the seeker, in a map at random. The
   // others get HIDE_MS to hide while the seeker's screen is covered. A hider
   // can turn into one of the six HIDE_COLORS, which the maps are painted in.
-  // Every REVEAL_MS one hider's colour is told to everyone. SEC only, and
-  // only for the host who starts it.
+  // Every REVEAL_MS one hider's colour is told to everyone. Only an admin
+  // can host it; anyone in the room plays.
   var HIDE_MS = 10000;
   var SEEK_MS = 3 * 60000;
   var REVEAL_MS = 30000;
@@ -3813,7 +3813,7 @@
     return !!room && (room.state.phase === "race" || room.state.phase === "hide");
   }
   function hideAllowed() {
-    return typeof modsAllowed === "function" && modsAllowed();
+    return amAdmin();
   }
   function hideWire(hs, t) {
     return {
@@ -3878,7 +3878,7 @@
     if (!isHost()) return;
     if (hideOn()) return hostSetState({ phase: "lobby", hs: null });
     if (inGame()) return;
-    if (!hideAllowed()) return notify("ONLY SEC MEMBERS CAN START HIDE AND SEEK");
+    if (!hideAllowed()) return notify("ONLY ADMINS CAN START HIDE AND SEEK");
     if (!HIDE_MAPS.length) return notify("HIDE AND SEEK HAS NO MAPS YET");
     if (!hostHideRound()) notify("HIDE AND SEEK NEEDS 2 PLAYERS");
   }
@@ -5345,7 +5345,7 @@
     } else if (host && st.phase !== "race") {
       if (gamesShown()) {
         bar.appendChild(barButton(st.tag ? "STOP TAG" : "TAG", "", toggleTag));
-        bar.appendChild(beta(barButton("HIDE AND SEEK", "", toggleHide)));
+        if (hideAllowed()) bar.appendChild(beta(barButton("HIDE AND SEEK", "", toggleHide)));
       }
       if (settingsShown()) {
         // How hard the random level can be -- the level itself is never picked
@@ -5575,7 +5575,7 @@
           toggleTag();
         }),
       );
-      games.appendChild(
+      if (hideAllowed()) games.appendChild(
         beta(menuButton("HIDE AND SEEK", "", function () {
           closeRoomMenu();
           toggleHide();

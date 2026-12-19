@@ -10,8 +10,6 @@
     <title>Block Over It</title>
     <link rel="icon" href="blockoverit.png" />
     <script>
-      // An Xbox gets the full game: its browser reads as a phone to some
-      // checks, but it plays with a controller on a TV.
       (function () {
         try {
           if (/Xbox/i.test(navigator.userAgent || ""))
@@ -2657,9 +2655,16 @@
         g.setTransform(dpr, 0, 0, dpr, 0, 0);
         g.clearRect(0, 0, W, H);
         if (!lvl) return;
-        const top = box.top || 0;
+        let top = box.top || 0;
         const bottom = box.bottom || 0;
-        const areaH = Math.max(60, H - top - bottom);
+        let areaH = Math.max(60, H - top - bottom);
+        // ...and no taller than a desktop screen would show (the game plays
+        // it through the same window, see fitForcedView in index.html)
+        if (lvl.zoom) {
+          const viewH = Math.min(areaH, Math.round((W * 9) / 16));
+          top += Math.round((areaH - viewH) / 2);
+          areaH = viewH;
+        }
         // Forced zoom: as the game's zoomed camera, 15 blocks across the
         // screen with the player in the middle
         const s = lvl.zoom
@@ -2683,6 +2688,14 @@
         if (!lvl.bgCss) {
           g.fillStyle = lvl.bg;
           g.fillRect(0, 0, W, H);
+        }
+        if (lvl.zoom) {
+          g.fillStyle = "#111";
+          g.fillRect(0, 0, W, top);
+          g.fillRect(0, top + areaH, W, H - top - areaH);
+          g.beginPath();
+          g.rect(0, top, W, areaH);
+          g.clip();
         }
         if (lvl.bgImage) {
           const img = previewImage(lvl.bgImage, again);
