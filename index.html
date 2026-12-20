@@ -5646,11 +5646,12 @@
         text-transform: uppercase;
       }
 
-      body.hide-ui-buttons button,
-      body.hide-ui-buttons .practice-controls,
-      body.hide-ui-buttons .music-notification,
-      body.hide-ui-buttons .top-notification,
-      body.hide-ui-buttons .hud {
+      /* C in a level: nothing on the page but the level itself, so whatever
+         gets added to the body later is hidden too. Only while in a level --
+         no menu can ever be left blank by it. */
+      body.in-game.hide-ui-buttons > *:not(#game-container):not(#boi-texture-defs),
+      body.in-game.hide-ui-buttons #game-container .lv-tag,
+      body.in-game.hide-ui-buttons #game-container .practice-marker {
         display: none !important;
       }
 
@@ -27023,6 +27024,9 @@
         isActive: false,
 
         show(options) {
+          // Once the level is over (a chapter beaten) a popup is the only way
+          // on, so C can't keep it hidden. During play it waits.
+          if (!activeLevelDisplay) showHiddenUi();
           this.queue.push(options);
           if (!this.isActive) {
             this.processQueue();
@@ -40283,11 +40287,21 @@
       var arrows = trackKeys(arrowCodes);
       var activeAnimationFrame = null;
 
+      // Brings back what C hid. True if it was hidden.
+      function showHiddenUi() {
+        const was = document.body.classList.contains("hide-ui-buttons");
+        document.body.classList.remove("hide-ui-buttons");
+        return was;
+      }
+
       // Global Escape Handler
       window.addEventListener("keydown", (e) => {
         if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")
           return;
         if (e.key === "Escape") {
+          // With everything hidden (C) a popup may be waiting unseen: show
+          // it first, rather than closing it unread
+          if (showHiddenUi() && document.querySelector(".popup-overlay")) return;
           // The emote list first, before Escape means leaving the level
           if (emotePanelOpen()) {
             closeEmotePanel();
@@ -40378,9 +40392,7 @@
         }
       });
 
-      window.addEventListener("blur", () => {
-        document.body.classList.remove("hide-ui-buttons");
-      });
+      window.addEventListener("blur", showHiddenUi);
 
       // Gamepad Support
       const reusableInputs = {
@@ -42606,6 +42618,7 @@
       }
 
       function exitToMenu() {
+        showHiddenUi();
         cancelAnimationFrame(activeAnimationFrame);
         activeAnimationFrame = false;
         document.body.classList.remove("in-game");
@@ -46184,6 +46197,7 @@
         if (pageFreshness.stale) setTimeout(() => showReloadForUpdate(), 0);
         if (tabAway.due) setTimeout(reloadIfDue, 0);
         currentMenuView = view;
+        showHiddenUi();
         if (window.BOI_EMBEDDED) embedBridge.onMenu(view, context);
         else setPageLink(pageLinkFor(view, context));
         document.getElementById("main-menu").style.display = "flex";
@@ -60159,6 +60173,6 @@
         });
       })();
     </script>
-    <script src="boi-live.js?v=64"></script>
+    <script src="boi-live.js?v=65"></script>
   </body>
 </html>

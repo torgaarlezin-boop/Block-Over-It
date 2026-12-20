@@ -3940,11 +3940,10 @@
     if (!HIDE_MAPS.length) return notify("HIDE AND SEEK HAS NO MAPS YET");
     if (!hostHideRound()) notify("HIDE AND SEEK NEEDS 2 PLAYERS");
   }
-  // A new round: a seeker and a map, neither the same as last time if there
-  // is another
+  // A new round: any seeker and any map, each time -- the same ones can come
+  // up again
   function hostHideRound() {
     var t = now();
-    var last = room.state.phase === "hide" ? room.state.hs : null;
     var ids = room.members
       .map(function (m) {
         return m.id;
@@ -3953,20 +3952,16 @@
         return playingNow(id, t);
       });
     if (ids.length < 2) return false;
-    var pickFrom = function (list, not) {
-      var rest = list.filter(function (x) {
-        return x !== not;
-      });
-      if (rest.length) list = rest;
+    var pickFrom = function (list) {
       return list[Math.floor(Math.random() * list.length)];
     };
-    var seeker = pickFrom(ids, last ? last.seeker : null);
+    var seeker = pickFrom(ids);
     hostSetState({
       phase: "hide",
       tag: null,
       hs: {
         id: randomId(8),
-        map: pickFrom(Object.keys(HIDE_MAPS).map(Number), room.lastMap),
+        map: pickFrom(Object.keys(HIDE_MAPS).map(Number)),
         seeker: seeker,
         hiders: ids.filter(function (id) {
           return id !== seeker;
@@ -4035,7 +4030,6 @@
       stopPicker();
       clearBanner();
       if (phoneUi()) phoneBoardOpen = false;
-      room.lastMap = hs.map;
       room.hue = Math.floor(Math.random() * HIDE_COLORS.length);
       // Not a campaign level, and a death starts you again at once
       map.data.levelType = "custom";
