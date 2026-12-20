@@ -82,7 +82,7 @@
   // Every round someone at random is the seeker, in a map at random. The
   // others get HIDE_MS to hide while the seeker's screen is covered. A hider
   // can turn into one of the six HIDE_COLORS, which the maps are painted in.
-  // Every REVEAL_MS one hider's colour is told to everyone. Only an admin
+  // Every REVEAL_MS one hider's colour is told to everyone. Only SEC and admins
   // can host it; anyone in the room plays.
   var HIDE_MS = 10000;
   // How long the seeker has, for a map that says nothing else (`mins` in
@@ -3834,7 +3834,7 @@
   }
   function pickMode(m) {
     if (!isHost() || inGame() || (modeNow() === m && room.state.mode === m)) return;
-    if (m === "hide" && !hideAllowed()) return notify("ONLY ADMINS CAN START HIDE AND SEEK");
+    if (m === "hide" && !hideAllowed()) return notify("ONLY SEC MEMBERS CAN START HIDE AND SEEK");
     hostSetState(m === "tag" ? { mode: m } : { mode: m, tag: null });
   }
   // One button for the host: starts the picked mode, or stops it.
@@ -3869,8 +3869,9 @@
   function inGame() {
     return !!room && (room.state.phase === "race" || room.state.phase === "hide");
   }
+  // SEC members and admins (the game's own check, as for its mods)
   function hideAllowed() {
-    return amAdmin();
+    return amAdmin() || (typeof modsAllowed === "function" && modsAllowed());
   }
   function hideWire(hs, t) {
     return {
@@ -3935,7 +3936,7 @@
     if (!isHost()) return;
     if (hideOn()) return hostSetState({ phase: "lobby", hs: null });
     if (inGame()) return;
-    if (!hideAllowed()) return notify("ONLY ADMINS CAN START HIDE AND SEEK");
+    if (!hideAllowed()) return notify("ONLY SEC MEMBERS CAN START HIDE AND SEEK");
     if (!HIDE_MAPS.length) return notify("HIDE AND SEEK HAS NO MAPS YET");
     if (!hostHideRound()) notify("HIDE AND SEEK NEEDS 2 PLAYERS");
   }
