@@ -1699,8 +1699,6 @@ window.SKIN_DEFINITIONS = {
     color: "#ff0000",
     artist: "Torgaar"
   },
-  // SEC Style. Not a monthly SEC pick yet: that needs a
-  // sec_monthly_styles row, which there isn't.
   blockyhitboxneon: {
     name: "Blocky (Neon Blue Hitbox)",
     collection: "Blocky",
@@ -1749,7 +1747,14 @@ window.SKIN_DEFINITIONS = {
     artist: "Torgaar",
     tag: "Camouflage"
   },
-
+  coolguyremastered: {
+    name: 'Cool Guy (Remastered)',
+    collection: "Cool Guy",
+    copies: "N/A",
+    color: "#009fe3",
+    artist: "Torgaar",
+    tag: "OG Season"
+  }
 
 
 
