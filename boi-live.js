@@ -339,6 +339,14 @@
     "#lv-hud .lv-hues{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:none;gap:6px;padding:8px;pointer-events:auto}",
     "#lv-hud .lv-hue{position:relative;width:38px;height:38px;padding:0;border:3px solid #333;border-radius:0;cursor:pointer}",
     "#lv-hud .lv-hue.lv-on{border-color:#fff}",
+    // Found or only watching: look through the seeker's eyes, or your own
+    "#lv-hud .lv-seekview{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:none;background:#335699;border:2px solid #24406f;color:#fff;font:inherit;font-size:13px;font-weight:900;letter-spacing:1px;padding:8px 14px;cursor:pointer;text-transform:uppercase;box-shadow:3px 3px 0 rgba(0,0,0,.35);pointer-events:auto}",
+    "#lv-hud .lv-seekview:hover{border-color:#eee}",
+    "#lv-hud .lv-seekview.lv-on{background:#444;border-color:#333}",
+    "#lv-hud .lv-seekview.lv-up{bottom:100px}",
+    "body.mobile-mode #lv-hud .lv-seekview{bottom:112px}",
+    "body.mobile-mode #lv-hud .lv-seekview.lv-up{bottom:188px}",
+    "@media (max-height:500px){body.mobile-mode #lv-hud .lv-seekview{bottom:10px}body.mobile-mode #lv-hud .lv-seekview.lv-up{bottom:66px}}",
     // The padlock over the colour you can't change
     "#lv-hud .lv-hue svg{display:none;position:absolute;left:50%;bottom:calc(100% + 20px);width:28px;height:32px;margin-left:-14px;pointer-events:none}",
     "#lv-hud .lv-locked .lv-hue{cursor:not-allowed}",
@@ -2213,6 +2221,7 @@
     if (!counting) touchOthers(level, t);
     tagCheck(level, t);
     seekCheck(level, t);
+    aimCamera();
     fitZoom(level, t);
     run.display.drawFrame(step);
     drawRemotes(t, step);
@@ -3448,10 +3457,12 @@
   // `tv`: TV (Remastered) on over the skin, the skin in its screen; `box`
   // is the block's width / height, for where the screen goes.
   function paintRacer(node, skin, st, e, tv, box) {
+    // The Death Animation's red, from when the lava has landed
+    var red = !!e && !st && e.id === "deathanimation" && now() - e.at >= DEATH_FALL_MS;
     var frame = racerFrame(skin, st, e);
     // The TV's screen goes the skin's colour once that picture is made
     var key =
-      skin + "|" + st + "|" + (frame || "") + "|" +
+      skin + "|" + st + (red ? "r" : "") + "|" + (frame || "") + "|" +
       (tv ? box.toFixed(3) + "|" + (typeof tvTintVersion === "number" ? tvTintVersion : 0) : "");
     if (node.lvKey === key) return;
     node.lvKey = key;
@@ -3459,7 +3470,7 @@
       syncSkinCrown(node, !tv && frame && SKIN_FRAMES[skin].crown);
     // A metallic Blocky shines while it is still racing
     if (typeof syncSkinShine === "function")
-      syncSkinShine(node, !tv && !st && skinFx(skin));
+      syncSkinShine(node, !tv && !st && !red && skinFx(skin));
     var s = node.style;
     // A Blocky picture is stretched to the hitbox
     s.backgroundSize =
@@ -3471,7 +3482,7 @@
     if (trail && trail.color) {
       s.backgroundColor = trail.color;
     } else if (colorSkin(skin)) {
-      s.backgroundColor = st === 1 ? "#a04040" : st === 2 ? "#2ecc71" : colorSkin(skin);
+      s.backgroundColor = st === 1 || red ? "#a04040" : st === 2 ? "#2ecc71" : colorSkin(skin);
     } else if (frame) {
       // Its own win and death faces: never tinted
       s.backgroundImage = "url('" + frame + "')";
@@ -3483,8 +3494,9 @@
       s.backgroundColor = "transparent";
       if (st === 2 && !faces && !PLAIN_WIN[skin]) s.filter = WIN_FILTER;
     } else {
-      s.backgroundColor = st === 1 ? "#a04040" : st === 2 ? "#2ecc71" : "#335699";
+      s.backgroundColor = st === 1 || red ? "#a04040" : st === 2 ? "#2ecc71" : "#335699";
     }
+    if (red && s.backgroundImage) s.filter = EMOTE_RED_FILTER;
     if (skin === GHOST_SKIN && !tv) s.opacity = String(GHOST_OPACITY);
     if (typeof syncTvScreen === "function")
       syncTvScreen(node, !!tv, box, st === 1 ? "lost" : st === 2 ? "won" : null, skin);
@@ -3608,14 +3620,18 @@
         n.lvFlipY = flipY;
         n.style.transform = "rotate(" + deg + "deg)" + (flipY ? " scaleY(-1)" : "");
       }
+      // Death Animation: squashed into the ground
+      var squashed = !!pose && pose.squash != null && pose.squash < 1;
       var origin = turned
         ? (pose.rot < 0 ? "left" : "right") + (at.g < 0 ? " top" : " bottom")
-        : "";
+        : squashed
+          ? "center " + (at.g < 0 ? "top" : "bottom")
+          : "";
       if (n.lvOrigin !== origin) {
         n.lvOrigin = origin;
         n.style.transformOrigin = origin;
       }
-      var grow = pose && pose.grow ? String(pose.grow) : "";
+      var grow = squashed ? "1 " + pose.squash.toFixed(3) : pose && pose.grow ? String(pose.grow) : "";
       if (n.lvGrow !== grow) {
         n.lvGrow = grow;
         n.style.scale = grow;
@@ -4088,7 +4104,46 @@
   function zoomHeld(t) {
     if (!hideOn()) return false;
     var hs = room.state.hs;
-    return iSeek() || (t >= seekAt(hs) && !watching(hs, myId));
+    return iSeek() || (t >= seekAt(hs) && !watching(hs, myId)) || seekerViewOn();
+  }
+
+  // Everyone but the seeker (hiders too, user's call) can have the camera
+  // follow the seeker instead of their own block -- SEEKER'S VIEW, or V.
+  // Kept from round to round.
+  function seekerBox() {
+    var hs = room.state.hs;
+    var rm = hs && room.remotes[hs.seeker];
+    return rm && rm.live && rm.box ? rm.box : null;
+  }
+  // (`t` given: only once the seeking has started -- until then the seeker
+  // is under their cover at the start and drawn for nobody)
+  function canSeekerView(t) {
+    if (!hideOn() || !run || run.kind !== "hide") return false;
+    var hs = room.state.hs;
+    if (t !== undefined && t < seekAt(hs)) return false;
+    return !hs.over && hs.seeker !== myId && !!room.knownIds[hs.seeker];
+  }
+  function seekerViewOn() {
+    return !!room.seekView && canSeekerView() && !!seekerBox();
+  }
+  function toggleSeekerView() {
+    if (!canSeekerView()) return;
+    room.seekView = !room.seekView;
+  }
+  // Each frame, before the level is drawn
+  function aimCamera() {
+    var d = run && run.display;
+    if (!d) return;
+    var b = seekerViewOn() ? seekerBox() : null;
+    if (!b) {
+      if (d.cameraTarget) d.cameraTarget = null;
+      return;
+    }
+    var c = d.cameraTarget || (d.cameraTarget = { pos: { x: 0, y: 0 }, size: { x: 0.5, y: 1 } });
+    c.pos.x = b.x;
+    c.pos.y = b.y;
+    c.size.x = b.w;
+    c.size.y = b.h;
   }
   function fitZoom(level, t) {
     if (run.kind !== "hide" || !hideOn()) return;
@@ -4134,6 +4189,12 @@
     });
   }
   window.addEventListener("keydown", function (e) {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !hideOn() || !/^v$/i.test(e.key)) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "")) return;
+    if (typeof emotePanelOpen === "function" && emotePanelOpen()) return;
+    toggleSeekerView();
+  });
+  window.addEventListener("keydown", function (e) {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !hideOn() || !/^[1-6x]$/i.test(e.key)) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "")) return;
     if (typeof emotePanelOpen === "function" && emotePanelOpen()) return;
@@ -4147,10 +4208,19 @@
     var hs = on ? room.state.hs : null;
     var out = on && watching(hs, myId);
     var blind = on && blindNow(t);
-    var mode = on ? hs.id + (out ? "o" : "") + (blind ? "b" : "") + (hueLocked() ? "l" : "") : "";
+    var view = on && seekerViewOn();
+    var mode = on
+      ? hs.id + (out ? "o" : "") + (blind ? "b" : "") + (hueLocked() ? "l" : "") +
+        (canSeekerView(t) ? "c" : "") + (view ? "v" : "")
+      : "";
     if (hud.hideMode !== mode) {
       hud.hideMode = mode;
       hud.hues.style.display = canPickHue() ? "flex" : "none";
+      hud.seekView.style.display = canSeekerView(t) ? "block" : "none";
+      hud.seekView.textContent = view ? "MY VIEW (V)" : "SEEKER'S VIEW (V)";
+      hud.seekView.classList.toggle("lv-on", view);
+      // Above the colour swatches while they show
+      hud.seekView.classList.toggle("lv-up", canPickHue());
       hud.blind.style.display = blind ? "block" : "none";
       paintHues();
     }
@@ -4170,7 +4240,7 @@
     }
     var left = Math.max(0, Math.ceil((seekAt(hs) + seekMs(hs) - t) / 1000));
     return (
-      (hs.seeker === myId ? "SEEK" : out ? "WATCHING" : "STAY HIDDEN") + " · " +
+      (hs.seeker === myId ? "SEEK" : view ? "SEEKER'S VIEW" : out ? "WATCHING" : "STAY HIDDEN") + " · " +
       Math.floor(left / 60) + ":" + ("0" + (left % 60)).slice(-2) + " · " +
       stillHiding(hs).length + " HIDING"
     );
@@ -4801,7 +4871,14 @@
         pickHue(i);
       };
     });
-    [blind, board, label, hues, big, bar].forEach(function (n) {
+    var seekView = el("button", "lv-seekview");
+    seekView.type = "button";
+    seekView.onpointerdown = function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleSeekerView();
+    };
+    [blind, board, label, hues, seekView, big, bar].forEach(function (n) {
       root.appendChild(n);
     });
     document.body.appendChild(root);
@@ -4826,6 +4903,7 @@
       bar: bar,
       blind: blind,
       hues: hues,
+      seekView: seekView,
       hideMode: "",
       note: null,
       boardRows: -1,

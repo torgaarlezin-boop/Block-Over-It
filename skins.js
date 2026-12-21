@@ -413,13 +413,6 @@ window.SKIN_DEFINITIONS = {
     artist: "Torgaar",
     tag: "Shop S1",
   },
-  coolguypristine: {
-    name: "Cool Guy (Pristine)",
-    collection: "Cool Guy",
-    copies: "1/3",
-    color: "#bebcb9",
-    artist: "Torgaar",
-  },
   earthpolluted: {
     name: "Earth (Polluted)",
     collection: "Earth",
@@ -768,7 +761,7 @@ window.SKIN_DEFINITIONS = {
   },
   coolguyalien: {
     name: "Cool Guy (Alien)",
-    copies: "1/4",
+    copies: "N/A",
     collection: "Cool Guy",
     artist: "MidgeMidge22 & Torgaar",
     color: "#7ed957",
@@ -776,7 +769,7 @@ window.SKIN_DEFINITIONS = {
   },
   coolguyalienalternate: {
     name: "Cool Guy (Alien Alternate)",
-    copies: "1/2",
+    copies: "N/A",
     collection: "Cool Guy",
     artist: "MidgeMidge22 & Torgaar",
     color: "#ff751f",
@@ -785,7 +778,7 @@ window.SKIN_DEFINITIONS = {
   },
   coolguyalientraditional: {
     name: "Cool Guy (Alien Traditional)",
-    copies: "1/3",
+    copies: "N/A",
     collection: "Cool Guy",
     artist: "Torgaar & MidgeMidge22",
     color: "#38b6ff",
@@ -819,7 +812,7 @@ window.SKIN_DEFINITIONS = {
 
   skeleton: {
     name: "Skeleton",
-    copies: "1/3",
+    copies: "N/A",
     collection: "Skeleton",
     artist: "Mcdongos",
     color: "#dee7ec",
@@ -827,7 +820,7 @@ window.SKIN_DEFINITIONS = {
   },
   skeletonred: {
     name: "Skeleton (Red)",
-    copies: "1/3",
+    copies: "N/A",
     collection: "Skeleton",
     artist: "Mcdongos",
     color: "#ff3131",
@@ -836,7 +829,7 @@ window.SKIN_DEFINITIONS = {
   },
   skeletonblue: {
     name: "Skeleton (Blue Glow)",
-    copies: "1/3",
+    copies: "N/A",
     collection: "Skeleton",
     artist: "Mcdongos",
     color: "#38b6ff",
@@ -845,7 +838,7 @@ window.SKIN_DEFINITIONS = {
   },
   skeletoninverted: {
     name: "Skeleton (Inverted)",
-    copies: "1/3",
+    copies: "N/A",
     collection: "Skeleton",
     artist: "Mcdongos",
     color: "#000000",
@@ -894,7 +887,7 @@ window.SKIN_DEFINITIONS = {
   },
   clown: {
     name: "Clown",
-    copies: "1/5",
+    copies: "N/A",
     artist: "Torgaar",
     color: "#e0383e",
     blocktober: true,
@@ -1754,6 +1747,87 @@ window.SKIN_DEFINITIONS = {
     color: "#009fe3",
     artist: "Torgaar",
     tag: "OG Season"
+  },
+  dinoremastered: {
+    name: "Dino (Remastered)",
+    collection: "Dino",
+    copies: "N/A",
+    color: "#aefe61",
+    artist: "Torgaar & Mcdongos",
+    tag: "OG Season"
+  },
+  dinorainbow: {
+    name: "Dino (Rainbow)",
+    collection: "Dino",
+    copies: "N/A",
+    color: "#9400ff",
+    artist: "Torgaar & Mcdongos",
+    tag: "OG Season"
+  },
+  cubemouthremastered: {
+    name: "Cubemouth (Remastered)",
+    collection: "Cube Mouth",
+    copies: "N/A",
+    color: "#1101d1",
+    artist: "Torgaar & chairlord",
+    tag: "OG Season"
+  },
+  cubemouthlion: {
+    name: "Cubemouth (Lion)",
+    collection: "Cube Mouth",
+    copies: "N/A",
+    color: "#ffa629",
+    artist: "Torgaar & chairlord",
+    tag: "OG Season"
+  },
+  cubemouthflames: {
+    name: "Cubemouth (Flames)",
+    collection: "Cube Mouth",
+    copies: "N/A",
+    color: "#de2511",
+    artist: "Torgaar & chairlord",
+    tag: "OG Season"
+  },
+  kingbananaog: {
+    name: "King Banana (OG)",
+    copies: "N/A",
+    color: "#f2c94c",
+    artist: "Torgaar",
+    tag: "OG Season"
+  },
+  sunsetremastered: {
+    name: "Sunset (Remastered)",
+    copies: "N/A",
+    color: "#eaee00",
+    artist: "Torgaar & chairlord",
+    tag: "OG Season"
+  },
+  coolguybronze: {
+    name: "Cool Guy (Bronze)",
+    collection: "Cool Guy",
+    copies: "1/1",
+    color: "#cd7f32",
+    artist: "Torgaar",
+    tag: "Blocky Cup",
+    animated: true
+  },
+  coolguysilver: {
+    name: "Cool Guy (Silver)",
+    collection: "Cool Guy",
+    copies: "1/1",
+    color: "#c0c0c0",
+    artist: "Torgaar",
+    tag: "Blocky Cup",
+    animated: true
+  },
+  coolguygold: {
+    name: "Cool Guy (Gold)",
+    collection: "Cool Guy",
+    copies: "1/1",
+    color: "#d4af37",
+    artist: "Torgaar",
+    tag: "Blocky Cup",
+    animated: true
   }
 
 
@@ -1768,9 +1842,6 @@ Object.keys(window.SKIN_DEFINITIONS).forEach(function (id) {
   if (tags.indexOf("Animated") < 0) d.tag = tags.concat("Animated");
 });
 
-// Blocky skins are drawn exactly the hitbox's size, their picture
-// stretched to it. Every other skin keeps its picture's shape, fitted in a
-// box one block wide.
 window.skinFillsHitbox = function (id) {
   var d = window.SKIN_DEFINITIONS[id];
   return !!d && d.collection === "Blocky";
@@ -1786,6 +1857,7 @@ window.ANIMATED_SKINS = [
 window.SKIN_IMAGE_OVERRIDES = {
   coolguytrail: "coolguy.png",
   kingbanana: "kingbanana2.png",
+  kingbananaog: "kingbanana.png",
   dino: "dinoskin.png",
   bluedino: "bluedinoskin.png",
   reddino: "reddinoskin.png",
@@ -1874,6 +1946,9 @@ window.SKIN_FX = {
   blockyhitboxneon: "hitbox-neon",
   coolguycolorchange: "part:coolguycolorchange",
   dinocolorchange: "part:dinocolorchange",
+  coolguygold: "glint:coolguygold.png",
+  coolguysilver: "glint:coolguysilver.png",
+  coolguybronze: "glint:coolguybronze.png",
 };
 window.SKIN_FX_PARTS = {
   coolguycolorchange: "coolguycolorchange-part.png",
@@ -1884,9 +1959,11 @@ window.SKIN_FX_CYCLE_S = 6;
 window.boiSkinFxLayer = function (kind) {
   if (!kind) return null;
   var part = /^part:(.+)$/.exec(kind);
+  // A metal glint over a picture, kept inside its shape
+  var glint = /^glint:(.+)$/.exec(kind);
   if (
     kind !== "hue" && kind !== "hitbox" &&
-    kind !== "hitbox-neon" && !part
+    kind !== "hitbox-neon" && !part && !glint
   )
     return null;
   if (part && !window.SKIN_FX_PARTS[part[1]]) return null;
@@ -1899,13 +1976,23 @@ window.boiSkinFxLayer = function (kind) {
       ".skin-fx-hitbox-neon{box-shadow:inset 0 0 0 1px rgba(0,229,255,.8)}" +
       ".skin-fx-hue{animation:boi-skin-hue var(--fx-cycle) linear infinite}" +
       ".skin-fx-part{background-size:inherit;background-position:inherit;background-repeat:no-repeat;animation:boi-skin-hue-rotate var(--fx-cycle) linear infinite}" +
+      ".skin-fx-glint{overflow:hidden;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}" +
+      ".skin-fx-glint::before{content:'';position:absolute;top:-25%;bottom:-25%;left:0;width:70%;background:linear-gradient(90deg,transparent 0 16%,rgba(255,255,255,.8) 16% 52%,transparent 52% 66%,rgba(255,255,255,.6) 66% 80%,transparent 80%);transform:translateX(-160%) skewX(-25deg);animation:boi-skin-glint 4.5s linear var(--glint-at,0s) infinite}" +
+      "@keyframes boi-skin-glint{0%{transform:translateX(-160%) skewX(-25deg)}13%,100%{transform:translateX(260%) skewX(-25deg)}}" +
+      "@media (prefers-reduced-motion: reduce){.skin-fx-glint::before{animation:none;display:none}}" +
       "@keyframes boi-skin-hue{0%,100%{background-color:#d23c3c}17%{background-color:#e0b030}33%{background-color:#3fb04a}50%{background-color:#2fb3c4}67%{background-color:#335699}83%{background-color:#a23cc8}}" +
       "@keyframes boi-skin-hue-rotate{from{filter:hue-rotate(0deg)}to{filter:hue-rotate(360deg)}}" +
       "@media (prefers-reduced-motion: reduce){.skin-fx-layer{animation-duration:30s!important}}";
     document.head.appendChild(css);
   }
   var el = document.createElement("div");
-  el.className = "skin-fx-layer skin-fx-" + (part ? "part" : kind);
+  el.className = "skin-fx-layer skin-fx-" + (part ? "part" : glint ? "glint" : kind);
+  if (glint) {
+    // On the metal Blockies' own clock, so they all glint together
+    el.style.setProperty("--glint-at", -((performance.now() / 1000) % 4.5) + "s");
+    el.style.webkitMaskImage = el.style.maskImage = "url('" + glint[1] + "')";
+    return el;
+  }
   var cycle = window.SKIN_FX_CYCLE_S;
   el.style.setProperty("--fx-cycle", cycle + "s");
   el.style.animationDelay = -((performance.now() / 1000) % cycle) + "s";
@@ -1992,11 +2079,43 @@ window.AGE_GATED_TAGS = ["Animal Gangsters"];
     if (p) p.remove();
   }
 
+  // Only what was added or changed is looked at here (searching the whole
+  // page on every change made levels with trails and particles lag); the
+  // whole page is still checked every 1.5s.
   var queued = false;
-  function queue() {
-    if (queued) return;
+  var changed = [];
+  function scanSome() {
+    queued = false;
+    var list = changed;
+    changed = [];
+    if (ok || !sel()) return;
+    var s = sel();
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (!el.isConnected) continue;
+      // A level's blocks and trails (the whole-page check every 1.5s still
+      // covers the player)
+      var d = window.activeLevelDisplay;
+      if (d && d.world && d.world.contains(el)) continue;
+      if (el.matches(s)) el.classList.add("boi-age-blur");
+      else if (el.classList.contains("boi-age-blur")) el.classList.remove("boi-age-blur");
+      if (el.firstElementChild) {
+        var els = el.querySelectorAll(s);
+        for (var j = 0; j < els.length; j++) els[j].classList.add("boi-age-blur");
+      }
+    }
+  }
+  function queue(records) {
+    for (var i = 0; i < records.length; i++) {
+      var r = records[i];
+      if (r.type === "attributes") changed.push(r.target);
+      else
+        for (var j = 0; j < r.addedNodes.length; j++)
+          if (r.addedNodes[j].nodeType === 1) changed.push(r.addedNodes[j]);
+    }
+    if (queued || !changed.length) return;
     queued = true;
-    setTimeout(function () { queued = false; scan(); }, 60);
+    setTimeout(scanSome, 60);
   }
   var observer = null, timer = null;
   function stop() {

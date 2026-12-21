@@ -2222,9 +2222,543 @@
         border-color: #eee;
         color: #fff;
       }
+      .event-btn.og {
+        background: #16233b;
+        border-color: #335699;
+        color: #cfe0ff;
+      }
+      .event-btn.og:hover {
+        background: #1e3153;
+        border-color: #eee;
+        color: #fff;
+      }
 
       /* ---- THE CITY (season 3): Blocktober's screen in taxi yellow,
          each reward marked Free or Blockpass ---- */
+      /* ---- OG (season 5): the first levels' own colours -- your block's
+         blue, wall grey, lava red for the Blockpass ---- */
+      .city-view.season-og .bt-count,
+      .city-view.season-og .city-pass {
+        background: #16233b;
+        border-color: #335699;
+      }
+      .city-view.season-og .city-pass.owned {
+        border-color: #2ecc71;
+        background: #10301e;
+      }
+      .city-view.season-og .bt-count-num,
+      .city-view.season-og .bt-card-at,
+      .city-view.season-og .city-season,
+      .city-view.season-og .city-pass-name {
+        color: #fff;
+      }
+      .city-view.season-og .bt-count-num small,
+      .city-view.season-og .bt-count-label,
+      .city-view.season-og .city-season small {
+        color: #8fa9d4;
+      }
+      .city-view.season-og .city-season b {
+        color: #7fa4e6;
+        font-size: 1.3rem;
+      }
+      .city-view.season-og .bt-card.next {
+        border-color: #335699;
+      }
+      .city-view.season-og .bt-card.next .bt-chip,
+      .city-view.season-og .bt-card.reached .bt-chip {
+        background: #335699;
+        color: #fff;
+      }
+      .city-view.season-og .bt-card.passlock .bt-chip {
+        background: #4a120a;
+        color: #ffc9c0;
+      }
+      .city-view.season-og .city-tier.pass {
+        background: #a31c0e;
+        color: #fff;
+      }
+      .city-view.season-og .city-pages .city-page-btn.on {
+        background: #16233b;
+        border-color: #335699;
+        color: #fff;
+      }
+      .city-view.season-og .city-road .bt-pip.lit {
+        background: #335699;
+        border-color: #2a4a7a;
+      }
+      .city-view.season-og .city-road .bt-pip.step.lit {
+        background: #7fa4e6;
+        border-color: #335699;
+      }
+      .city-view.season-og .city-road .bt-pip.lit span {
+        color: #cfe0ff;
+      }
+      /* Blockpass / Quests / Blocky Cup */
+      .og-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+      #main-menu .og-tabs .btn {
+        margin: 0;
+        min-width: 0;
+        padding: 12px 6px;
+      }
+      #main-menu .og-tabs .btn.on {
+        background: #335699;
+        border-color: #2a4a7a;
+        color: #fff;
+      }
+      .og-title {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 14px;
+        font-size: 1.05rem;
+        font-weight: 900;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: #fff;
+      }
+      .og-title small {
+        font-size: 0.7rem;
+        letter-spacing: 1px;
+        color: #8fa9d4;
+      }
+      .og-note {
+        padding: 22px;
+        text-align: center;
+        font-weight: 900;
+        color: #999;
+        background: #161616;
+        border: 3px solid #333;
+      }
+      /* Admins' controls for the preview, in the admin red */
+      .og-preview {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        background: #2a1010;
+        border: 3px dashed #c0392b;
+        padding: 10px 14px;
+        text-align: left;
+      }
+      .og-preview-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.75rem;
+        color: #ffb3a8;
+      }
+      .og-preview-row > b {
+        flex: 0 0 96px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+      .og-preview-row > span {
+        min-width: 150px;
+        color: #fff;
+        font-weight: bold;
+      }
+      #main-menu .og-preview .btn {
+        margin: 0;
+        min-width: 0;
+        min-height: 0;
+        width: auto;
+        padding: 6px 10px;
+        font-size: 0.7rem;
+      }
+      #main-menu .og-preview .btn.on {
+        background: #c0392b;
+        color: #fff;
+      }
+      .og-preview-note {
+        font-size: 0.7rem;
+        line-height: 1.5;
+        color: #d98b80;
+      }
+      .og-preview input {
+        color-scheme: dark;
+        background: #111;
+        color: #fff;
+        border: 2px solid #444;
+        padding: 5px 8px;
+        font: inherit;
+      }
+      /* Quests */
+      .quest-week {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .quest-week.closed .og-title {
+        color: #777;
+      }
+      .quest-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .quest {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        background: #222;
+        border: 3px solid #333;
+        padding: 10px 14px;
+        min-height: 44px;
+      }
+      .quest.done {
+        border-color: #335699;
+      }
+      .quest.paid {
+        border-color: #2ecc71;
+      }
+      .quest-coin {
+        flex: 0 0 40px;
+        height: 40px;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #335699;
+        border: 4px solid #2a4a7a;
+        font-weight: 900;
+        font-size: 0.85rem;
+        color: #fff;
+      }
+      .quest-mid {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        text-align: left;
+      }
+      .quest-name {
+        font-size: 0.85rem;
+        font-weight: bold;
+        color: #fff;
+      }
+      .quest-line {
+        height: 10px;
+        background: #111;
+        border: 2px solid #333;
+      }
+      .quest-line i {
+        display: block;
+        height: 100%;
+        background: #335699;
+      }
+      .quest.paid .quest-line i {
+        background: #2ecc71;
+      }
+      .quest-n {
+        min-width: 70px;
+        text-align: right;
+        font-weight: 900;
+        font-size: 0.85rem;
+        color: #ccc;
+      }
+      #main-menu .quest .btn {
+        margin: 0;
+        min-width: 0;
+        width: auto;
+        padding: 8px 14px;
+        font-size: 0.8rem;
+      }
+      /* Blocky Cup: the schedule */
+      .cup-steps {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .cup-step {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 8px 4px;
+        text-align: center;
+        background: #222;
+        border: 3px solid #333;
+        color: #999;
+        font-size: 0.7rem;
+      }
+      .cup-step b {
+        text-transform: uppercase;
+      }
+      .cup-step i {
+        font-style: normal;
+        white-space: nowrap;
+      }
+      .cup-step.on {
+        background: #335699;
+        border-color: #2a4a7a;
+        color: #fff;
+      }
+      .cup-step.past {
+        color: #666;
+      }
+      .cup-now {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background: #16233b;
+        border: 3px solid #335699;
+        padding: 14px 18px;
+        text-align: left;
+      }
+      .cup-now-text {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .cup-now-text b {
+        font-size: 1.2rem;
+        white-space: pre-wrap;
+        color: #fff;
+      }
+      .cup-now-text span {
+        font-size: 0.8rem;
+        font-weight: bold;
+        color: #a9bfe6;
+      }
+      #main-menu .cup-now .cup-go {
+        margin: 0;
+        min-width: 130px;
+        width: auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: #335699;
+        border-color: #7fa4e6;
+        color: #fff;
+      }
+      #main-menu .cup-now .cup-go:hover {
+        border-color: #eee;
+      }
+      /* A player's line, in the leaderboard and the bracket */
+      .cup-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 28px;
+        padding: 0 8px;
+        background: #222;
+        font-size: 0.75rem;
+        color: #fff;
+      }
+      .cup-row + .cup-row {
+        border-top: 2px solid #333;
+      }
+      .cup-seed {
+        flex: 0 0 18px;
+        text-align: right;
+        color: #888;
+        font-weight: 900;
+      }
+      .cup-name {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        text-align: left;
+        font: inherit;
+        font-weight: bold;
+        color: inherit;
+        background: none;
+        border: 0;
+        padding: 0;
+      }
+      button.cup-name {
+        cursor: pointer;
+      }
+      button.cup-name:hover {
+        text-decoration: underline;
+      }
+      .cup-name.none {
+        color: #666;
+      }
+      .cup-t {
+        font-family: monospace;
+        font-size: 0.75rem;
+        color: #ccc;
+      }
+      .cup-row.me {
+        background: #335699;
+      }
+      .cup-row.me .cup-seed,
+      .cup-row.me .cup-t {
+        color: #fff;
+      }
+      .cup-row.lost {
+        color: #888;
+      }
+      .cup-row.lost .cup-t {
+        color: #777;
+      }
+      .cup-row.me.lost {
+        background: #22324f;
+        color: #b9c9e8;
+      }
+      .cup-row.won .cup-t {
+        color: #2ecc71;
+        font-weight: 900;
+      }
+      .cup-row.won.me .cup-t {
+        color: #fff;
+      }
+      .cup-board {
+        border: 3px solid #333;
+      }
+      /* Where the top 16 ends */
+      .cup-board .cup-row.cut {
+        border-top: 4px solid #de2511;
+      }
+      .cup-scroll {
+        overflow-x: auto;
+      }
+      .cup-bracket {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        min-width: 860px;
+      }
+      .cup-col {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .cup-col-name {
+        padding: 6px 0;
+        margin-right: 22px;
+        text-align: center;
+        font-size: 0.7rem;
+        font-weight: 900;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: #888;
+        border-bottom: 3px solid #333;
+      }
+      .cup-col.now .cup-col-name {
+        color: #fff;
+        border-color: #335699;
+      }
+      .cup-col-slots {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+      }
+      .cup-slot {
+        position: relative;
+        flex: 1 1 0;
+        display: flex;
+        align-items: center;
+        padding: 6px 22px 6px 0;
+      }
+      .cup-match {
+        width: 100%;
+        box-sizing: border-box;
+        min-width: 0;
+        border: 3px solid #333;
+        text-align: left;
+      }
+      /* Lines from a pair of matches to the next round's */
+      .cup-col:not(:nth-child(4)) .cup-slot::after {
+        content: "";
+        position: absolute;
+        right: 10px;
+        width: 12px;
+        height: 50%;
+        box-sizing: border-box;
+        border-right: 3px solid #444;
+      }
+      .cup-col:not(:nth-child(4)) .cup-slot:nth-child(odd)::after {
+        top: calc(50% - 1px);
+        border-top: 3px solid #444;
+      }
+      .cup-col:not(:nth-child(4)) .cup-slot:nth-child(even)::after {
+        bottom: calc(50% - 1px);
+        border-bottom: 3px solid #444;
+      }
+      .cup-col:nth-child(n + 2) .cup-slot::before {
+        content: "";
+        position: absolute;
+        left: -10px;
+        top: calc(50% - 1px);
+        width: 10px;
+        height: 3px;
+        background: #444;
+      }
+      .cup-third {
+        position: absolute;
+        right: 0;
+        bottom: 6px;
+        width: 25%;
+        box-sizing: border-box;
+        padding-right: 22px;
+      }
+      .cup-match-name {
+        padding: 4px 8px;
+        font-size: 0.65rem;
+        font-weight: 900;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: #888;
+        background: #161616;
+        border-bottom: 2px solid #333;
+      }
+      .cup-prize-at {
+        font-size: 0.75rem;
+        font-weight: 900;
+        text-transform: uppercase;
+        color: #fff;
+      }
+      #main-menu .cup-claim {
+        margin: 0;
+        min-width: 0;
+        width: auto;
+        padding: 4px 10px;
+        font-size: 0.7rem;
+      }
+      body.mobile-mode .cup-steps {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      body.mobile-mode #main-menu .og-tabs .btn {
+        font-size: 0.75rem;
+        padding: 12px 2px;
+        white-space: nowrap;
+      }
+      body.mobile-mode .og-preview-row > b {
+        flex-basis: 100%;
+      }
+
+      .city-view.season-og .bt-card.locked .bt-card-at {
+        color: #fff;
+      }
+
+      .city-view .cup-go .city-coin {
+        background: #16233b;
+        border-color: #cfe0ff;
+      }
+      .cup-row .player-skin {
+        width: auto;
+        height: auto;
+      }
+      .cup-row .obj-token,
+      .cup-row .player-skin .obj-token {
+        font-size: 0.8rem;
+        margin: 0;
+        flex-shrink: 0;
+      }
+
       .city-view .bt-count {
         background: #2a230b;
         border-color: #8a6d0b;
@@ -7943,7 +8477,163 @@
           opacity: 0;
         }
       }
+      /* Attention Grabber: plain text arrows in the 67's lettering, in an
+         arc round the block and all pointing at it. They pop in one after
+         another, then beat together: in at the block and a size bigger, and
+         back, twice and a rest. The character points right; `rotate` turns
+         it at the block. --in is how far a beat goes, --sx / --sy the hard
+         shadow, turned back so it falls the same way on every arrow. */
+      .ag-arrow {
+        position: absolute;
+        color: #fff;
+        font-family: monospace;
+        font-weight: 900;
+        font-style: normal;
+        line-height: 1;
+        white-space: pre;
+        text-shadow: var(--sx) var(--sy) 0 #335699;
+        animation:
+          ag-pop 0.16s steps(3, end) calc(var(--k) * 0.05s) backwards,
+          ag-pulse 1.1s 0.5s infinite;
+      }
+      @keyframes ag-pop {
+        from {
+          scale: 0;
+        }
+        to {
+          scale: 1;
+        }
+      }
+      @keyframes ag-pulse {
+        0%,
+        24%,
+        48%,
+        100% {
+          transform: none;
+          animation-timing-function: steps(3, end);
+        }
+        12%,
+        36% {
+          transform: translateX(var(--in)) scale(1.2);
+          animation-timing-function: steps(3, end);
+        }
+      }
+      .emote-pv:not(.play) .ag-arrow {
+        animation: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .ag-arrow {
+          animation: none;
+        }
+      }
       /* Held still: each drop caught at its own point on the way down */
+      /* OG Larp: a flat white speech bubble with a hard dark edge, sized in
+         em by layOutOgLarp. Its holder is a point over the block's head. */
+      .ogl-bubble {
+        position: absolute;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: max-content;
+        padding: 0.45em 0.7em;
+        background: #fff;
+        border: 0.22em solid #111;
+        color: #111;
+        font-family: "Courier New", Courier, monospace;
+        font-weight: 900;
+        line-height: 1.15;
+        white-space: nowrap;
+        transform: translate(-50%, -100%);
+        transform-origin: 50% 100%;
+        animation: ogl-pop 0.16s steps(3, end) backwards;
+      }
+      .ogl-bubble.under {
+        transform: translate(-50%, 0);
+      }
+      .ogl-tail {
+        position: absolute;
+        left: 50%;
+        top: 100%;
+        width: 0.72em;
+        height: 0.6em;
+        box-sizing: border-box;
+        margin-left: -0.36em;
+        background: #fff;
+        border: 0.22em solid #111;
+        border-top: 0;
+      }
+      .ogl-bubble.under .ogl-tail {
+        top: auto;
+        bottom: 100%;
+        border-top: 0.22em solid #111;
+        border-bottom: 0;
+      }
+      @keyframes ogl-pop {
+        from {
+          opacity: 0;
+        }
+      }
+      /* Death Animation: the level's lava block */
+      .da-lava {
+        position: absolute;
+        background: #de2511;
+        box-sizing: border-box;
+      }
+      .emote-pv.deathanimation.play .da-lava {
+        animation: da-card-lava 2.6s infinite;
+      }
+      .emote-pv.deathanimation.play .emote-pv-block {
+        transform-origin: center bottom;
+        animation: da-card-block 2.6s infinite;
+      }
+      @keyframes da-card-lava {
+        0%,
+        12% {
+          translate: 0 0;
+          animation-timing-function: cubic-bezier(0.6, 0.04, 0.98, 0.335);
+        }
+        24% {
+          translate: 0 calc(var(--da) * 0.35);
+          animation-timing-function: linear;
+        }
+        62%,
+        92% {
+          translate: 0 calc(var(--da) * 1.35);
+        }
+        92.01%,
+        100% {
+          translate: 0 0;
+        }
+      }
+      @keyframes da-card-block {
+        0%,
+        23.9% {
+          scale: 1 1;
+          filter: none;
+        }
+        24% {
+          scale: 1 1;
+          animation-timing-function: linear;
+          filter: brightness(0) saturate(100%) invert(80%) sepia(46%) saturate(4073%) hue-rotate(306deg) brightness(60%) contrast(128%);
+        }
+        62%,
+        92% {
+          scale: 1 0;
+          filter: brightness(0) saturate(100%) invert(80%) sepia(46%) saturate(4073%) hue-rotate(306deg) brightness(60%) contrast(128%);
+        }
+        92.01%,
+        100% {
+          scale: 1 1;
+          filter: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .ogl-bubble,
+        .emote-pv.deathanimation.play .emote-pv-block,
+        .emote-pv.deathanimation.play .da-lava {
+          animation: none;
+        }
+      }
       /* To Up (ToBreaker skins only): the skin's own arm.png steps out of
          the body's side, then a shorter piece of it steps up from the fist
          -- a thumbs up. Laid out by layOutToUp. */
@@ -18757,6 +19447,9 @@
       // view for every season; `city` holds the season on screen.
       const CITY_START = new Date("2026-11-01T07:00:00Z");
       const BLOCKYDAYS_START = new Date("2026-12-02T08:00:00Z");
+      // OG: the whole of January 2027, Los Angeles time
+      const OG_START = new Date("2027-01-01T08:00:00Z");
+      const OG_END = new Date("2027-02-01T08:00:00Z");
       // The City Boost: 1 Dec 2026, midnight to midnight in Los Angeles,
       // 2x progress
       const CITY_BOOST = {
@@ -18851,6 +19544,49 @@
           ],
         },
       ];
+      // OG: Cool Guy (Remastered) comes with the Blockpass (step 0)
+      const OG_PAGES = [
+        {
+          from: 0,
+          rewards: [
+            { at: 0, skin: "coolguyremastered" },
+            { at: 10, skin: "dinoremastered" },
+            { at: 15, coins: 5, free: true },
+            { at: 25, skin: "rainbowmonsterremastered" },
+            { at: 30, coins: 5, free: true },
+            { at: 40, item: "loading:est2026" },
+            { at: 45, coins: 5, free: true },
+            { at: 55, item: "environment:og" },
+            { at: 60, coins: 10, free: true },
+            { at: 70, item: "emote:deathanimation" },
+            { at: 75, coins: 10 },
+            { at: 80, skin: "cubemouthremastered" },
+          ],
+        },
+        {
+          from: 80,
+          rewards: [
+            { at: 100, skin: "bluedino" },
+            { at: 110, item: "loading:ogsummer" },
+            { at: 120, skin: "kingbananaog" },
+            { at: 130, coins: 5 },
+            { at: 140, skin: "reddino" },
+            { at: 150, coins: 5 },
+            { at: 160, item: "emote:oglarp" },
+            { at: 170, coins: 10 },
+            { at: 180, skin: "sunsetremastered" },
+          ],
+        },
+        {
+          from: 180,
+          name: "Extra",
+          rewards: [
+            { at: 220, skin: "cubemouthlion" },
+            { at: 260, skin: "dinorainbow" },
+            { at: 300, skin: "cubemouthflames" },
+          ],
+        },
+      ];
       function makeSeason(s) {
         s.pages.forEach((p) => (p.end = p.rewards[p.rewards.length - 1].at));
         s.rewards = s.pages.flatMap((p) => p.rewards);
@@ -18879,8 +19615,21 @@
           title: "Blockydays",
           number: 4,
           start: BLOCKYDAYS_START,
+          end: OG_START,
           startsText: "Starts 2 Dec",
           pages: BLOCKYDAYS_PAGES,
+        }),
+        // Season 5, all of January (the same times are in boi_seasons).
+        // `tabs`: its page is three -- Blockpass, Quests, Blocky Cup.
+        makeSeason({
+          key: "og",
+          title: "OG",
+          number: 5,
+          start: OG_START,
+          end: OG_END,
+          startsText: "Starts 1 Jan",
+          pages: OG_PAGES,
+          tabs: true,
         }),
       ];
       function seasonByKey(key) {
@@ -19250,6 +19999,8 @@
                     ? S.title + " hasn't started yet."
                     : res.reason === "over"
                       ? S.title + " is over."
+                      : res.reason === "invalid" && S.undated
+                        ? S.title + " isn't in the database yet (og_season_setup.sql)."
                       : "The Blockpass couldn't be bought just now. Nothing was taken.",
                 () => {},
               );
@@ -19331,6 +20082,12 @@
           "</div>"
         );
       }
+      // "STARTS IN 02D 05H ...", or that there is no date yet
+      function seasonStartsIn(s) {
+        return s.undated
+          ? "NO START DATE YET"
+          : "STARTS IN " + seasonClockText(s.start.getTime() - seasonNow());
+      }
       // Admins, at the top of the page while the next season hasn't
       // started: a bar to preview it (the whole page, the event button and
       // the snow, as players will see it) and to come back
@@ -19345,8 +20102,8 @@
           (on ? "Previewing " : "Admin preview: ") + escapeHtml(upcoming.title) +
           "</div>" +
           '<div class="city-boost-sub">Season ' + upcoming.number + " &middot; only admins see this</div>" +
-          '<div class="city-boost-clock" data-preview-clock>STARTS IN ' +
-          seasonClockText(upcoming.start.getTime() - seasonNow()) + "</div>" +
+          '<div class="city-boost-clock" data-preview-clock>' +
+          seasonStartsIn(upcoming) + "</div>" +
           '<button type="button" class="btn admin-btn" data-season-preview="' + upcoming.key + '">' +
           (on
             ? "BACK TO " + escapeHtml(liveSeason().title.toUpperCase())
@@ -19363,6 +20120,13 @@
         const progress = ready ? Math.min(city.progress, S.goal) : 0;
         const pass = ready && city.pass;
         const snowy = S.key === "blockydays";
+        // OG's Quests and Blocky Cup take the place of the Blockpass
+        if (S.tabs && ogTab !== "pass")
+          return (
+            seasonPreviewHTML() +
+            ogTabsHTML() +
+            (ogTab === "quests" ? questsHTML() : cupHTML())
+          );
         // One page at a time: its own stretch of the line and its rewards
         const pageIndex = Math.min(
           pages.length - 1,
@@ -19462,6 +20226,7 @@
 
         return (
           seasonPreviewHTML() +
+          (S.tabs ? ogTabsHTML() : "") +
           '<div class="bt-head">' +
           '<div class="bt-count">' +
           '<div class="bt-count-num">' +
@@ -19475,7 +20240,7 @@
               : "Level Blue Coins") +
           "</div></div>" +
           '<div class="city-season">Season ' + S.number +
-          (snowy ? "<b>" + escapeHtml(S.title) + "</b>" : "") +
+          (S.key !== "city" ? "<b>" + escapeHtml(S.title) + "</b>" : "") +
           (seasonStarted(S) ? "" : "<small>" + S.startsText + " (admins only)</small>") +
           "</div>" +
           passBox +
@@ -19498,7 +20263,7 @@
           // your block standing on it where you have got to (at its start or
           // end when you are on another page)
           '<div class="city-street">' +
-          (snowy ? "" : citySkylineSVG()) +
+          (snowy ? "" : S.key === "og" ? ogSceneSVG() : citySkylineSVG()) +
           '<div class="city-road">' +
           '<div class="city-walker" style="left:calc(8px + (100% - 16px) * ' +
           (onPage / span).toFixed(4) +
@@ -19511,7 +20276,7 @@
           Math.max(page.from, Math.min(progress, page.end)) + '">' + line + "</div>" +
           "</div></div>" +
           '<div class="bt-rewards city-rewards" style="--cols:' +
-          (page.rewards.length % 5 === 0 ? 5 : page.rewards.length < 5 ? page.rewards.length : 6) +
+          (page.rewards.length % 5 === 0 || page.rewards.length === 9 ? 5 : page.rewards.length < 5 ? page.rewards.length : 6) +
           '">' + cards + "</div></div>" +
           (pageIndex === pages.length - 1 && S.more
             ? '<div class="city-more">' + escapeHtml(S.more) + "</div>"
@@ -19666,12 +20431,14 @@
         if (!view) return;
         const S = activeSeason();
         view.classList.toggle("season-blockydays", S.key === "blockydays");
+        view.classList.toggle("season-og", S.key === "og");
         const subtitle = document.getElementById("menu-subtitle");
         if (subtitle && currentMenuView === "city") subtitle.textContent = S.title.toUpperCase();
         if (S.key === "blockydays") addSnowfall();
         else removeSnowfall();
         view.innerHTML = cityHTML();
         playCosmeticOnHover(view, ".bt-card");
+        if (S.tabs) ogDrawn(view);
       }
 
       // Every second while the page is open: the boost's clock, and a
@@ -19701,8 +20468,8 @@
         const nextClock = document.querySelector("#city-view [data-preview-clock]");
         const upcoming = nextSeason();
         if (nextClock && upcoming)
-          nextClock.textContent =
-            "STARTS IN " + seasonClockText(upcoming.start.getTime() - seasonNow());
+          nextClock.textContent = seasonStartsIn(upcoming);
+        ogTick();
       }
 
       function renderCity(container) {
@@ -19729,6 +20496,7 @@
         view.addEventListener("click", (e) => {
           if (e.target.closest("[data-city-buy]")) return buyBlockpass();
           if (e.target.closest("[data-present-open]")) return openPresentCrate();
+          if (ogClick(e)) return;
           const previewBtn = e.target.closest("[data-season-preview]");
           if (previewBtn) {
             const key = previewBtn.dataset.seasonPreview;
@@ -19786,12 +20554,1042 @@
         if (!currentUser) return;
         (async () => {
           if (activeSeason().key === "blockydays") loadPresents();
+          loadOgTab();
           await loadCity();
           if (currentMenuView !== "city") return;
           drawCity();
           // Steps reached before opening it, or whose payout was cut off
           if (cityDue().length) claimCityRewards();
         })();
+      }
+
+      // ---- OG (season 5): BLOCKPASS / QUESTS / BLOCKY CUP --------------------
+      // The season's page is three; the Blockpass is the page every season
+      // has (cityHTML), the other two are below.
+      let ogTab = "pass";
+      const OG_TABS = [
+        { key: "pass", name: "BLOCKPASS" },
+        { key: "quests", name: "QUESTS" },
+        { key: "cup", name: "BLOCKY CUP" },
+      ];
+      // Admins looking at the season before it starts: Quests and the Cup
+      // run on made-up data, and nothing is paid, charged or saved
+      function ogPreviewing() {
+        return !seasonStarted(activeSeason());
+      }
+      function ogTabsHTML() {
+        return (
+          '<div class="og-tabs">' +
+          OG_TABS.map(
+            (t) =>
+              '<button type="button" class="btn' + (t.key === ogTab ? " on" : "") +
+              '" data-og-tab="' + t.key + '">' + t.name + "</button>",
+          ).join("") +
+          "</div>"
+        );
+      }
+      // Over the Blockpass: a stretch of an old level, in its own blocks
+      let ogScene = null;
+      function ogSceneSVG() {
+        if (ogScene) return ogScene;
+        const B = 22;
+        const rows = [
+          "                                              ",
+          "         o                          o         ",
+          "        xxx        o               xxx     o  ",
+          "                  xxx      o              xxx ",
+          "  xx                      xxx   xx            ",
+        ];
+        let blocks = "";
+        rows.forEach((row, y) => {
+          [...row].forEach((c, x) => {
+            if (c === "x")
+              blocks +=
+                '<rect x="' + x * B + '" y="' + y * B + '" width="' + B + '" height="' + B +
+                '" fill="#444"/><rect x="' + x * B + '" y="' + y * B + '" width="' + B +
+                '" height="3" fill="#333"/>';
+            else if (c === "o")
+              blocks +=
+                '<rect x="' + (x * B + 5) + '" y="' + (y * B + 6) +
+                '" width="12" height="12" fill="#c2c828"/><rect x="' + (x * B + 7) + '" y="' +
+                (y * B + 8) + '" width="8" height="8" fill="#e2e838"/>';
+          });
+        });
+        ogScene =
+          '<svg class="city-skyline" viewBox="0 0 ' + rows[0].length * B + " " + rows.length * B +
+          '" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges" aria-hidden="true">' +
+          blocks + "</svg>";
+        return ogScene;
+      }
+      // A reward's picture on its card, as the Blockpass draws it
+      function ogStageHTML(r) {
+        if (r.skin)
+          return (
+            '<div class="shop-card-stage bt-stage"' + viewSkinAttr(r.skin) +
+            '><div class="shop-card-preview" style="' + shopSkinPreviewCSS(r.skin) +
+            '"></div><div class="skin-platform"></div></div>'
+          );
+        if (r.item)
+          return itemStageHTML(r.item, 46).replace("shop-card-stage", "shop-card-stage bt-stage");
+        return (
+          '<div class="shop-card-stage bt-stage"><div class="bt-coin">' + r.coins +
+          '</div><div class="skin-platform"></div></div>'
+        );
+      }
+      // A server call of these pages: its answer, or why there is none
+      // ("setup": og_season_setup.sql hasn't been run)
+      async function ogRpc(name, args) {
+        if (!_supabase || !currentUser) return { ok: false, reason: "error" };
+        try {
+          const { data, error } = await _supabase.rpc(
+            name,
+            Object.assign({ p_username: currentUser }, args || {}),
+          );
+          if (error) {
+            if (error.code === "PGRST202" || error.code === "42883")
+              return { ok: false, reason: "setup" };
+            checkSessionError(error);
+            return { ok: false, reason: "error" };
+          }
+          return data || { ok: false, reason: "error" };
+        } catch (e) {
+          return { ok: false, reason: "error" };
+        }
+      }
+      // What a claim paid, said the way the Blockpass says it
+      async function ogPaid(user, r, res, title, why, source) {
+        if (r.coins) {
+          const paid = res.coins || 0;
+          blueCoinWallet.balance =
+            typeof res.balance === "number" ? res.balance : blueCoinWallet.balance + paid;
+          updateBlueCoinDisplays();
+          showAppPopup(() => showBlueCoinReward(title, paid, why));
+        } else if (r.skin) {
+          await grantOwnSkin(r.skin);
+          if (currentUser === user)
+            showAppPopup(() => showSkinUnlock(r.skin, why, { title }));
+        } else if (r.item) {
+          const got = await grantCosmetic(r.item, source);
+          if (got === "ok" && currentUser === user)
+            showAppPopup(() => showCosmeticUnlock(r.item, why, { title }));
+        }
+      }
+      function redrawOg() {
+        if (currentMenuView === "city" && activeSeason().tabs && ogTab !== "pass") drawCity();
+      }
+
+      // ---- QUESTS ---------------------------------------------------------
+      // Placeholders for now: three a week, a new week unlocked every seven
+      // days of the season. An unlocked quest stays until the season ends
+      // and counts from the moment its week opened. The same list is in the
+      // quests table (og_season_setup.sql), which is what pays.
+      // kind: coins (level Blue Coins), campaign / custom (just those),
+      // days (days you collected one on, Los Angeles calendar).
+      const QUEST_WEEK_MS = 7 * 86400000;
+      const OG_QUESTS = [
+        { id: "w1a", week: 1, kind: "coins", goal: 10, coins: 5 },
+        { id: "w1b", week: 1, kind: "campaign", goal: 5, coins: 3 },
+        { id: "w1c", week: 1, kind: "days", goal: 3, coins: 5 },
+        { id: "w2a", week: 2, kind: "coins", goal: 15, coins: 5 },
+        { id: "w2b", week: 2, kind: "custom", goal: 5, coins: 3 },
+        { id: "w2c", week: 2, kind: "days", goal: 4, coins: 5 },
+        { id: "w3a", week: 3, kind: "coins", goal: 20, coins: 8 },
+        { id: "w3b", week: 3, kind: "campaign", goal: 10, coins: 5 },
+        { id: "w3c", week: 3, kind: "days", goal: 5, coins: 5 },
+        { id: "w4a", week: 4, kind: "coins", goal: 25, coins: 10 },
+        { id: "w4b", week: 4, kind: "custom", goal: 10, coins: 5 },
+        { id: "w4c", week: 4, kind: "days", goal: 6, coins: 8 },
+      ];
+      function questName(q) {
+        return q.kind === "campaign"
+          ? "Collect " + q.goal + " Blue Coins in the Campaign"
+          : q.kind === "custom"
+            ? "Collect " + q.goal + " Blue Coins in Custom Levels"
+            : q.kind === "days"
+              ? "Collect a Blue Coin on " + q.goal + " different days"
+              : "Collect " + q.goal + " Blue Coins in levels";
+      }
+      const quests = { user: null, list: null, busy: null, failed: null };
+      const questPreview = { week: 1, done: false, claimed: new Set(), rows: null, user: null };
+      // [{ id, week, kind, goal, coins, progress, claimed, opens }]
+      function questList() {
+        if (!ogPreviewing()) return quests.user === currentUser ? quests.list : null;
+        const now = seasonNow();
+        const p = questPreview;
+        return OG_QUESTS.map((q) => {
+          // As if the season had started `week` weeks ago, less three days
+          const opens = now - (p.week - q.week) * QUEST_WEEK_MS - 4 * 86400000;
+          const rows = (p.user === currentUser && p.rows) || [];
+          const mine = rows.filter((r) => r.at >= opens && r.at <= now);
+          const progress =
+            q.kind === "days"
+              ? new Set(mine.map((r) => r.day)).size
+              : mine.filter((r) => q.kind === "coins" || r.kind === q.kind).length;
+          return Object.assign({}, q, {
+            opens: new Date(opens).toISOString(),
+            progress: p.done && opens <= now ? q.goal : progress,
+            claimed: p.claimed.has(q.id),
+          });
+        });
+      }
+      async function loadQuests() {
+        const user = currentUser;
+        if (!user || !_supabase) return;
+        if (ogPreviewing()) {
+          // Your own last weeks of coins stand in for the season's
+          const from = new Date(seasonNow() - 4 * QUEST_WEEK_MS).toISOString();
+          const { data, error } = await _supabase
+            .from("bluecoin_claims")
+            .select("level_key, created_at")
+            .eq("username", user)
+            .gte("created_at", from)
+            .or("level_key.like.campaign:%,level_key.like.custom:%")
+            .limit(1000);
+          if (error || currentUser !== user) return;
+          questPreview.user = user;
+          questPreview.rows = (data || []).map((r) => ({
+            at: Date.parse(r.created_at),
+            kind: r.level_key.split(":")[0],
+            day: new Date(r.created_at).toLocaleDateString("en-CA", {
+              timeZone: "America/Los_Angeles",
+            }),
+          }));
+        } else {
+          const res = await ogRpc("boi_quests_state");
+          if (currentUser !== user) return;
+          quests.user = user;
+          quests.failed = res.ok ? null : res.reason;
+          if (res.ok) quests.list = res.quests;
+        }
+        redrawOg();
+      }
+      async function claimQuest(id) {
+        const q = (questList() || []).find((x) => x.id === id);
+        if (!q || q.claimed || q.progress < q.goal || quests.busy) return;
+        if (ogPreviewing()) {
+          questPreview.claimed.add(id);
+          redrawOg();
+          return showPopup(
+            "PREVIEW",
+            "This quest would pay " + q.coins + " Blue Coins. Nothing was paid.",
+            () => {},
+          );
+        }
+        const user = currentUser;
+        quests.busy = id;
+        redrawOg();
+        const res = await ogRpc("boi_quest_claim", { p_quest: id });
+        quests.busy = null;
+        if (currentUser !== user) return;
+        if (res.ok) await ogPaid(user, q, res, "QUESTS", questName(q) + ".", "quest:" + id);
+        else if (res.reason !== "already")
+          showPopup("QUESTS", "This couldn't be claimed just now.", () => {});
+        loadQuests();
+      }
+      function questsHTML() {
+        if (!currentUser) return '<div class="og-note">Sign in to take part</div>';
+        const list = questList();
+        const now = seasonNow();
+        let html = "";
+        if (ogPreviewing())
+          html +=
+            '<div class="og-preview"><div class="og-preview-row"><b>It is</b>' +
+            [1, 2, 3, 4]
+              .map(
+                (w) =>
+                  '<button type="button" class="btn admin-btn' +
+                  (questPreview.week === w ? " on" : "") +
+                  '" data-quest-week="' + w + '">WEEK ' + w + "</button>",
+              )
+              .join("") +
+            '</div><div class="og-preview-row"><b>Progress</b>' +
+            '<button type="button" class="btn admin-btn' + (questPreview.done ? "" : " on") +
+            '" data-quest-done="0">YOUR REAL COINS</button>' +
+            '<button type="button" class="btn admin-btn' + (questPreview.done ? " on" : "") +
+            '" data-quest-done="1">ALL DONE</button></div></div>';
+        if (!list)
+          return (
+            html + '<div class="og-note">' +
+            (quests.failed ? "Quests can't be loaded just now" : "Loading...") + "</div>"
+          );
+        const weeks = [...new Set(list.map((q) => q.week))].sort((a, b) => a - b);
+        return (
+          html +
+          weeks
+            .map((w) => {
+              const mine = list.filter((q) => q.week === w);
+              const opens = Date.parse(mine[0].opens);
+              const open = opens <= now;
+              return (
+                '<div class="quest-week' + (open ? "" : " closed") + '">' +
+                '<div class="og-title">Week ' + w +
+                (open
+                  ? ""
+                  : '<small>Unlocks in <span data-og-clock="' + opens + '">' +
+                    seasonClockText(opens - now) + "</span></small>") +
+                "</div>" +
+                (open
+                  ? '<div class="quest-list">' +
+                    mine
+                      .map((q) => {
+                        const n = Math.min(q.progress, q.goal);
+                        const done = n >= q.goal;
+                        return (
+                          '<div class="quest' +
+                          (q.claimed ? " paid" : done ? " done" : "") +
+                          '"><div class="quest-coin">' + q.coins + "</div>" +
+                          '<div class="quest-mid"><div class="quest-name">' +
+                          escapeHtml(questName(q)) +
+                          '</div><div class="quest-line"><i style="width:' +
+                          ((n / q.goal) * 100).toFixed(1) + '%"></i></div></div>' +
+                          (q.claimed
+                            ? '<div class="quest-n">Claimed</div>'
+                            : done
+                              ? '<button type="button" class="btn" data-quest-claim="' + q.id + '"' +
+                                (quests.busy ? " disabled" : "") + ">CLAIM</button>"
+                              : '<div class="quest-n">' + n + "/" + q.goal + "</div>") +
+                          "</div>"
+                        );
+                      })
+                      .join("") +
+                    "</div>"
+                  : "") +
+                "</div>"
+              );
+            })
+            .join("")
+        );
+      }
+
+      // ---- BLOCKY CUP -------------------------------------------------------
+      // 40 Blue Coins to enter (free with SEC). A week of sign-ups; Round 1,
+      // everyone's best time on one level; then the fastest 16 in a bracket,
+      // a new level each round, best time in the pair goes on. The two who
+      // lose the semifinals race for third place during the final. All of it
+      // is kept and decided on the server (og_season_setup.sql); the
+      // rounds' lengths are there too (blocky_cup_rounds).
+      const CUP_PRICE = 40;
+      const CUP_STAGES = [
+        { key: "signup", name: "Sign-ups", days: 7 },
+        { key: "r1", name: "Round 1", days: 6, round: 1 },
+        { key: "r16", name: "Round of 16", days: 5, round: 2 },
+        { key: "qf", name: "Quarterfinals", days: 5, round: 3 },
+        { key: "sf", name: "Semifinals", days: 4, round: 4 },
+        { key: "final", name: "Final", days: 4, round: 5 },
+      ];
+      const CUP_PRIZES = [
+        { key: "r16", name: "Round of 16", coins: 30 },
+        { key: "qf", name: "Round of 8", item: "emote:attentiongrabber" },
+        { key: "sf", name: "Round of 4", coins: 100 },
+        { key: "third", name: "3rd place", skin: "coolguybronze" },
+        { key: "second", name: "2nd place", skin: "coolguysilver" },
+        { key: "first", name: "1st place", skin: "coolguygold" },
+      ];
+      // Who meets who in the Round of 16, by seed, top to bottom
+      const CUP_PAIRS = [
+        [1, 16], [8, 9], [5, 12], [4, 13], [6, 11], [3, 14], [7, 10], [2, 15],
+      ];
+      // Until the rounds have their own levels, the preview plays this one
+      const CUP_SAMPLE_LEVEL = {
+        gravity: 27,
+        visualTitle: "Cup Preview",
+        plan: [
+          "                                            ",
+          "                                            ",
+          "                                            ",
+          "                                            ",
+          "                                            ",
+          "                                            ",
+          "                                o           ",
+          "                     o         xxx          ",
+          "                    xxx   xx                ",
+          "            o                          o    ",
+          "           xxx                        xxx   ",
+          "  @   x                                     ",
+          "  xxxxx                                     ",
+          "                                            ",
+          "                                            ",
+          "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+        ],
+      };
+      // { starts, stage, ends, entered, entrants, board:[{u,ms}],
+      //   matches:[{stage,slot,a,b,sa,sb,ta,tb,winner}], levels:{round:name},
+      //   claimed:[], best } -- the server's, or the preview's
+      const cup = { user: null, data: null, failed: null, busy: false };
+      const cupPreview = { stage: "signup", path: "first", entered: false, best: {}, ends: 0 };
+      const CUP_PATHS = [
+        { key: "none", name: "NOT IN IT" },
+        { key: "out", name: "OUT IN ROUND 1" },
+        { key: "r16", name: "TOP 16" },
+        { key: "qf", name: "TOP 8" },
+        { key: "fourth", name: "4TH" },
+        { key: "third", name: "3RD" },
+        { key: "second", name: "2ND" },
+        { key: "first", name: "1ST" },
+      ];
+      function cupTime(ms) {
+        if (ms == null) return "--:--.---";
+        const p = (n, l) => String(n).padStart(l, "0");
+        return (
+          p(Math.floor(ms / 60000), 2) + ":" + p(Math.floor(ms / 1000) % 60, 2) + "." +
+          p(Math.floor(ms) % 1000, 3)
+        );
+      }
+      function cupStageIndex(key) {
+        const i = CUP_STAGES.findIndex((s) => s.key === key);
+        return i === -1 ? CUP_STAGES.length : i; // "over"
+      }
+
+      // The preview's cup: 29 made-up players and you, always the same ones,
+      // you getting as far as the admin picked. Your runs in it are real.
+      function cupPreviewData() {
+        const P = cupPreview;
+        const at = cupStageIndex(P.stage);
+        const you = currentUser;
+        const wins = { r16: 0, qf: 1, fourth: 2, third: 2, second: 3, first: 4 }[P.path];
+        const inIt = at === 0 ? P.entered : P.path !== "none";
+        // Your place in Round 1: 5th, or 20th when that is as far as you get
+        const mySeed = P.path === "none" ? 0 : P.path === "out" ? 20 : 5;
+        const name = (seed) =>
+          seed === mySeed ? you : "Racer " + String(seed).padStart(2, "0");
+        const time = (round, seed) =>
+          Math.round(7400 + round * 260 + seed * 155 + confettiRand(seed, 40 + round) * 140);
+        let board = [];
+        if (at >= 1) {
+          for (let s = 1; s <= 30; s++) {
+            if (s === mySeed && at === 1) continue;
+            board.push({ u: name(s), ms: time(1, s) });
+          }
+          // While Round 1 is on, your own runs decide
+          if (at === 1 && inIt && P.best[1]) board.push({ u: you, ms: P.best[1] });
+          board.sort((a, b) => a.ms - b.ms);
+        }
+        const matches = [];
+        let field = CUP_PAIRS.map((p) => p.slice());
+        const play = (stage, slot, pair) => {
+          const s = stage === "third" ? "final" : stage;
+          const i = cupStageIndex(s);
+          const round = CUP_STAGES[i].round;
+          const [a, b] = pair;
+          // The better seed wins, but for one upset (10 over 7) and you
+          let win = a < b ? a : b;
+          if (a === 7 && b === 10) win = 10;
+          if (pair.includes(mySeed)) {
+            const other = a === mySeed ? b : a;
+            const need = { r16: 1, qf: 2, sf: 3, final: 4 }[stage];
+            win = (stage === "third" ? P.path === "third" : wins >= need) ? mySeed : other;
+          }
+          const lose = win === a ? b : a;
+          const now = i === at;
+          const fast = time(round, 1 + confettiRand(slot * 3 + round, 7) * 6);
+          const gap = 60 + Math.round(confettiRand(slot * 5 + round, 8) * 700);
+          const t = { [win]: fast, [lose]: fast + gap };
+          if (now && pair.includes(mySeed)) t[mySeed] = P.best[round] || null;
+          matches.push({
+            stage, slot, a: name(a), b: name(b), sa: a, sb: b, ta: t[a], tb: t[b],
+            winner: now ? null : name(win),
+          });
+          return [win, lose];
+        };
+        ["r16", "qf", "sf", "final"].forEach((stage) => {
+          if (at < cupStageIndex(stage)) return;
+          const res = field.map((pair, slot) => play(stage, slot, pair));
+          if (stage === "sf" && at >= cupStageIndex("final"))
+            play("third", 0, [res[0][1], res[1][1]]);
+          const next = [];
+          for (let k = 0; k + 1 < res.length; k += 2) next.push([res[k][0], res[k + 1][0]]);
+          field = next;
+        });
+        return {
+          stage: P.stage,
+          starts: null,
+          ends: at < CUP_STAGES.length ? P.ends : null,
+          entered: inIt,
+          entrants: at === 0 && !P.entered ? 29 : 30,
+          board,
+          matches,
+          claimed: [...(P.claimed || [])],
+        };
+      }
+      function cupData() {
+        if (ogPreviewing()) return cupPreviewData();
+        return cup.data;
+      }
+      // The pair you are racing in now, if you are in one
+      function cupMyMatch(c) {
+        const me = currentUser;
+        return (
+          c.matches.find(
+            (m) =>
+              (m.stage === c.stage || (c.stage === "final" && m.stage === "third")) &&
+              (m.a === me || m.b === me),
+          ) || null
+        );
+      }
+      // The prizes you have reached
+      function cupReached(c) {
+        const me = currentUser;
+        const got = new Set();
+        if (!me) return got;
+        c.matches.forEach((m) => {
+          if (m.a !== me && m.b !== me) return;
+          if (m.stage === "r16" || m.stage === "qf" || m.stage === "sf") got.add(m.stage);
+          if (m.stage === "final" && m.winner) got.add(m.winner === me ? "first" : "second");
+          if (m.stage === "third" && m.winner === me) got.add("third");
+        });
+        return got;
+      }
+      async function loadCup() {
+        const user = currentUser;
+        if (!_supabase) return;
+        if (user) await loadSecStatus();
+        const res = await ogRpc("boi_cup_state");
+        if (currentUser !== user) return;
+        cup.user = user;
+        cup.failed = res.ok ? null : res.reason;
+        if (res.ok) cup.data = res;
+        redrawOg();
+      }
+      function enterCup() {
+        if (!currentUser) return openLoginModal();
+        const free = secMember();
+        if (ogPreviewing()) {
+          cupPreview.entered = true;
+          if (cupPreview.path === "none") cupPreview.path = "first";
+          redrawOg();
+          return;
+        }
+        if (cup.busy) return;
+        if (!free && gameCoins() < CUP_PRICE)
+          return showPopup(
+            "BLOCKY CUP",
+            "Entering costs " + CUP_PRICE + " Blue Coins. You have " + gameCoins() + ".",
+            () => {},
+          );
+        showConfirmPopup(
+          "BLOCKY CUP",
+          free
+            ? "Enter the Blocky Cup? It's free for you as an SEC member."
+            : "Enter the Blocky Cup for " + CUP_PRICE + " Blue Coins?",
+          async () => {
+            const user = currentUser;
+            cup.busy = true;
+            redrawOg();
+            const res = await ogRpc("boi_cup_enter");
+            cup.busy = false;
+            if (currentUser !== user) return;
+            if (typeof res.balance === "number") {
+              blueCoinWallet.balance = res.balance;
+              noteHoliday(res);
+              updateBlueCoinDisplays();
+            }
+            if (!res.ok && res.reason !== "already")
+              showPopup(
+                "BLOCKY CUP",
+                res.reason === "short"
+                  ? "Not enough Blue Coins."
+                  : res.reason === "closed"
+                    ? "Sign-ups are closed."
+                    : "You couldn't be entered just now. Nothing was taken.",
+                () => {},
+              );
+            loadCup();
+          },
+        );
+      }
+      // A round's level: the one set for it, else (preview) the sample
+      async function cupLevel(round) {
+        const res = await ogRpc("boi_cup_level", { p_round: round });
+        if (res.ok && res.data) return expandLevelData(res.data);
+        return ogPreviewing() ? CUP_SAMPLE_LEVEL : null;
+      }
+      let cupRun = null; // the run being played: { round, preview, best, rival }
+      async function playCup() {
+        const c = cupData();
+        const stage = c && CUP_STAGES[cupStageIndex(c.stage)];
+        if (!stage || !stage.round || cup.busy) return;
+        cup.busy = true;
+        redrawOg();
+        const level = await cupLevel(stage.round);
+        cup.busy = false;
+        redrawOg();
+        if (currentMenuView !== "city") return;
+        if (!level)
+          return showPopup("BLOCKY CUP", "The level couldn't be opened just now.", () => {});
+        const m = cupMyMatch(c);
+        const mine = m
+          ? m.a === currentUser ? m.ta : m.tb
+          : (c.board.find((r) => r.u === currentUser) || {}).ms;
+        cupRun = {
+          user: currentUser,
+          round: stage.round,
+          preview: ogPreviewing(),
+          best: mine || null,
+          rival: m
+            ? { name: m.a === currentUser ? m.b : m.a, ms: m.a === currentUser ? m.tb : m.ta }
+            : null,
+        };
+        currentGameMode = "cup";
+        startGameLevel(level, -1, "custom");
+      }
+      // Over the level: your best this round, and the time to beat
+      function showCupBest() {
+        const el = document.getElementById("highscore-display");
+        if (!el || !cupRun) return;
+        el.style.display = "block";
+        el.innerText =
+          "BEST: " + cupTime(cupRun.best) +
+          (cupRun.rival && cupRun.rival.name
+            ? " | " + cupRun.rival.name.toUpperCase() + ": " + cupTime(cupRun.rival.ms)
+            : "");
+      }
+      // A finished run. Only your best counts, so a slower one isn't sent.
+      async function cupRunDone(ms) {
+        const run = cupRun;
+        if (!run || !(ms > 0) || (run.best && ms >= run.best)) return;
+        if (run.preview) {
+          run.best = ms;
+          cupPreview.best[run.round] = ms;
+          showTopNotification("NEW BEST " + cupTime(ms));
+          return;
+        }
+        const before = run.best;
+        run.best = ms;
+        showCupBest();
+        const res = await ogRpc("boi_cup_submit", { p_round: run.round, p_ms: ms });
+        if (cupRun !== run || currentUser !== run.user) return;
+        if (res.ok) showTopNotification("NEW BEST " + cupTime(ms));
+        else {
+          if (run.best === ms) run.best = before;
+          showTopNotification(
+            res.reason === "closed" ? "THIS ROUND IS OVER" : "THAT RUN COULDN'T BE SAVED",
+          );
+        }
+        showCupBest();
+      }
+      async function claimCupPrize(key) {
+        const c = cupData();
+        const prize = CUP_PRIZES.find((p) => p.key === key);
+        if (!c || !prize || cup.busy || !cupReached(c).has(key) || c.claimed.includes(key)) return;
+        const why = "For reaching " + prize.name + " in the Blocky Cup.";
+        const won = "For finishing in " + prize.name + " in the Blocky Cup.";
+        const say = prize.skin ? won : why;
+        if (ogPreviewing()) {
+          (cupPreview.claimed = cupPreview.claimed || new Set()).add(key);
+          redrawOg();
+          // What players will see; nothing is given
+          if (prize.coins)
+            return showPopup(
+              "PREVIEW",
+              prize.name + " would pay " + prize.coins + " Blue Coins. Nothing was paid.",
+              () => {},
+            );
+          const name = cityRewardName(prize);
+          return showPopup(
+            "PREVIEW",
+            prize.name + " would give " + name + ". Nothing was given.",
+            () => {},
+          );
+        }
+        const user = currentUser;
+        cup.busy = true;
+        redrawOg();
+        const res = await ogRpc("boi_cup_claim", { p_prize: key });
+        cup.busy = false;
+        if (currentUser !== user) return;
+        if (res.ok) await ogPaid(user, prize, res, "BLOCKY CUP", say, "cup:" + key);
+        else if (res.reason !== "already")
+          showPopup("BLOCKY CUP", "This couldn't be claimed just now.", () => {});
+        loadCup();
+      }
+
+      // --- the page
+      function cupPlayerHTML(name) {
+        if (!name) return '<span class="cup-name none">-</span>';
+        const known = !ogPreviewing() || name === currentUser;
+        return (
+          (known
+            ? '<span data-cup-skin="' + escapeHtml(name) + '"></span>'
+            : skinTokenHTML(
+                ["default", "coolguy", "dinoskin", "cubemouth", "sunset"][
+                  Number(name.slice(-2)) % 5
+                ],
+              )) +
+          (known
+            ? '<button type="button" class="cup-name" data-cup-user="' + escapeHtml(name) + '">' +
+              escapeHtml(name) + "</button>"
+            : '<span class="cup-name">' + escapeHtml(name) + "</span>")
+        );
+      }
+      function cupMatchHTML(m, label) {
+        const me = currentUser;
+        const row = (u, seed, t) =>
+          '<div class="cup-row' +
+          (m && m.winner ? (m.winner === u ? " won" : " lost") : "") +
+          (u && u === me ? " me" : "") +
+          '"><span class="cup-seed">' + (seed || "") + "</span>" +
+          (m && !u && m.winner ? '<span class="cup-name none">Bye</span>' : cupPlayerHTML(u)) +
+          '<span class="cup-t">' + (u && t != null ? cupTime(t) : "") + "</span></div>";
+        return (
+          '<div class="cup-match">' +
+          (label ? '<div class="cup-match-name">' + label + "</div>" : "") +
+          row(m && m.a, m && m.sa, m && m.ta) +
+          row(m && m.b, m && m.sb, m && m.tb) +
+          "</div>"
+        );
+      }
+      function cupBracketHTML(c) {
+        const get = (stage, slot) => c.matches.find((m) => m.stage === stage && m.slot === slot);
+        const col = (stage, n) => {
+          const s = CUP_STAGES[cupStageIndex(stage)];
+          let slots = "";
+          for (let k = 0; k < n; k++)
+            slots += '<div class="cup-slot">' + cupMatchHTML(get(stage, k)) + "</div>";
+          return (
+            '<div class="cup-col' + (c.stage === stage ? " now" : "") + '">' +
+            '<div class="cup-col-name">' + s.name + '</div><div class="cup-col-slots">' + slots +
+            "</div></div>"
+          );
+        };
+        return (
+          '<div class="og-title">Bracket</div><div class="cup-scroll"><div class="cup-bracket">' +
+          col("r16", 8) + col("qf", 4) + col("sf", 2) + col("final", 1) +
+          '<div class="cup-third">' + cupMatchHTML(get("third", 0), "Third place") + "</div>" +
+          "</div></div>"
+        );
+      }
+      function cupBoardHTML(c) {
+        if (!c.board.length)
+          return '<div class="og-title">Round 1</div><div class="og-note">No times yet</div>';
+        return (
+          '<div class="og-title">Round 1' +
+          (c.stage === "r1" ? "<small>Top 16 continue</small>" : "") +
+          '</div><div class="cup-board">' +
+          c.board
+            .map(
+              (r, i) =>
+                '<div class="cup-row' + (i >= 16 ? " lost" : "") +
+                (r.u === currentUser ? " me" : "") + (i === 16 ? " cut" : "") +
+                '"><span class="cup-seed">' + (i + 1) + "</span>" + cupPlayerHTML(r.u) +
+                '<span class="cup-t">' + cupTime(r.ms) + "</span></div>",
+            )
+            .join("") +
+          "</div>"
+        );
+      }
+      // What you can do now: enter, play, or just where you stand
+      function cupNowHTML(c) {
+        const at = cupStageIndex(c.stage);
+        const stage = CUP_STAGES[at];
+        const box = (big, small, btn) =>
+          '<div class="cup-now"><div class="cup-now-text"><b>' + big + "</b>" +
+          (small ? "<span>" + small + "</span>" : "") + "</div>" + (btn || "") + "</div>";
+        const players = c.entrants + (c.entrants === 1 ? " player" : " players");
+        if (c.stage === "soon") return box("Not started yet", "");
+        if (c.stage === "signup") {
+          if (c.entered) return box("You're in", players + ". Round 1 starts when sign-ups close.");
+          const free = secMember();
+          return box(
+            "Sign-ups are open",
+            players,
+            '<button type="button" class="btn cup-go" data-cup-enter' +
+              (cup.busy ? " disabled" : "") + ">" +
+              (free
+                ? "ENTER (FREE WITH SEC)"
+                : "ENTER FOR " + CUP_PRICE + ' <span class="city-coin"></span>') +
+              "</button>",
+          );
+        }
+        if (at >= CUP_STAGES.length) {
+          const win = (c.matches.find((m) => m.stage === "final") || {}).winner;
+          return box(win ? escapeHtml(win) + " won the Blocky Cup" : "The Blocky Cup is over", "");
+        }
+        const playBtn =
+          '<button type="button" class="btn cup-go" data-cup-play' +
+          (cup.busy ? " disabled" : "") + ">" + (cup.busy ? "..." : "PLAY") + "</button>";
+        if (stage.key === "r1") {
+          if (!c.entered) return box("Round 1 is on", players + ". Sign-ups are closed.");
+          const i = c.board.findIndex((r) => r.u === currentUser);
+          return box(
+            i === -1 ? "Speedrun" : "#" + (i + 1) + "  " + cupTime(c.board[i].ms),
+            i === -1
+              ? "Infinite Plays. Get a fast enough score to continue."
+              : i < 16
+                ? "In the top 16 right now"
+                : "Beat " + cupTime(c.board[15].ms) + " to get into the top 16",
+            playBtn,
+          );
+        }
+        const m = cupMyMatch(c);
+        if (!m)
+          return box(
+            stage.name + (stage.key === "r16" ? " is on" : stage.key === "final" ? " is on" : " are on"),
+            c.entered ? "You're out" : "",
+          );
+        const left = m.a === currentUser;
+        const foe = left ? m.b : m.a;
+        const mine = left ? m.ta : m.tb;
+        const theirs = left ? m.tb : m.ta;
+        if (!foe) return box("No opponent", "You go straight on", "");
+        return box(
+          (m.stage === "third" ? "Third place: you" : "You") + " vs " + escapeHtml(foe),
+          "You " + cupTime(mine) + " &nbsp; " + escapeHtml(foe) + " " + cupTime(theirs),
+          playBtn,
+        );
+      }
+      function cupPrizesHTML(c) {
+        const reached = cupReached(c);
+        return (
+          '<div class="og-title">Rewards</div><div class="bt-rewards" style="--cols:6">' +
+          CUP_PRIZES.map((p) => {
+            const paid = c.claimed.includes(p.key);
+            const got = reached.has(p.key);
+            return (
+              '<div class="bt-card ' + (paid ? "paid" : got ? "reached" : "locked") + '"' +
+              (p.skin || p.item ? ' style="' + skinCardVarsCSS(p.skin || p.item) + '"' : "") +
+              '><div class="cup-prize-at">' + p.name + "</div>" + ogStageHTML(p) +
+              '<div class="bt-card-name">' + escapeHtml(cityRewardName(p)) + "</div>" +
+              (got && !paid
+                ? '<button type="button" class="btn cup-claim" data-cup-claim="' + p.key + '"' +
+                  (cup.busy ? " disabled" : "") + ">CLAIM</button>"
+                : '<div class="bt-chip">' + (paid ? "Claimed" : "Locked") + "</div>") +
+              "</div>"
+            );
+          }).join("") +
+          "</div>"
+        );
+      }
+      function cupPreviewHTML() {
+        const P = cupPreview;
+        const btn = (on, attr, key, name) =>
+          '<button type="button" class="btn admin-btn' + (on ? " on" : "") + '" ' + attr + '="' +
+          key + '">' + name.toUpperCase() + "</button>";
+        return (
+          '<div class="og-preview"><div class="og-preview-row"><b>It is</b>' +
+          CUP_STAGES.concat([{ key: "over", name: "Over" }])
+            .map((s) => btn(P.stage === s.key, "data-cup-stage", s.key, s.name))
+            .join("") +
+          "</div>" +
+          (P.stage === "signup"
+            ? ""
+            : '<div class="og-preview-row"><b>You finish</b>' +
+              CUP_PATHS.map((p) => btn(P.path === p.key, "data-cup-path", p.key, p.name)).join("") +
+              "</div>") +
+          '<div class="og-preview-note">The other players are made up. PLAY really runs' +
+          " (a sample level until a round has its own), and your times count in here. Nothing is" +
+          " charged, paid or saved.</div></div>"
+        );
+      }
+      function cupHTML() {
+        const preview = ogPreviewing();
+        const c = cupData();
+        const tools = preview ? cupPreviewHTML() : "";
+        const setup = currentUser && currentUserIsAdmin ? cupSetupHTML() : "";
+        if (!c)
+          return (
+            '<div class="og-note">' +
+            (!currentUser
+              ? "Sign in to take part"
+              : cup.failed
+                ? "The Blocky Cup can't be loaded just now"
+                : "Loading...") +
+            "</div>" + setup
+          );
+        const at = cupStageIndex(c.stage);
+        const showBracket = at >= cupStageIndex("r16");
+        return (
+          tools +
+          '<div class="cup-steps">' +
+          CUP_STAGES.map(
+            (s, i) =>
+              '<div class="cup-step' +
+              (c.stage === "soon" ? "" : i === at ? " on" : i < at ? " past" : "") + '"><b>' +
+              s.name + "</b><span>" +
+              (i === at && c.ends
+                ? '<i data-og-clock="' + c.ends + '">' + seasonClockText(c.ends - seasonNow()) + "</i>"
+                : i < at && c.stage !== "soon"
+                  ? "Finished"
+                  : s.days + " days") +
+              "</span></div>",
+          ).join("") +
+          "</div>" +
+          cupNowHTML(c) +
+          (showBracket ? cupBracketHTML(c) : "") +
+          (at >= 1 && c.stage !== "soon" ? cupBoardHTML(c) : "") +
+          cupPrizesHTML(c) +
+          setup
+        );
+      }
+
+      // --- admins: when it starts and what each round is played on
+      const cupSetup = { info: null, levels: null, failed: null };
+      function cupSetupHTML() {
+        const I = cupSetup.info;
+        return (
+          '<div class="og-preview cup-setup"><div class="og-preview-row"><b>Cup setup</b>' +
+          (I
+            ? '<input type="datetime-local" id="cup-start" value="' +
+              escapeHtml(I.starts ? cupLocalInput(I.starts) : "") + '">' +
+              '<button type="button" class="btn admin-btn" data-cup-start>SET SIGN-UPS START</button>'
+            : "<span>" +
+              (cupSetup.failed === "setup"
+                ? "Needs the season's database setup (og_season_setup.sql)"
+                : cupSetup.failed
+                  ? "Couldn't be loaded"
+                  : "Loading...") +
+              "</span>") +
+          "</div>" +
+          (I
+            ? CUP_STAGES.filter((s) => s.round)
+                .map(
+                  (s) =>
+                    '<div class="og-preview-row"><b>' + s.name + "</b><span>" +
+                    escapeHtml(I.levels[s.round] || "No level yet") +
+                    '</span><div data-cup-level="' + s.round + '"></div></div>',
+                )
+                .join("")
+            : "") +
+          "</div>"
+        );
+      }
+      function cupLocalInput(iso) {
+        const d = new Date(iso);
+        return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      }
+      async function loadCupSetup() {
+        if (!currentUser || !currentUserIsAdmin) return;
+        const [res, rows] = await Promise.all([ogRpc("boi_cup_setup"), fetchEditorLevels()]);
+        cupSetup.failed = res.ok ? null : res.reason;
+        cupSetup.info = res.ok ? res : null;
+        cupSetup.levels = rows || [];
+        redrawOg();
+      }
+      async function setCupStart() {
+        const v = (document.getElementById("cup-start") || {}).value;
+        const when = v ? new Date(v) : null;
+        if (when && isNaN(when)) return;
+        const send = async () => {
+          const res = await ogRpc("boi_cup_set_start", { p_at: when && when.toISOString() });
+          if (!res.ok)
+            showPopup(
+              "BLOCKY CUP",
+              res.reason === "running"
+                ? "The cup has players in it, so its start can't be changed."
+                : "That couldn't be saved.",
+              () => {},
+            );
+          loadCupSetup();
+        };
+        showConfirmPopup(
+          "BLOCKY CUP",
+          when ? "Open sign-ups on " + when.toLocaleString() + "?" : "Take the start date away?",
+          send,
+        );
+      }
+      async function setCupLevel(round, id) {
+        const row = (cupSetup.levels || []).find((l) => String(l.id) === String(id));
+        if (!row) return;
+        const res = await ogRpc("boi_cup_set_level", {
+          p_round: round,
+          p_name: row.name || "Level",
+          p_data: row.data,
+        });
+        if (!res.ok)
+          showPopup(
+            "BLOCKY CUP",
+            res.reason === "running"
+              ? "That round has times on it already, so its level can't be changed."
+              : "That couldn't be saved.",
+            () => {},
+          );
+        loadCupSetup();
+      }
+
+      // --- shared by the three pages
+      function loadOgTab() {
+        if (!currentUser || !activeSeason().tabs) return;
+        if (ogTab === "quests") loadQuests();
+        if (ogTab === "cup") {
+          if (ogPreviewing()) loadSecStatus().then(redrawOg);
+          else loadCup();
+          loadCupSetup();
+        }
+      }
+      // After the page is drawn: the parts that are live nodes
+      function ogDrawn(view) {
+        view.querySelectorAll("[data-cup-skin]").forEach((el) => {
+          el.replaceWith(playerSkinNode(el.dataset.cupSkin));
+        });
+        view.querySelectorAll("[data-cup-level]").forEach((el) => {
+          const round = Number(el.dataset.cupLevel);
+          const rows = cupSetup.levels || [];
+          if (!rows.length) return;
+          el.appendChild(
+            makeBlockDropdown(
+              [{ value: "", label: "CHOOSE A LEVEL" }].concat(
+                rows.map((l) => ({ value: String(l.id), label: l.name || "Untitled" })),
+              ),
+              "",
+              (id) => id && setCupLevel(round, id),
+            ),
+          );
+        });
+      }
+      function ogClick(e) {
+        const on = (attr) => e.target.closest("[" + attr + "]");
+        let b;
+        if ((b = on("data-og-tab"))) {
+          ogTab = b.dataset.ogTab;
+          drawCity();
+          loadOgTab();
+        } else if ((b = on("data-quest-claim"))) claimQuest(b.dataset.questClaim);
+        else if ((b = on("data-quest-week"))) {
+          questPreview.week = Number(b.dataset.questWeek);
+          questPreview.claimed.clear();
+          drawCity();
+        } else if ((b = on("data-quest-done"))) {
+          questPreview.done = b.dataset.questDone === "1";
+          questPreview.claimed.clear();
+          drawCity();
+        } else if (on("data-cup-enter")) enterCup();
+        else if (on("data-cup-play")) playCup();
+        else if ((b = on("data-cup-claim"))) claimCupPrize(b.dataset.cupClaim);
+        else if ((b = on("data-cup-stage"))) {
+          setCupPreviewStage(b.dataset.cupStage);
+          drawCity();
+        } else if ((b = on("data-cup-path"))) {
+          cupPreview.path = b.dataset.cupPath;
+          cupPreview.claimed = null;
+          drawCity();
+        } else if (on("data-cup-start")) setCupStart();
+        else if ((b = on("data-cup-user"))) openUserProfile(b.dataset.cupUser, "city");
+        else return false;
+        return true;
+      }
+      function setCupPreviewStage(key) {
+        const s = CUP_STAGES[cupStageIndex(key)];
+        cupPreview.stage = key;
+        // Part of the way through it
+        cupPreview.ends = s ? seasonNow() + s.days * 86400000 * 0.6 : 0;
+        cupPreview.claimed = null;
+        if (key === "signup") cupPreview.entered = false;
+      }
+      setCupPreviewStage("signup");
+      // With cityTick, every second: the clocks; one that runs out reads
+      // the page's state again
+      function ogTick() {
+        if (!activeSeason().tabs || ogTab === "pass") return;
+        const now = seasonNow();
+        let over = false;
+        document.querySelectorAll("#city-view [data-og-clock]").forEach((el) => {
+          const left = Number(el.dataset.ogClock) - now;
+          el.textContent = seasonClockText(left);
+          if (left <= 0) over = true;
+        });
+        if (over && !ogPreviewing() && now - (ogTick.read || 0) > 5000) {
+          ogTick.read = now;
+          loadOgTab();
+        }
       }
 
       // ---- PRESENT CRATES (Blockydays) --------------------------------------
@@ -29005,7 +30803,13 @@
         function tick() {
           const now = performance.now();
           const key = frameCycleAt(SKIN_IDLE_CYCLE, now);
-          if (!document.hidden) {
+          // In a level only a popup can show a menu skin (the search
+          // below walks the whole page)
+          const covered =
+            activeLevelDisplay &&
+            typeof overLevelOpen === "function" &&
+            !overLevelOpen();
+          if (!document.hidden && !covered) {
             document.querySelectorAll(sel).forEach((el) => {
               if (el.closest(".actor, .lv-racer, .frame-flick")) return;
               const bg = el.style.backgroundImage;
@@ -29304,6 +31108,10 @@
         };
         const scan = (root) => {
           if (root.nodeType !== 1) return;
+          // A level's blocks and trails come and go all the time and never
+          // carry the marker (the player's shine is put on by syncActors)
+          const d = activeLevelDisplay;
+          if (d && d.world && d.world.contains(root)) return;
           if (root.matches(SEL)) give(root);
           root.querySelectorAll(SEL).forEach(give);
         };
@@ -33513,6 +35321,7 @@
         // Timer start for Speedrun/Deathrun
         if (
           (currentGameMode === "speedrun" ||
+            currentGameMode === "cup" ||
             currentGameMode === "deathrun" ||
             currentGameMode === "chapter_speedrun" ||
             currentGameMode === "impossible") &&
@@ -33732,11 +35541,13 @@
           if (
             !this.actors.some((actor) => actor.type == "coin" && !actor.fake)
           ) {
-            if (currentGameMode === "speedrun") {
+            if (currentGameMode === "speedrun" || currentGameMode === "cup") {
               if (gameTimerStart > 0) {
                 speedrunEndTime = Date.now(); // Immediate stop
                 gameTimer = speedrunEndTime - gameTimerStart;
                 gameTimerRunning = false;
+                // In at once, so leaving during the win doesn't lose it
+                if (currentGameMode === "cup") cupRunDone(gameTimer);
               }
             }
             this.status = "won";
@@ -36085,6 +37896,15 @@
         return hosts;
       }
 
+      // A popup or the crate reveal is open (the only things that can show
+      // skins over a level). Live lists, so asking costs nothing -- this is
+      // asked many times a second while a level runs.
+      const popupOverlays = document.getElementsByClassName("popup-overlay");
+      function overLevelOpen() {
+        if (popupOverlays.length) return true;
+        const reveal = document.getElementById("crate-reveal");
+        return !!reveal && reveal.classList.contains("visible");
+      }
       function tickScreenReflections() {
         const now = performance.now();
         if (now - screenReflectAt < SCREEN_REFLECT_MS) return;
@@ -36093,11 +37913,7 @@
         // every block in it; the player's own mirrors are drawn by
         // syncSkinReflection. Only a popup or the crate reveal can show a
         // skin on top of a level.
-        if (
-          activeLevelDisplay &&
-          !document.querySelector(".popup-overlay, #crate-reveal.visible")
-        )
-          return;
+        if (activeLevelDisplay && !overLevelOpen()) return;
 
         const hosts = screenReflectHosts();
         // Trying a different skin on swaps the picture without rebuilding the
@@ -37164,9 +38980,15 @@
               !this.level.watchSkin &&
               tvOverlayOn();
             // Metallic Blockies shine until they go red or green
+            // An emote's pose (see EMOTES), used further down; one that
+            // turns the block red stops the shine as dying does
+            const pose = actor.bfPose || emotePoseFor(this, actor);
             syncSkinShine(
               el,
-              !tvOn && this.level.status == null && skinFx(skin),
+              !tvOn &&
+                this.level.status == null &&
+                !(pose && pose.red) &&
+                skinFx(skin),
             );
 
             if (TRAIL_SKINS[skin] && TRAIL_SKINS[skin].color) {
@@ -37337,8 +39159,14 @@
 
             // An emote's pose (see EMOTES): lifted, or toppled over its
             // back corner. Upside down it is the same, mirrored.
-            const pose = actor.bfPose || emotePoseFor(this, actor);
             if (pose) {
+              // The Death Animation's red: the plain block's own, a tint on
+              // a picture
+              if (pose.red) {
+                if (plainSkinColor(skin) || skin === "default")
+                  el.style.backgroundColor = "#a04040";
+                else el.style.filter = EMOTE_RED_FILTER;
+              }
               if (pose.lift) visualY += flipY ? pose.lift : -pose.lift;
               if (pose.dx) visualX += pose.dx;
               // Grown from its middle, so moved to keep its feet where they were
@@ -37359,8 +39187,15 @@
               el.style.transform =
                 "rotate(" + (flipY ? -pose.spin : pose.spin) + "deg)" +
                 (flipY ? " scaleY(-1)" : "");
+            // Death Animation: shorter, down to the ground
+            const squashed = !!pose && pose.squash != null && pose.squash < 1;
+            if (squashed) el.style.transformOrigin = "center " + (flipY ? "top" : "bottom");
             // Tongue Shake: bigger (the crown, a child, too)
-            const grow = pose && pose.grow ? String(pose.grow) : "";
+            const grow = squashed
+              ? "1 " + pose.squash.toFixed(3)
+              : pose && pose.grow
+                ? String(pose.grow)
+                : "";
             if (el.style.scale !== grow) el.style.scale = grow;
           }
 
@@ -37616,7 +39451,10 @@
         if (!this.viewSize || this.viewSize.retry) this.measureView();
         var width = this.viewSize.w;
         var height = this.viewSize.h;
-        var player = this.level.player;
+        // What the camera follows: your block, or something else's box
+        // (LIVE's Hide and Seek: the seeker's, when you watch through
+        // their eyes)
+        var player = this.cameraTarget || this.level.player;
 
         var targetX, targetY;
         if (player) {
@@ -38276,6 +40114,8 @@
         inthedark: { name: "In The Dark", color: "#000000", blocktober: true },
         // The default skin, small and crossed out, over your head
         nodefaults: { name: "No Defaults", color: "#6b1d1d" },
+        // Arrows all round the block, pointing at it and pulsing
+        attentiongrabber: { name: "Attention Grabber", color: "#c22f2f" },
         // A jump with a flip at the top, the words under you, and you land
         // on them, rubbing them out as you come down
         givemetuff: { name: "Give Me Tuff", color: "#1f5f7a", tag: ["Icons", "Bigtopia"] },
@@ -38309,6 +40149,11 @@
         snowedout: { name: "Snowed Out", color: "#5b8db8", tag: "Blockydays" },
         buildasnowman: { name: "Build a Snowman", color: "#3f7fae", tag: "Blockydays" },
         presenttower: { name: "Present Tower", color: "#1f6b3a", tag: "Blockydays" },
+        // OG (season 5) Blockpass rewards. OG Larp: a speech bubble over you
+        // (OGLARP_LINES). Death Animation: a lava block drops on you, you go
+        // red and squash into the ground under it, as you do when you die.
+        oglarp: { name: "OG Larp", color: "#335699", tag: "OG Season" },
+        deathanimation: { name: "Death Animation", color: "#7a1c10", tag: "OG Season" },
         // Box balloons let go from beside you, floating up and away. The
         // colourful ones go up into a sky; one colour's own colour is a
         // darker shade of it, so the balloons still stand out.
@@ -38337,6 +40182,7 @@
         inthedark: true,
         balloons: true,
         nodefaults: true,
+        attentiongrabber: true,
         givemetuff: true,
         toup: true,
         smokepeanut: true,
@@ -38345,6 +40191,8 @@
         snowedout: true,
         buildasnowman: true,
         presenttower: true,
+        oglarp: true,
+        deathanimation: true,
       };
       Object.keys(EMOTE_DEFINITIONS).forEach((id) => {
         if (EMOTE_DRAWN[emoteBase(id)]) EMOTE_DRAWN[id] = true;
@@ -38445,6 +40293,14 @@
       const CONFETTI_SPREAD = 1;
       const CONFETTI_UP = 1.1;
       const CONFETTI_SIZE = 0.1;
+      // Attention Grabber: how many arrows there are from one side of the
+      // block over its head to the other, and in a level and on a card: how
+      // big they are, the gap over the block's head, and how much further out
+      // than that the sides are, so the arc is round and none overlap (blocks)
+      const AG_COUNT = 7;
+      const AG_SIZE = [0.5, 0.34];
+      const AG_GAP = [0.32, 0.16];
+      const AG_SIDE = 0.19;
       // GG: how high each small jump goes and how long it takes, and when the
       // second one starts (the Gs land at the top of each, see .emote-gg)
       const GG_HOP = 0.3;
@@ -38701,6 +40557,11 @@
             '<div class="itd-eyes second"><i></i><i></i></div>';
         } else if (id === "nodefaults") {
           el.innerHTML = '<div class="emote-nodef"><div class="emote-nodef-skin"></div></div>';
+        } else if (id === "attentiongrabber") {
+          let html = "";
+          for (let k = 0; k < AG_COUNT; k++)
+            html += '<i class="ag-arrow" style="--k:' + k + '">\u2192</i>';
+          el.innerHTML = html;
         } else if (id === "givemetuff") {
           el.innerHTML = '<div class="emote-tuff">' + TUFF_TEXT + "</div>";
         } else if (id === "toup") {
@@ -38740,6 +40601,13 @@
           let html = "";
           for (let k = 0; k < PT_COUNT; k++) html += '<i class="pt-present" style="--k:' + k + '"></i>';
           el.innerHTML = html;
+        } else if (id === "oglarp") {
+          el.innerHTML =
+            '<div class="ogl-bubble">' +
+            OGLARP_LINES.map((l) => "<span>" + l + "</span>").join("") +
+            '<i class="ogl-tail"></i></div>';
+        } else if (id === "deathanimation") {
+          el.innerHTML = '<i class="da-lava"></i>';
         } else if (id === "bluecoinmog") {
           const mine = coins == null;
           el.innerHTML =
@@ -38771,6 +40639,7 @@
           else if (id === "bluecoinmog") layOutMog(el, w, h, s, flipped);
           else if (id === "balloons") layOutBalloons(el, w, h, s, flipped);
           else if (id === "nodefaults") layOutNoDefaults(el, w, h, s, flipped);
+          else if (id === "attentiongrabber") layOutGrabber(el, w, h, s, flipped);
           else if (id === "givemetuff") layOutTuff(el, w, h, s, flipped);
           else if (id === "toup") layOutToUp(el, w, h, s, flipped);
           else if (id === "smokepeanut" || id === "explodingpeanut")
@@ -38779,7 +40648,11 @@
           else if (id === "snowedout") layOutSnowedOut(el, w, h, s, flipped);
           else if (id === "buildasnowman") layOutSnowman(el, w, h, s, flipped);
           else if (id === "presenttower") layOutPresents(el, w, h, s, flipped);
+          else if (id === "oglarp") layOutOgLarp(el, w, h, s, flipped);
+          else if (id === "deathanimation") layOutDeathLava(el, w, h, s, flipped);
         }
+        // The lava block comes down on the emote's clock, with the squash
+        if (id === "deathanimation" && el.emoteAt != null) deathLavaFrame(el, h, s, flipped);
         // The presents grow up out of the ground as the block goes up
         if (id === "presenttower" && el.emoteAt != null) presentFrame(el);
         // Its words stay on the ground while the block goes up and down
@@ -38789,6 +40662,64 @@
           el.emoteY = y;
           el.style.translate = x + "px " + y + "px";
         }
+      }
+      // Where the arrow character's ink sits in a line-height 1 box of that
+      // lettering, as fractions of the font size: its middle and its width.
+      // Measured once, as fonts differ.
+      let arrowInk = null;
+      function emoteArrowInk() {
+        if (arrowInk) return arrowInk;
+        arrowInk = { x: 0.3, y: 0.5, width: 0.55 };
+        try {
+          const ctx = document.createElement("canvas").getContext("2d");
+          ctx.font = "900 100px monospace";
+          const m = ctx.measureText("\u2192");
+          const f = ctx.measureText("67");
+          const wide = m.actualBoundingBoxRight + m.actualBoundingBoxLeft;
+          if (wide > 10 && f.fontBoundingBoxAscent) {
+            const baseline =
+              (100 - (f.fontBoundingBoxAscent + f.fontBoundingBoxDescent)) / 2 +
+              f.fontBoundingBoxAscent;
+            arrowInk = {
+              x: (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 200,
+              y: (baseline - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2) / 100,
+              width: wide / 100,
+            };
+          }
+        } catch (e) {}
+        return arrowInk;
+      }
+      // The Attention Grabber's arrows stand on an oval round the block, from
+      // level with its middle on the left, over its head, to the right --
+      // under it when it is on the ceiling -- each turned at its middle
+      function layOutGrabber(el, w, h, s, flipped) {
+        const pv = el.parentNode && el.parentNode.classList.contains("emote-pv") ? 1 : 0;
+        const size = Math.max(6, Math.round(AG_SIZE[pv] * s));
+        const gap = AG_GAP[pv] * s;
+        const ink = emoteArrowInk();
+        const font = Math.round(size / ink.width);
+        const sh = Math.max(1, Math.round(font * 0.05));
+        el.style.width = w + "px";
+        el.style.height = h + "px";
+        el.style.transform = flipped ? "scaleY(-1)" : "";
+        el.style.setProperty("--in", Math.max(1, Math.round(gap * 0.4)) + "px");
+        Array.from(el.children).forEach((a, k) => {
+          const turn = (k / (AG_COUNT - 1)) * Math.PI;
+          const x = -Math.cos(turn) * (w / 2 + gap + AG_SIDE * s + size / 2);
+          const y = -Math.sin(turn) * (h / 2 + gap + size / 2);
+          // The middle of its ink goes on the spot, and it turns about that
+          const ix = ink.x * font;
+          const iy = ink.y * font;
+          const to = Math.atan2(-y, -x);
+          a.style.fontSize = font + "px";
+          a.style.left = Math.round(w / 2 + x - ix) + "px";
+          a.style.top = Math.round(h / 2 + y - iy) + "px";
+          a.style.transformOrigin = ix.toFixed(1) + "px " + iy.toFixed(1) + "px";
+          a.style.rotate = ((to * 180) / Math.PI).toFixed(1) + "deg";
+          const down = flipped ? -sh : sh;
+          a.style.setProperty("--sx", (sh * Math.cos(to) + down * Math.sin(to)).toFixed(1) + "px");
+          a.style.setProperty("--sy", (down * Math.cos(to) - sh * Math.sin(to)).toFixed(1) + "px");
+        });
       }
       // The tears run down the block's face from its top -- up from its
       // bottom when it is on the ceiling, the whole lot turned over
@@ -39304,6 +41235,61 @@
       // stacked beside you (SNOWMAN_GAP blocks off your right side); then
       // they are the Snowman, a skin's size, who hops twice
       const SNOWMAN_GAP = 0.3;
+
+      // OG Larp: a speech bubble standing over your head, drawn as a block:
+      // flat white, a hard dark edge and a square tail. OGLARP_FONT blocks
+      // tall a line; a card's fits its stage.
+      const OGLARP_LINES = ["Man, remember", "OG Block", "Over It!"];
+      const OGLARP_FONT = 0.3;
+      const OGLARP_GAP = 0.26;
+      function ogLarpFont(el, s) {
+        return Math.max(5, Math.round((el && el.emoteAt == null ? 0.21 : OGLARP_FONT) * s));
+      }
+      function layOutOgLarp(el, w, h, s, flipped) {
+        const bubble = el.firstChild;
+        if (!bubble) return;
+        bubble.style.fontSize = ogLarpFont(el, s) + "px";
+        bubble.style.left = Math.round(w / 2) + "px";
+        const gap = Math.round(OGLARP_GAP * s);
+        bubble.style.top = (flipped ? h + gap : -gap) + "px";
+        bubble.classList.toggle("under", !!flipped);
+      }
+
+      // Death Animation: a lava block falls DEATH_DROP blocks onto your
+      // head; then you are red and go down into the ground in a second, as a
+      // block that died does, the lava coming down with you
+      const DEATH_DROP = 3;
+      const DEATH_FALL_MS = 420;
+      const DEATH_SQUASH_MS = 1000;
+      // Any picture as a flat #a04040 silhouette, as a block that died is
+      const EMOTE_RED_FILTER =
+        "brightness(0) saturate(100%) invert(80%) sepia(46%) saturate(4073%) hue-rotate(306deg) brightness(60%) contrast(128%)";
+      function deathSquash(t) {
+        return Math.max(0, 1 - Math.max(0, t - DEATH_FALL_MS) / DEATH_SQUASH_MS);
+      }
+      function layOutDeathLava(el, w, h, s) {
+        const lava = el.firstChild;
+        if (!lava) return;
+        lava.style.width = s + "px";
+        lava.style.height = s + "px";
+        lava.style.left = Math.round(w / 2 - s / 2) + "px";
+        el.style.setProperty("--da", s + "px");
+        // A card: held over the head
+        lava.style.top = Math.round(-1.35 * s) + "px";
+      }
+      function deathLavaFrame(el, h, s, flipped) {
+        const lava = el.firstChild;
+        if (!lava) return;
+        const t = performance.now() - el.emoteAt;
+        const f = Math.min(1, t / DEATH_FALL_MS);
+        const up = DEATH_DROP * s * (1 - f * f);
+        const tall = h * deathSquash(t);
+        const top = Math.round(flipped ? tall + up : h - tall - s - up);
+        if (el.deathTop !== top) {
+          el.deathTop = top;
+          lava.style.top = top + "px";
+        }
+      }
       function layOutSnowman(el, w, h, s, flipped) {
         el.style.width = w + "px";
         el.style.height = h + "px";
@@ -39484,6 +41470,9 @@
         if (id === "bluecoinmog")
           return Math.round(MOG_GAP * s + Math.max(8, MOG_TEXT * s) * 1.7) + 4;
         if (id === "nodefaults") return Math.round((NODEF_GAP + NODEF_SCALE) * s) + 4;
+        if (id === "attentiongrabber") return Math.round((AG_GAP[0] + AG_SIZE[0] * 1.15) * s);
+        if (id === "oglarp") return Math.round(OGLARP_GAP * s + ogLarpFont(null, s) * 5);
+        if (id === "deathanimation") return Math.round(1.1 * s);
         if (id === "happycarol") return Math.round(1.3 * s);
         if (id === "snowedout") return Math.round((SNOWOUT_GAP + SNOWOUT_CLOUD[1]) * s) + 4;
         return 0;
@@ -39551,6 +41540,8 @@
           };
         }
         if (id === "presenttower") return { lift: presentLift(t) };
+        if (id === "deathanimation")
+          return t < DEATH_FALL_MS ? null : { red: true, squash: deathSquash(t) };
         if (id === "tongueshake") {
           const u = Math.min(1, t / TS_GROW_MS);
           return { grow: 1 + (TS_GROW - 1) * u * (2 - u) };
@@ -39991,7 +41982,9 @@
                   ? 1.6
                   : base === "presenttower"
                     ? 1.3 + PT_COUNT
-                  : base === "bluecoinmog" || base === "nodefaults" || base === "snowedout" ||
+                  : base === "deathanimation" ||
+                    base === "oglarp" ||
+                    base === "bluecoinmog" || base === "nodefaults" || base === "attentiongrabber" || base === "snowedout" ||
                       base === "happycarol"
                     ? 1.75
                     : 1.45;
@@ -41641,6 +43634,7 @@
 
         if (
           currentGameMode === "speedrun" ||
+          currentGameMode === "cup" ||
           currentGameMode === "deathrun" ||
           currentGameMode === "chapter_speedrun" ||
           currentGameMode === "impossible"
@@ -41658,6 +43652,7 @@
           } else {
             document.getElementById("timer-display").innerText = "00:00.000";
           }
+          if (currentGameMode === "cup") showCupBest();
           updateHighscoreDisplay();
         } else {
           document.getElementById("timer-display").style.display = "none";
@@ -41975,7 +43970,8 @@
           // Runs on a re-beat too, for collections finished before rewards.
           claimRewardsCompletedBy(levelData.dbId);
           // Toward a Present Crate: an official level counts once a day
-          if (activeSeason().key === "blockydays") countPresentLevel(levelData.dbId);
+          // (liveSeason: an admin looking at the next season still gets theirs)
+          if (liveSeason().key === "blockydays") countPresentLevel(levelData.dbId);
         } catch (e) {
           console.error("Failed to update beaten levels:", e);
         }
@@ -42044,6 +44040,7 @@
         // Highscore Display
         if (
           currentGameMode === "speedrun" ||
+          currentGameMode === "cup" ||
           currentGameMode === "deathrun" ||
           currentGameMode === "chapter_speedrun" ||
           currentGameMode === "impossible"
@@ -42162,6 +44159,14 @@
           DOMDisplay,
 
           function (status, levelInstance) {
+            // The Blocky Cup: a finished run is sent in, then (as after a
+            // death) the level starts again
+            if (currentGameMode === "cup") {
+              if (status === "won" && gameTimerStart > 0)
+                cupRunDone((speedrunEndTime || Date.now()) - gameTimerStart);
+              startGameLevel(levelData, index, type, chapter, true);
+              return;
+            }
             // Battlefield: dying or reaching a goal both just start you again
             if (currentGameMode === "battlefield") {
               startGameLevel(levelData, index, type, chapter, true);
@@ -42634,8 +44639,12 @@
         clearGame();
 
         // In The Dark is only ever started from its button, and so is an
-        // environment (from the profile)
-        if (currentGameMode === "dark" || currentGameMode === "environment")
+        // environment (from the profile) and a Blocky Cup run
+        if (
+          currentGameMode === "dark" ||
+          currentGameMode === "environment" ||
+          currentGameMode === "cup"
+        )
           currentGameMode = "campaign";
         if (currentGameMode === "battlefield") {
           currentGameMode = "campaign";
@@ -46274,6 +48283,7 @@
           eventBtn.style.display = ev ? "" : "none";
           eventBtn.classList.toggle("city", !!season && season.key === "city");
           eventBtn.classList.toggle("blockydays", !!season && season.key === "blockydays");
+          eventBtn.classList.toggle("og", !!season && season.key === "og");
           eventBtn.onclick = () => showMenu(currentEventView() || "main");
           const label = eventBtn.querySelector("span");
           if (label) label.textContent = season ? season.title : "Blocktober";
@@ -46416,14 +48426,22 @@
             // Blockydays: a snowflake made of blocks.
             if (currentEventView() === "city") {
               const snowy = activeSeason().key === "blockydays";
+              const og = activeSeason().key === "og";
               const mobEventBtn = document.createElement("button");
               mobEventBtn.className =
                 "mobile-icon-btn event-btn-mobile mobile-fixed-btn";
               mobEventBtn.setAttribute("aria-label", activeSeason().title);
               mobEventBtn.style.cssText =
                 "position: fixed; bottom: calc(20px + var(--safe-b)); left: calc(80px + var(--safe-l)); width: 50px; height: 50px; z-index: 100; display:flex; " +
-                (snowy ? "border-color:#8fd3ff; color:#dff3ff;" : "border-color:#f1c40f; color:#f1c40f;");
-              mobEventBtn.innerHTML = snowy
+                (og
+                  ? "border-color:#335699; color:#8fb3e8;"
+                  : snowy
+                    ? "border-color:#8fd3ff; color:#dff3ff;"
+                    : "border-color:#f1c40f; color:#f1c40f;");
+              // OG: your block on a platform
+              mobEventBtn.innerHTML = og
+                ? `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 4h6v12H9zM2 18h20v4H2z"/></svg>`
+                : snowy
                 ? `<svg viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges"><path d="M11 2h2v20h-2zM2 11h20v2H2zM8 3h2v2H8zM14 3h2v2h-2zM8 19h2v2H8zM14 19h2v2h-2zM3 8h2v2H3zM3 14h2v2H3zM19 8h2v2h-2zM19 14h2v2h-2zM6 6h2v2H6zM16 6h2v2h-2zM6 16h2v2H6zM16 16h2v2h-2z"/></svg>`
                 : `<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M2 11h6v10H2zM9 3h7v18H9zM17 8h5v13h-5zM4 13h2v2H4zM11 5h3v2h-3zM11 9h3v2h-3zM11 13h3v2h-3zM19 10h1v2h-1zM19 14h1v2h-1z"/></svg>`;
               mobEventBtn.onclick = () => showMenu("city");
@@ -55311,6 +57329,9 @@
         // Blockydays (season 4) Blockpass reward (blockydaysloading.png
         // isn't made yet)
         { id: "blockydays", name: "Blockydays", img: "blockydaysloading.png", artist: "Torgaar", tag: "Blockydays" },
+        // OG (season 5) Blockpass rewards (est2026.png is a stand-in)
+        { id: "est2026", name: "Est 2026", img: "est2026.png", artist: "Torgaar", tag: "OG Season" },
+        { id: "ogsummer", name: "OG Summer", img: "ogsummer.png", artist: "Torgaar", tag: "OG Season" },
       ];
       const FREE_LOADING_SCREENS = ["fluffy"];
       const RANDOM_LOADING_SCREEN = "random";
@@ -58698,7 +60719,27 @@
               img.src = url;
             });
 
-          await Promise.all(allToLoad.map(loadImg));
+          // The loading screen waits only for what the menu shows first
+          // (its picture, the logo, the skin you have on). Waiting for every
+          // skin's picture (hundreds, tens of MB) kept slow connections on
+          // this screen for a long time; the rest carry on loading behind
+          // the menu, a few at a time.
+          await accountPromise.catch(() => {});
+          const mine = gameSettings.currentSkin;
+          const first = [
+            ...otherAssets,
+            ...(isMobile ? [] : [screen.img]),
+            ...(mine && mine !== "default" && !plainSkinColor(mine)
+              ? [skinImageFile(mine)]
+              : []),
+          ];
+          await Promise.all(first.map(loadImg));
+          const rest = allToLoad.filter((u) => !first.includes(u));
+          const next = () => {
+            const url = rest.shift();
+            if (url) loadImg(url).then(next);
+          };
+          for (let k = 0; k < 6; k++) next();
         })();
 
         const timerPromise = new Promise((r) => setTimeout(r, 3000));
@@ -60173,6 +62214,6 @@
         });
       })();
     </script>
-    <script src="boi-live.js?v=66"></script>
+    <script src="boi-live.js?v=70"></script>
   </body>
 </html>
