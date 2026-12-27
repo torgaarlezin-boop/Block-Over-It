@@ -2282,16 +2282,52 @@
         border-color: #335699;
         color: #fff;
       }
-      .city-view.season-og .city-road .bt-pip.lit {
-        background: #335699;
-        border-color: #2a4a7a;
+      /* Progress: your block walking right along a floor of the campaign's
+         own wall blocks (.wall), at a level's proportions -- blocks square,
+         you one tall and half as wide. --n: how many blocks long it is. */
+      .og-walk {
+        --n: 24;
+        position: relative;
+        padding-top: calc(200% / var(--n));
       }
-      .city-view.season-og .city-road .bt-pip.step.lit {
-        background: #7fa4e6;
-        border-color: #335699;
+      .og-floor {
+        display: flex;
       }
-      .city-view.season-og .city-road .bt-pip.lit span {
-        color: #cfe0ff;
+      .og-floor .wall {
+        flex: 0 0 calc(100% / var(--n));
+        aspect-ratio: 1;
+      }
+      .og-walker {
+        position: absolute;
+        bottom: calc(100% * 1 / 3);
+        left: var(--to);
+        width: calc(50% / var(--n));
+        aspect-ratio: 1 / 2;
+        background-size: contain;
+        background-repeat: no-repeat;
+        background-position: center bottom;
+      }
+      .og-walker.walking {
+        animation: og-walk var(--dur) linear var(--delay) both;
+      }
+      @keyframes og-walk {
+        from {
+          left: var(--from);
+        }
+        to {
+          left: var(--to);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .og-walker.walking {
+          animation: none;
+        }
+      }
+      body.mobile-mode .og-walk {
+        --n: 12;
+      }
+      body.mobile-mode .og-floor .wall:nth-child(n + 13) {
+        display: none;
       }
       /* Blockpass / Quests / Blocky Cup */
       .og-tabs {
@@ -2387,6 +2423,30 @@
         font: inherit;
       }
       /* Quests */
+      .quest-name small {
+        margin-left: 10px;
+        font-size: 0.7rem;
+        color: #8fa9d4;
+      }
+      .quest-note {
+        margin-top: 3px;
+        font-size: 0.7rem;
+        font-weight: normal;
+        color: #999;
+      }
+      .quest-note a {
+        color: #7ea6ef;
+      }
+      .quest.season {
+        background: #16233b;
+        border-color: #335699;
+      }
+      .quest.season.paid {
+        border-color: #2ecc71;
+      }
+      .quest-item {
+        flex: 0 0 110px;
+      }
       .quest-week {
         display: flex;
         flex-direction: column;
@@ -20230,12 +20290,15 @@
           ).join("") +
           "</div>" +
           '<div class="bt-pass">' +
-          // The City: the skyline over a street. Blockydays: just the snowy
+          // OG: your block on a floor of campaign blocks, nothing else. The
+          // City: the skyline over a street. Blockydays: just the snowy
           // ground. The page's stretch of the progress line is laid in it,
           // your block standing on it where you have got to (at its start or
           // end when you are on another page)
-          '<div class="city-street">' +
-          (snowy ? "" : S.key === "og" ? ogSceneSVG() : citySkylineSVG()) +
+          (S.key === "og"
+            ? ogWalkHTML(S, page, pageIndex, progress, onPage / span, signedIn, !signedIn || ready)
+            : '<div class="city-street">' +
+          (snowy ? "" : citySkylineSVG()) +
           '<div class="city-road">' +
           '<div class="city-walker" style="left:calc(8px + (100% - 16px) * ' +
           (onPage / span).toFixed(4) +
@@ -20246,7 +20309,7 @@
           ' progress" aria-valuemin="' +
           page.from + '" aria-valuemax="' + page.end + '" aria-valuenow="' +
           Math.max(page.from, Math.min(progress, page.end)) + '">' + line + "</div>" +
-          "</div></div>" +
+          "</div></div>") +
           '<div class="bt-rewards city-rewards" style="--cols:' +
           (page.rewards.length % 5 === 0 || page.rewards.length === 9 ? 5 : page.rewards.length < 5 ? page.rewards.length : 6) +
           '">' + cards + "</div></div>" +
@@ -20560,38 +20623,34 @@
           "</div>"
         );
       }
-      // Over the Blockpass: a stretch of an old level, in its own blocks
-      let ogScene = null;
-      function ogSceneSVG() {
-        if (ogScene) return ogScene;
-        const B = 22;
-        const rows = [
-          "                                              ",
-          "         o                          o         ",
-          "        xxx        o               xxx     o  ",
-          "                  xxx      o              xxx ",
-          "  xx                      xxx   xx            ",
-        ];
-        let blocks = "";
-        rows.forEach((row, y) => {
-          [...row].forEach((c, x) => {
-            if (c === "x")
-              blocks +=
-                '<rect x="' + x * B + '" y="' + y * B + '" width="' + B + '" height="' + B +
-                '" fill="#444"/><rect x="' + x * B + '" y="' + y * B + '" width="' + B +
-                '" height="3" fill="#333"/>';
-            else if (c === "o")
-              blocks +=
-                '<rect x="' + (x * B + 5) + '" y="' + (y * B + 6) +
-                '" width="12" height="12" fill="#c2c828"/><rect x="' + (x * B + 7) + '" y="' +
-                (y * B + 8) + '" width="8" height="8" fill="#e2e838"/>';
-          });
-        });
-        ogScene =
-          '<svg class="city-skyline" viewBox="0 0 ' + rows[0].length * B + " " + rows.length * B +
-          '" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges" aria-hidden="true">' +
-          blocks + "</svg>";
-        return ogScene;
+      // The Blockpass's progress: your block on a floor of campaign blocks,
+      // as far right as you have got through the page. It walks there from
+      // where it was last drawn, at one speed, as in a level; a redraw on the
+      // way carries on from the same moment.
+      const OG_WALK_BLOCKS = 24;
+      const OG_WALK_MS = 2600; // the whole floor
+      const ogWalk = { page: null, from: 0, to: 0, at: 0 };
+      function ogWalkHTML(S, page, pageIndex, progress, part, signedIn, ready) {
+        const W = ogWalk;
+        if (W.page !== pageIndex) Object.assign(W, { page: pageIndex, from: 0, to: 0, at: 0 });
+        if (ready && W.to !== part) Object.assign(W, { from: W.to, to: part, at: Date.now() });
+        const dur = Math.max(1, Math.abs(W.to - W.from) * OG_WALK_MS);
+        const gone = Date.now() - W.at;
+        const skin = signedIn ? emoteSkin() : "default";
+        // Its right side meets the end of the floor when the page is done
+        const left = (f) => "calc((100% - 50% / var(--n)) * " + f.toFixed(4) + ")";
+        return (
+          '<div class="og-walk" role="progressbar" aria-label="' + escapeHtml(S.title) +
+          ' progress" aria-valuemin="' + page.from + '" aria-valuemax="' + page.end +
+          '" aria-valuenow="' + Math.max(page.from, Math.min(progress, page.end)) + '">' +
+          '<div class="og-walker' + (gone < dur ? " walking" : "") + '" style="--from:' +
+          left(W.from) + ";--to:" + left(W.to) + ";--dur:" + Math.round(dur) + "ms;--delay:-" +
+          Math.max(0, Math.round(gone)) + "ms;" +
+          skinPreviewCSS(skin) +
+          // (No edge round the plain block: it has none in a level)
+          (skin === "default" ? "box-shadow:none;outline:none;" : "") + '"></div>' +
+          '<div class="og-floor">' + '<div class="wall"></div>'.repeat(OG_WALK_BLOCKS) + "</div></div>"
+        );
       }
       // A reward's picture on its card, as the Blockpass draws it
       function ogStageHTML(r) {
@@ -20651,90 +20710,251 @@
       }
 
       // ---- QUESTS ---------------------------------------------------------
-      // Placeholders for now: three a week, a new week unlocked every seven
-      // days of the season. An unlocked quest stays until the season ends
-      // and counts from the moment its week opened. The same list is in the
-      // quests table (og_season_setup.sql), which is what pays.
-      // kind: coins (level Blue Coins), campaign / custom (just those),
-      // days (days you collected one on, Los Angeles calendar).
-      const QUEST_WEEK_MS = 7 * 86400000;
-      const OG_QUESTS = [
-        { id: "w1a", week: 1, kind: "coins", goal: 10, coins: 5 },
-        { id: "w1b", week: 1, kind: "campaign", goal: 5, coins: 3 },
-        { id: "w1c", week: 1, kind: "days", goal: 3, coins: 5 },
-        { id: "w2a", week: 2, kind: "coins", goal: 15, coins: 5 },
-        { id: "w2b", week: 2, kind: "custom", goal: 5, coins: 3 },
-        { id: "w2c", week: 2, kind: "days", goal: 4, coins: 5 },
-        { id: "w3a", week: 3, kind: "coins", goal: 20, coins: 8 },
-        { id: "w3b", week: 3, kind: "campaign", goal: 10, coins: 5 },
-        { id: "w3c", week: 3, kind: "days", goal: 5, coins: 5 },
-        { id: "w4a", week: 4, kind: "coins", goal: 25, coins: 10 },
-        { id: "w4b", week: 4, kind: "custom", goal: 10, coins: 5 },
-        { id: "w4c", week: 4, kind: "days", goal: 6, coins: 8 },
+      // A quest opens on its day and stays until the season ends, counting
+      // from the day it opened. One with several steps shows only the next
+      // step. The Season Quest, there from day one, counts the steps of all
+      // the others you have completed. The same list is in the boi_quests
+      // table (og_quests_setup.sql), which is what pays: change both.
+      const OG_QUEST_DAYS = [
+        { key: "jan1", name: "1 January", at: OG_START.getTime() },
+        { key: "jan10", name: "10 January", at: Date.parse("2027-01-10T08:00:00Z") },
+        { key: "jan17", name: "17 January", at: Date.parse("2027-01-17T08:00:00Z") },
+        { key: "jan24", name: "24 January", at: Date.parse("2027-01-24T08:00:00Z") },
       ];
+      const OG_QUEST_LINES = [
+        {
+          line: "season",
+          day: "jan1",
+          kind: "quests",
+          steps: [
+            { goal: 5, item: "emote:balloonsblue" },
+            { goal: 10, item: "emote:balloonsyellow" },
+            { goal: 20, item: "emote:balloonsgreen" },
+            { goal: 35, item: "emote:balloonsred" },
+          ],
+        },
+        {
+          line: "official",
+          day: "jan1",
+          kind: "official",
+          steps: [
+            { goal: 10, coins: 5 },
+            { goal: 25, coins: 10 },
+            { goal: 50, coins: 20 },
+            { goal: 100, coins: 25 },
+          ],
+        },
+        { line: "deaths", day: "jan1", kind: "deaths", steps: [{ goal: 100, coins: 5 }] },
+        { line: "level5", day: "jan1", kind: "level5", steps: [{ goal: 1, coins: 5 }] },
+        {
+          line: "cup",
+          day: "jan1",
+          kind: "cup",
+          steps: [
+            { goal: 1, coins: 5 },
+            { goal: 2, coins: 10 },
+          ],
+        },
+        {
+          line: "news",
+          day: "jan1",
+          kind: "news",
+          steps: [
+            { goal: 3, coins: 5 },
+            { goal: 7, coins: 5 },
+            { goal: 10, coins: 5 },
+          ],
+        },
+        { line: "top5", day: "jan10", kind: "top5", steps: [{ goal: 1, coins: 5 }] },
+        {
+          line: "shop",
+          day: "jan10",
+          kind: "shop",
+          steps: [
+            { goal: 1, coins: 5 },
+            { goal: 3, coins: 5 },
+            { goal: 5, coins: 10 },
+          ],
+        },
+        {
+          line: "extreme",
+          day: "jan10",
+          kind: "extreme",
+          steps: [
+            { goal: 1, coins: 5 },
+            { goal: 2, coins: 5 },
+            { goal: 3, coins: 10 },
+          ],
+        },
+        {
+          line: "campaign",
+          day: "jan10",
+          kind: "campaign",
+          steps: [
+            { goal: 10, coins: 5 },
+            { goal: 20, coins: 5 },
+            { goal: 30, coins: 15 },
+          ],
+        },
+        {
+          line: "streak",
+          day: "jan17",
+          kind: "streak",
+          steps: [
+            { goal: 3, coins: 5 },
+            { goal: 5, coins: 5 },
+            { goal: 10, coins: 10 },
+          ],
+        },
+        {
+          line: "chapter",
+          day: "jan17",
+          kind: "chapter",
+          steps: [
+            { goal: 1, coins: 5 },
+            { goal: 2, coins: 10 },
+            { goal: 3, coins: 20 },
+          ],
+        },
+        { line: "impossible", day: "jan17", kind: "impossible", steps: [{ goal: 1, coins: 15 }] },
+        {
+          line: "legend",
+          day: "jan17",
+          kind: "legend",
+          steps: [
+            { goal: 1, coins: 5 },
+            { goal: 3, coins: 5 },
+            { goal: 5, coins: 5 },
+            { goal: 10, coins: 10 },
+          ],
+        },
+        {
+          line: "difficulty",
+          day: "jan24",
+          kind: "difficulty",
+          steps: [
+            { goal: 3, coins: 5 },
+            { goal: 6, coins: 10 },
+            { goal: 9, coins: 20 },
+          ],
+        },
+        // The Monster Trio (494), Smiley City (67), A Normal Day in the
+        // Neighborhood (25): the ids are in boi_quest_count
+        {
+          line: "classics",
+          day: "jan24",
+          kind: "classics",
+          steps: [
+            { goal: 1, coins: 5 },
+            { goal: 2, coins: 5 },
+            { goal: 3, coins: 5 },
+          ],
+        },
+        {
+          line: "ogskin",
+          day: "jan24",
+          kind: "ogskin",
+          steps: [
+            { goal: 5, coins: 5 },
+            { goal: 10, coins: 10 },
+          ],
+        },
+      ];
+      const QUEST_NAMES = {
+        quests: (n) => "Complete " + n + " quests",
+        official: (n) => "Beat " + n + " official levels",
+        deaths: (n) => "Die " + n + " times",
+        level5: () => "Beat level 5 of any Campaign chapter",
+        top5: () => "Get top 5 on any Campaign speedrun",
+        shop: (n) => (n === 1 ? "Buy an item" : "Buy " + n + " items") + " in the main shop",
+        extreme: (n) =>
+          n === 1
+            ? "Beat an official level rated Extreme or harder"
+            : "Beat " + n + " official levels rated Extreme or harder",
+        campaign: (n) => "Collect " + n + " Blue Coins in the Campaign",
+        cup: (n) => (n === 1 ? "Enter the Blocky Cup" : "Reach the top 16 of the Blocky Cup"),
+        // Counted from what news.html records on the server (boi_news_view
+        // and boi_news_vote): each new post or poll once
+        news: (n) => "Check something new in News " + n + " times",
+        // Days in a row since the quest opened, not the whole streak
+        streak: (n) => "Get a " + n + " day streak, starting from 17 January",
+        chapter: (n) =>
+          n === 1 ? "Finish a Chapter Speedrun" : "Finish Chapter Speedruns of " + n + " different chapters",
+        impossible: () => "Beat any chapter in Impossible mode",
+        legend: (n) =>
+          n === 1 ? "Beat an Ultra or Legendary level" : "Beat " + n + " Ultra or Legendary levels",
+        difficulty: (n) => "Beat official levels of " + n + " different difficulties",
+        classics: (n) =>
+          "Beat " + (n === 2 ? "2 of " : "") + "The Monster Trio, Smiley City " +
+          (n === 1 ? "or" : "and") + " A Normal Day in the Neighborhood",
+        ogskin: (n) => "Beat " + n + " different levels wearing an OG skin or one from the OG Blockpass",
+      };
+      // A line under a quest's name
+      const QUEST_NOTES = {
+        news:
+          "Read a new post or vote in a new poll on " +
+          '<a href="news.html" target="_blank" rel="noopener">Block Over It News</a>',
+      };
       function questName(q) {
-        return q.kind === "campaign"
-          ? "Collect " + q.goal + " Blue Coins in the Campaign"
-          : q.kind === "custom"
-            ? "Collect " + q.goal + " Blue Coins in Custom Levels"
-            : q.kind === "days"
-              ? "Collect a Blue Coin on " + q.goal + " different days"
-              : "Collect " + q.goal + " Blue Coins in levels";
+        return QUEST_NAMES[q.kind](q.goal);
       }
       const quests = { user: null, list: null, busy: null, failed: null };
-      const questPreview = { week: 1, done: false, claimed: new Set(), rows: null, user: null };
-      // [{ id, week, kind, goal, coins, progress, claimed, opens }]
+      // An admin before the season: `day` is today, `done` how much of
+      // every quest is done (0, 0.5 or 1)
+      const questPreview = { day: "jan1", done: 0, claimed: new Set() };
+      // Every step: [{ id, line, kind, step, opens, goal, coins, item,
+      // progress, claimed }], a quest's steps together and in order
       function questList() {
         if (!ogPreviewing()) return quests.user === currentUser ? quests.list : null;
-        const now = seasonNow();
         const p = questPreview;
-        return OG_QUESTS.map((q) => {
-          // As if the season had started `week` weeks ago, less three days
-          const opens = now - (p.week - q.week) * QUEST_WEEK_MS - 4 * 86400000;
-          const rows = (p.user === currentUser && p.rows) || [];
-          const mine = rows.filter((r) => r.at >= opens && r.at <= now);
-          const progress =
-            q.kind === "days"
-              ? new Set(mine.map((r) => r.day)).size
-              : mine.filter((r) => q.kind === "coins" || r.kind === q.kind).length;
-          return Object.assign({}, q, {
-            opens: new Date(opens).toISOString(),
-            progress: p.done && opens <= now ? q.goal : progress,
-            claimed: p.claimed.has(q.id),
+        const today = OG_QUEST_DAYS.find((d) => d.key === p.day).at;
+        const now = seasonNow();
+        const list = OG_QUEST_LINES.flatMap((l) => {
+          const at = OG_QUEST_DAYS.find((d) => d.key === l.day).at;
+          const most = l.steps[l.steps.length - 1].goal;
+          return l.steps.map((s, i) => {
+            const id = l.line + ":" + s.goal;
+            return {
+              id,
+              line: l.line,
+              kind: l.kind,
+              step: i + 1,
+              opens: new Date(now + at - today).toISOString(),
+              goal: s.goal,
+              coins: s.coins || 0,
+              item: s.item || null,
+              progress: at <= today ? Math.floor(most * p.done) : 0,
+              claimed: p.claimed.has(id),
+            };
           });
         });
+        const completed = list.filter(
+          (q) => q.kind !== "quests" && (q.claimed || q.progress >= q.goal),
+        ).length;
+        list.forEach((q) => {
+          if (q.kind === "quests") q.progress = completed;
+        });
+        return list;
       }
       async function loadQuests() {
         const user = currentUser;
-        if (!user || !_supabase) return;
-        if (ogPreviewing()) {
-          // Your own last weeks of coins stand in for the season's
-          const from = new Date(seasonNow() - 4 * QUEST_WEEK_MS).toISOString();
-          const { data, error } = await _supabase
-            .from("bluecoin_claims")
-            .select("level_key, created_at")
-            .eq("username", user)
-            .gte("created_at", from)
-            .or("level_key.like.campaign:%,level_key.like.custom:%")
-            .limit(1000);
-          if (error || currentUser !== user) return;
-          questPreview.user = user;
-          questPreview.rows = (data || []).map((r) => ({
-            at: Date.parse(r.created_at),
-            kind: r.level_key.split(":")[0],
-            day: new Date(r.created_at).toLocaleDateString("en-CA", {
-              timeZone: "America/Los_Angeles",
-            }),
-          }));
-        } else {
-          const res = await ogRpc("boi_quests_state");
-          if (currentUser !== user) return;
-          quests.user = user;
-          quests.failed = res.ok ? null : res.reason;
-          if (res.ok) quests.list = res.quests;
-        }
+        if (!user || !_supabase || ogPreviewing()) return;
+        await flushQuestDeaths();
+        const res = await ogRpc("boi_quests_state");
+        if (currentUser !== user) return;
+        // (Before og_quests_setup.sql is run the old quests come back, which
+        // have no lines)
+        const good = res.ok && (res.quests || []).every((q) => q.line && QUEST_NAMES[q.kind]);
+        quests.user = user;
+        quests.failed = good ? null : res.reason || "setup";
+        if (good) quests.list = res.quests;
         redrawOg();
       }
+      // Back from News: what was read there counts straight away
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && currentMenuView === "city" && ogTab === "quests" && questsRunning())
+          loadQuests();
+      });
       async function claimQuest(id) {
         const q = (questList() || []).find((x) => x.id === id);
         if (!q || q.claimed || q.progress < q.goal || quests.busy) return;
@@ -20743,7 +20963,8 @@
           redrawOg();
           return showPopup(
             "PREVIEW",
-            "This quest would pay " + q.coins + " Blue Coins. Nothing was paid.",
+            "This quest would give " + (q.item ? cosmeticName(q.item) : q.coins + " Blue Coins") +
+              ". Nothing was given.",
             () => {},
           );
         }
@@ -20753,82 +20974,168 @@
         const res = await ogRpc("boi_quest_claim", { p_quest: id });
         quests.busy = null;
         if (currentUser !== user) return;
-        if (res.ok) await ogPaid(user, q, res, "QUESTS", questName(q) + ".", "quest:" + id);
+        if (res.ok && q.item) {
+          // The server has put the emote on the account already
+          await loadCosmetics();
+          if (currentUser === user)
+            showAppPopup(() => showCosmeticUnlock(q.item, questName(q) + ".", { title: "QUESTS" }));
+        } else if (res.ok) await ogPaid(user, q, res, "QUESTS", questName(q) + ".", "quest:" + id);
         else if (res.reason !== "already")
           showPopup("QUESTS", "This couldn't be claimed just now.", () => {});
         loadQuests();
+      }
+
+      // What quests count that nothing else keeps: official, Ultra and
+      // Legendary levels beaten, levels beaten in an OG skin, level 5s, chapter
+      // runs, days played and deaths (boi_quest_log). Only while the season is on.
+      function questsRunning() {
+        const S = liveSeason();
+        return !!(currentUser && _supabase && S.key === "og" && seasonNow() < S.end.getTime());
+      }
+      function logQuest(kind, ref, n) {
+        if (!questsRunning()) return Promise.resolve({ ok: false, reason: "off" });
+        return ogRpc("boi_quest_log", { p_kind: kind, p_ref: String(ref), p_n: n || 1 });
+      }
+      // The skins tagged OG, and those of this season's Blockpass (tagged OG
+      // Season). boi_quest_log has the same list: change both.
+      function isOgQuestSkin(id) {
+        const def = window.SKIN_DEFINITIONS[id];
+        return !!def && [].concat(def.tag || []).some((t) => t === "OG" || t === "OG Season");
+      }
+      // `level`: an online level's id, or "campaign:<chapter>:<level>"
+      function logOgSkinBeat(level, skin) {
+        if (isOgQuestSkin(skin)) logQuest("ogskin", level + "|" + skin);
+      }
+      // Deaths are sent a few at a time. Those not sent yet are kept on this
+      // device, so closing the tab doesn't lose them.
+      const QUEST_DEATHS_KEY = "blockoverit_quest_deaths";
+      let questDeathsSending = false;
+      function questDeathsWaiting() {
+        try {
+          const d = JSON.parse(safeStorage.getItem(QUEST_DEATHS_KEY) || "null");
+          return d && d.user === currentUser && d.n > 0 ? d.n : 0;
+        } catch (e) {
+          return 0;
+        }
+      }
+      function keepQuestDeaths(n) {
+        safeStorage.setItem(QUEST_DEATHS_KEY, JSON.stringify({ user: currentUser, n }));
+      }
+      function questDeath() {
+        if (!questsRunning()) return;
+        const n = questDeathsWaiting() + 1;
+        keepQuestDeaths(n);
+        if (n >= 10) flushQuestDeaths();
+      }
+      async function flushQuestDeaths() {
+        const n = Math.min(100, questDeathsWaiting());
+        if (!n || questDeathsSending || !questsRunning()) return;
+        const user = currentUser;
+        questDeathsSending = true;
+        try {
+          const res = await logQuest("deaths", "", n);
+          if (res.ok && currentUser === user) keepQuestDeaths(Math.max(0, questDeathsWaiting() - n));
+        } finally {
+          questDeathsSending = false;
+        }
+      }
+
+      function questCardHTML(steps) {
+        // Only the next step: the first not claimed, or the last of them
+        const q = steps.find((s) => !s.claimed) || steps[steps.length - 1];
+        const n = Math.min(q.progress, q.goal);
+        const done = q.claimed || n >= q.goal;
+        return (
+          '<div class="quest' + (q.item ? " season" : "") +
+          (q.claimed ? " paid" : done ? " done" : "") + '">' +
+          (q.item
+            ? '<div class="quest-item" style="' + skinCardVarsCSS(q.item) + '">' +
+              itemStageHTML(q.item, 44) + "</div>"
+            : '<div class="quest-coin">' + q.coins + "</div>") +
+          '<div class="quest-mid"><div class="quest-name">' + escapeHtml(questName(q)) +
+          (steps.length > 1 ? "<small>Step " + q.step + "/" + steps.length + "</small>" : "") +
+          (q.item ? "<small>" + escapeHtml(cosmeticName(q.item)) + " emote</small>" : "") +
+          (QUEST_NOTES[q.kind] ? '<div class="quest-note">' + QUEST_NOTES[q.kind] + "</div>" : "") +
+          '</div><div class="quest-line"><i style="width:' +
+          (q.claimed ? 100 : (n / q.goal) * 100).toFixed(1) + '%"></i></div></div>' +
+          (q.claimed
+            ? '<div class="quest-n">Claimed</div>'
+            : done
+              ? '<button type="button" class="btn" data-quest-claim="' + escapeHtml(q.id) + '"' +
+                (quests.busy ? " disabled" : "") + ">CLAIM</button>"
+              : '<div class="quest-n">' + n + "/" + q.goal + "</div>") +
+          "</div>"
+        );
       }
       function questsHTML() {
         if (!currentUser) return '<div class="og-note">Sign in to take part</div>';
         const list = questList();
         const now = seasonNow();
         let html = "";
-        if (ogPreviewing())
-          html +=
-            '<div class="og-preview"><div class="og-preview-row"><b>It is</b>' +
-            [1, 2, 3, 4]
+        if (ogPreviewing()) {
+          const row = (name, attr, options, on) =>
+            '<div class="og-preview-row"><b>' + name + "</b>" +
+            options
               .map(
-                (w) =>
-                  '<button type="button" class="btn admin-btn' +
-                  (questPreview.week === w ? " on" : "") +
-                  '" data-quest-week="' + w + '">WEEK ' + w + "</button>",
+                (o) =>
+                  '<button type="button" class="btn admin-btn' + (o.key === on ? " on" : "") +
+                  '" ' + attr + '="' + o.key + '">' + o.name.toUpperCase() + "</button>",
               )
               .join("") +
-            '</div><div class="og-preview-row"><b>Progress</b>' +
-            '<button type="button" class="btn admin-btn' + (questPreview.done ? "" : " on") +
-            '" data-quest-done="0">YOUR REAL COINS</button>' +
-            '<button type="button" class="btn admin-btn' + (questPreview.done ? " on" : "") +
-            '" data-quest-done="1">ALL DONE</button></div></div>';
+            "</div>";
+          html +=
+            '<div class="og-preview">' +
+            row("It is", "data-quest-day", OG_QUEST_DAYS, questPreview.day) +
+            row(
+              "Progress",
+              "data-quest-done",
+              [
+                { key: 0, name: "None" },
+                { key: 0.5, name: "Halfway" },
+                { key: 1, name: "All done" },
+              ],
+              questPreview.done,
+            ) +
+            "</div>";
+        }
         if (!list)
           return (
             html + '<div class="og-note">' +
             (quests.failed ? "Quests can't be loaded just now" : "Loading...") + "</div>"
           );
-        const weeks = [...new Set(list.map((q) => q.week))].sort((a, b) => a - b);
+        const lines = [...list.reduce(
+          (m, q) => m.set(q.line, (m.get(q.line) || []).concat(q)),
+          new Map(),
+        ).values()];
+        const section = (title, opens, mine) => {
+          const open = opens <= now;
+          return (
+            '<div class="quest-week' + (open ? "" : " closed") + '"><div class="og-title">' + title +
+            (open
+              ? ""
+              : '<small>Unlocks in <span data-og-clock="' + opens + '">' +
+                seasonClockText(opens - now) + "</span></small>") +
+            "</div>" +
+            (open ? '<div class="quest-list">' + mine.map(questCardHTML).join("") + "</div>" : "") +
+            "</div>"
+          );
+        };
+        const isSeason = (steps) => steps[0].kind === "quests";
+        const season = lines.filter(isSeason);
+        const rest = lines.filter((steps) => !isSeason(steps));
+        const days = [...new Set(rest.map((steps) => Date.parse(steps[0].opens)))].sort((a, b) => a - b);
+        // Days are named by the list, in order (the preview moves the clock)
         return (
           html +
-          weeks
-            .map((w) => {
-              const mine = list.filter((q) => q.week === w);
-              const opens = Date.parse(mine[0].opens);
-              const open = opens <= now;
-              return (
-                '<div class="quest-week' + (open ? "" : " closed") + '">' +
-                '<div class="og-title">Week ' + w +
-                (open
-                  ? ""
-                  : '<small>Unlocks in <span data-og-clock="' + opens + '">' +
-                    seasonClockText(opens - now) + "</span></small>") +
-                "</div>" +
-                (open
-                  ? '<div class="quest-list">' +
-                    mine
-                      .map((q) => {
-                        const n = Math.min(q.progress, q.goal);
-                        const done = n >= q.goal;
-                        return (
-                          '<div class="quest' +
-                          (q.claimed ? " paid" : done ? " done" : "") +
-                          '"><div class="quest-coin">' + q.coins + "</div>" +
-                          '<div class="quest-mid"><div class="quest-name">' +
-                          escapeHtml(questName(q)) +
-                          '</div><div class="quest-line"><i style="width:' +
-                          ((n / q.goal) * 100).toFixed(1) + '%"></i></div></div>' +
-                          (q.claimed
-                            ? '<div class="quest-n">Claimed</div>'
-                            : done
-                              ? '<button type="button" class="btn" data-quest-claim="' + q.id + '"' +
-                                (quests.busy ? " disabled" : "") + ">CLAIM</button>"
-                              : '<div class="quest-n">' + n + "/" + q.goal + "</div>") +
-                          "</div>"
-                        );
-                      })
-                      .join("") +
-                    "</div>"
-                  : "") +
-                "</div>"
-              );
-            })
+          (season.length ? section("Season Quest", Date.parse(season[0][0].opens), season) : "") +
+          days
+            .map((at, i) =>
+              section(
+                OG_QUEST_DAYS[i] ? OG_QUEST_DAYS[i].name : "New Quests",
+                at,
+                rest.filter((steps) => Date.parse(steps[0].opens) === at),
+              ),
+            )
             .join("")
         );
       }
@@ -21122,7 +21429,7 @@
         if (run.preview) {
           run.best = ms;
           cupPreview.best[run.round] = ms;
-          showTopNotification("NEW BEST " + cupTime(ms));
+          triggerConfetti();
           return;
         }
         const before = run.best;
@@ -21130,7 +21437,7 @@
         showCupBest();
         const res = await ogRpc("boi_cup_submit", { p_round: run.round, p_ms: ms });
         if (cupRun !== run || currentUser !== run.user) return;
-        if (res.ok) showTopNotification("NEW BEST " + cupTime(ms));
+        if (res.ok) triggerConfetti();
         else {
           if (run.best === ms) run.best = before;
           showTopNotification(
@@ -21515,12 +21822,12 @@
           drawCity();
           loadOgTab();
         } else if ((b = on("data-quest-claim"))) claimQuest(b.dataset.questClaim);
-        else if ((b = on("data-quest-week"))) {
-          questPreview.week = Number(b.dataset.questWeek);
+        else if ((b = on("data-quest-day"))) {
+          questPreview.day = b.dataset.questDay;
           questPreview.claimed.clear();
           drawCity();
         } else if ((b = on("data-quest-done"))) {
-          questPreview.done = b.dataset.questDone === "1";
+          questPreview.done = Number(b.dataset.questDone);
           questPreview.claimed.clear();
           drawCity();
         } else if (on("data-cup-enter")) enterCup();
@@ -23850,6 +24157,7 @@
           currentUserStreak = streak;
           showStreakUpIfNew(name, today, streak);
           loadPresents(true);
+          logQuest("day", "");
           const el = document.getElementById("dashboard-streak-val");
           if (el) el.textContent = streakLabel(streak);
           if (streakRewardsKnown()) updateStreakRewardFlags();
@@ -30969,7 +31277,7 @@
       // block filled with that colour, with no picture of its own. It goes
       // red when it dies and green when it wins, as the plain one does.
       function plainSkinColor(id) {
-        if (!id || id === "default" || TRAIL_SKINS[id]) return null;
+        if (!id || id === "default") return null;
         return (window.SOLID_SKIN_COLORS || {})[id] || null;
       }
 
@@ -42475,6 +42783,8 @@
         }
 
         const blueCoinKey = ch === 1 ? index : `ch${ch}_${index}`;
+        if (index === 4) logQuest("level5", ch);
+        logOgSkinBeat("campaign:" + ch + ":" + (index + 1), gameSettings.currentSkin);
 
         if (
           levelInstance.blueCoinsCollected >= levelInstance.totalBlueCoins &&
@@ -43869,6 +44179,7 @@
 
       async function trackBeatenCommunityLevel(levelData, hasBlueCoin = false) {
         if (!_supabase || !currentUser || !levelData.dbId) return;
+        const wornSkin = gameSettings.currentSkin;
 
         // Straight away, before any request: the level page is drawn the
         // moment the level closes, and it reads this list. Waiting for the
@@ -43911,6 +44222,9 @@
           // Toward a Present Crate: an official level counts once a day
           // (liveSeason: an admin looking at the next season still gets theirs)
           if (liveSeason().key === "blockydays") countPresentLevel(levelData.dbId);
+          // OG's quests (the server says what kind of level it is)
+          logQuest("beat", levelData.dbId);
+          logOgSkinBeat(levelData.dbId, wornSkin);
         } catch (e) {
           console.error("Failed to update beaten levels:", e);
         }
@@ -44220,6 +44534,7 @@
                 } else {
                   // Chapter Complete
                   gameTimerRunning = false;
+                  logQuest(currentGameMode === "impossible" ? "impossible" : "chapter", chapter);
                   if (gameTimerStart > 0) {
                     gameTimer = Date.now() - gameTimerStart;
                     const ms = String(gameTimer % 1000).padStart(3, "0");
@@ -44847,6 +45162,11 @@
           currentMenuView === "shared-levels"
         ) {
           showMenu("custom");
+          return;
+        }
+
+        if (currentMenuView === "all-editor-levels") {
+          showMenu("editor-levels");
           return;
         }
 
@@ -46439,6 +46759,42 @@
         return editorLevelsCache.rows;
       }
 
+      // Admins: everyone's editor levels, drafts included. Listed without the
+      // levels themselves, which are fetched one at a time when played.
+      let allEditorLevelsSearch = "";
+      async function fetchAllEditorLevels() {
+        if (!currentUserIsAdmin || !(await probeEditorTables()))
+          throw new Error("unavailable");
+        const rows = [];
+        const size = 1000;
+        for (let from = 0; ; from += size) {
+          const { data, error } = await _supabase
+            .from("editor_levels")
+            .select(
+              "id, name, owner, published_id, published_version, updated_at, collab_origin",
+            )
+            .eq("deleted", false)
+            .order("updated_at", { ascending: false })
+            .order("id", { ascending: false })
+            .range(from, from + size - 1);
+          if (error) throw error;
+          rows.push(...(data || []));
+          if (!data || data.length < size) return rows;
+        }
+      }
+      async function playAnyEditorLevel(row) {
+        if (!currentUserIsAdmin) return;
+        const { data, error } = await _supabase
+          .from("editor_levels")
+          .select("data")
+          .eq("id", row.id)
+          .maybeSingle();
+        if (currentMenuView !== "all-editor-levels" || activeLevelDisplay) return;
+        if (error || !data)
+          return showPopup("ERROR", "This level could not be opened.", () => {});
+        playEditorLevel({ ...row, data: data.data }, row.owner);
+      }
+
       // Two round trips rather than a PostgREST embed: a share and its level
       // are separate concerns, and an embed that stops resolving would take the
       // whole screen with it.
@@ -46700,7 +47056,7 @@
         info.innerHTML = `
             <div class="custom-level-name">${escapeHtml(opts.name || "Untitled")}</div>
             <div class="custom-level-details">
-              <div class="custom-level-detail-item">[${w}x${h}]</div>
+              ${opts.data ? `<div class="custom-level-detail-item">[${w}x${h}]</div>` : ""}
               ${opts.subtitle ? `<div class="custom-level-detail-item">${escapeHtml(opts.subtitle)}</div>` : ""}
             </div>
             <div class="custom-level-status">${(opts.badges || []).join("")}</div>
@@ -52021,6 +52377,15 @@
             window.open("Block Architect Pro.html", "_blank");
           container.appendChild(openEditor);
 
+          if (currentUserIsAdmin) {
+            const everyone = document.createElement("button");
+            everyone.className = "btn admin-btn";
+            everyone.textContent = "EVERYONE'S LEVELS";
+            everyone.style.marginBottom = "20px";
+            everyone.onclick = () => showMenu("all-editor-levels");
+            container.appendChild(everyone);
+          }
+
           const listBox = document.createElement("div");
           listBox.style.cssText =
             "width:100%; display:flex; flex-direction:column; gap:10px;";
@@ -52089,6 +52454,108 @@
           btnBack.textContent = "BACK";
           btnBack.style.marginTop = "20px";
           btnBack.onclick = () => showMenu("custom");
+          container.appendChild(btnBack);
+        } else if (view === "all-editor-levels") {
+          if (!currentUserIsAdmin) return showMenu("editor-levels");
+          subtitle.textContent = "EVERYONE'S EDITOR LEVELS";
+          container.style.width = "100%";
+          container.style.maxWidth = "800px";
+
+          const search = document.createElement("input");
+          search.type = "text";
+          search.placeholder = "Search levels or players...";
+          search.setAttribute("aria-label", "Search levels or players");
+          search.value = allEditorLevelsSearch;
+          search.style.cssText =
+            "width:100%; box-sizing:border-box; padding:12px; margin-bottom:10px; background:#222; border:2px solid #555; color:#fff; font-family:inherit; font-size:1rem;";
+          container.appendChild(search);
+
+          const listBox = document.createElement("div");
+          listBox.style.cssText =
+            "width:100%; display:flex; flex-direction:column; gap:10px;";
+          container.appendChild(listBox);
+
+          const note = (text, color) => {
+            const d = document.createElement("div");
+            d.textContent = text;
+            d.style.cssText = `color:${color || "#888"}; text-align:center; padding:10px; line-height:1.6;`;
+            return d;
+          };
+
+          let all = null;
+          let shown = 50;
+          const draw = () => {
+            if (!all) return;
+            const term = allEditorLevelsSearch.trim().toLowerCase();
+            const found = all.filter(
+              (r) =>
+                !term ||
+                (r.name || "Untitled").toLowerCase().includes(term) ||
+                (r.owner || "").toLowerCase().includes(term),
+            );
+            listBox.innerHTML = "";
+            listBox.appendChild(
+              note(found.length + (found.length === 1 ? " level" : " levels")),
+            );
+            found.slice(0, shown).forEach((r) => {
+              editorLevelRow(listBox, {
+                name: r.name,
+                subtitle:
+                  "by " + (r.owner || "unknown") +
+                  (r.updated_at
+                    ? " | edited " + new Date(r.updated_at).toLocaleDateString()
+                    : ""),
+                badges: [
+                  r.published_id != null
+                    ? `<div class="status-badge" style="background:#335699; color:#fff;">PUBLISHED${
+                        r.published_version ? " V" + Number(r.published_version) : ""
+                      }</div>`
+                    : '<div class="status-badge" style="background:#444; color:#ddd;">DRAFT</div>',
+                  r.collab_origin != null
+                    ? '<div class="status-badge" style="background:#8e44ad; color:#fff;">COLLAB VERSION</div>'
+                    : "",
+                ],
+                onPlay: () => playAnyEditorLevel(r),
+              });
+            });
+            if (found.length > shown) {
+              const more = document.createElement("button");
+              more.className = "btn";
+              more.textContent = "SHOW MORE";
+              more.style.alignSelf = "center";
+              more.onclick = () => {
+                shown += 50;
+                draw();
+              };
+              listBox.appendChild(more);
+            }
+          };
+          search.oninput = () => {
+            allEditorLevelsSearch = search.value;
+            shown = 50;
+            draw();
+          };
+
+          listBox.appendChild(note("Loading levels..."));
+          fetchAllEditorLevels().then(
+            (rows) => {
+              all = rows;
+              draw();
+            },
+            (e) => {
+              console.warn("Everyone's levels failed to load:", e);
+              listBox.innerHTML = "";
+              listBox.appendChild(
+                note("Could not reach the levels right now.", "#e74c3c"),
+              );
+            },
+          );
+
+          const btnBack = document.createElement("button");
+          btnBack.className = "btn";
+          btnBack.textContent = "BACK";
+          btnBack.style.marginTop = "20px";
+          btnBack.onclick = () => showMenu("editor-levels");
           container.appendChild(btnBack);
         } else if (view === "shared-levels") {
           subtitle.textContent = "SHARED LEVELS";
@@ -62006,6 +62473,7 @@
               lastStatus = st;
               if (st === "lost") {
                 s.deaths++;
+                questDeath();
                 levelEntry(d).deaths++;
               } else if (st === "won") {
                 s.wins++;

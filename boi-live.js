@@ -3457,8 +3457,8 @@
   // `tv`: TV (Remastered) on over the skin, the skin in its screen; `box`
   // is the block's width / height, for where the screen goes.
   function paintRacer(node, skin, st, e, tv, box) {
-    // The Death Animation's red, from when the lava has landed
-    var red = !!e && !st && e.id === "deathanimation" && now() - e.at >= DEATH_FALL_MS;
+    // The Death Animation's red
+    var red = !!e && !st && e.id === "deathanimation";
     var frame = racerFrame(skin, st, e);
     // The TV's screen goes the skin's colour once that picture is made
     var key =

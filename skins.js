@@ -471,7 +471,8 @@ window.SKIN_DEFINITIONS = {
     unlockCode: true,
   },
   redtrail: {
-    name: "Red Trail",
+    name: "Blocky (Red Trail)",
+    collection: "Blocky",
     copies: "1/3",
     color: "#c0392b",
     artist: "Torgaar & pedro",
