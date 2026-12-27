@@ -15285,12 +15285,8 @@
         const gameLimited = isGame && listing.stock !== null;
         const soldOut = gameLimited && listing.stock <= 0;
         // ...and each account gets one of a free one
-        const claimed =
-          isGame &&
-          free &&
-          (hasClaimedFree(listing.skin_id) ||
-            (listing.tokenFree && tokenBundleClaimed(listing.skin_id)));
-        const price =Number(listing.price) || 0;
+        const claimed = isGame && free && hasClaimedFree(listing.skin_id);
+        const price = Number(listing.price) || 0;
         // What you cannot afford yet. Your own listings and anything free are
         // never short, and a sold-out card is already spoken for.
         const short = price - (isGame ? gameCoins() : blueCoinWallet.balance);
@@ -22055,7 +22051,8 @@
         if (!hackerTokenOn() || listing.seller || !(Number(listing.price) > 0)) return false;
         const id = listing.skin_id;
         if (isCrateItem(id)) return false;
-        if (isBundleItem(id)) return true;
+        // One free of each bundle; more cost the normal price
+        if (isBundleItem(id)) return !tokenBundleClaimed(id);
         if (isCosmeticItem(id)) return !ownsCosmetic(id);
         return !currentUserSkins.includes(id);
       }
@@ -59341,6 +59338,8 @@
               const { data: res, error } = await _supabase.rpc("boi_buy_listing", {
                 p_username: currentUser,
                 p_id: listing.id,
+                // Shown a price, not FREE: a token holder's second copy
+                p_pay: price > 0,
               });
               if (error) {
                 if (checkSessionError(error)) return;
