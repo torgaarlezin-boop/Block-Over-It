@@ -97,6 +97,65 @@
             #search-input:focus {
                 border-color: #335699;
             }
+            #search-container {
+                position: relative;
+            }
+            #search-clear {
+                position: absolute;
+                top: 0;
+                right: 0;
+                bottom: 0;
+                width: 38px;
+                padding: 0;
+                background: none;
+                border: none;
+                color: #aaa;
+                font-family: inherit;
+                font-size: 1.2rem;
+                font-weight: bold;
+                cursor: pointer;
+            }
+            #search-clear[hidden] {
+                display: none;
+            }
+            #search-clear:hover {
+                color: #fff;
+            }
+            /* Over the results: typos read, and ways to narrow it down */
+            .search-notes {
+                grid-column: 1 / -1;
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 6px;
+            }
+            .search-note {
+                color: #bbb;
+                font-size: 0.75rem;
+                margin-right: 6px;
+            }
+            .search-chip {
+                background: #222;
+                border: 2px solid #333;
+                color: #ddd;
+                padding: 4px 8px;
+                font-family: inherit;
+                font-size: 0.65rem;
+                font-weight: bold;
+                text-transform: uppercase;
+                cursor: pointer;
+            }
+            .search-chip span {
+                color: #888;
+            }
+            .search-chip:hover {
+                background: #335699;
+                border-color: #eee;
+                color: #fff;
+            }
+            .search-chip:hover span {
+                color: #fff;
+            }
             #search-input::placeholder {
                 color: #666;
             }
@@ -320,6 +379,18 @@
                 line-height: 1.2;
                 pointer-events: none;
             }
+            /* The letters a search matched */
+            .skin-item-name mark {
+                background: none;
+                color: #ffe14d;
+            }
+            /* What a search matched, when the name doesn't show it */
+            .skin-why {
+                font-size: 0.6rem;
+                color: #ffe14d;
+                text-align: center;
+                pointer-events: none;
+            }
             /* The one coloured thing on the card */
             .skin-item-desc {
                 margin-top: 2px;
@@ -352,14 +423,18 @@
                 flex-wrap: wrap;
                 justify-content: center;
                 margin-top: 2px;
-                pointer-events: none;
             }
             .skin-tag {
+                font-family: inherit;
+                cursor: pointer;
                 font-size: 0.6rem;
                 padding: 2px 6px;
                 font-weight: bold;
                 text-transform: uppercase;
                 border: 2px solid;
+            }
+            .skin-tag:hover {
+                filter: brightness(1.3);
             }
             .skin-tag.honorary {
                 background-color: #4a2d5c;
@@ -923,8 +998,19 @@
                 <input
                     type="text"
                     id="search-input"
-                    placeholder="SEARCH SKINS..."
+                    placeholder="SEARCH NAME, TAG, ARTIST, COLOUR..."
+                    aria-label="Search skins"
+                    autocomplete="off"
+                    spellcheck="false"
                 />
+                <button
+                    type="button"
+                    id="search-clear"
+                    aria-label="Clear search"
+                    hidden
+                >
+                    &times;
+                </button>
             </div>
             <div class="controls-container">
                 <div class="filter-tags" id="filter-tags">
@@ -1272,9 +1358,17 @@
             // Place, so the chip that repeats it is left off.
             function tagElements(data, headline) {
                 const chip = (cls, text) => {
-                    const el = document.createElement("div");
+                    const el = document.createElement("button");
+                    el.type = "button";
                     el.className = "skin-tag " + cls;
                     el.textContent = text;
+                    el.title = "Show every " + text + " skin";
+                    // A tag is also the way to the rest of the skins with it
+                    el.onclick = () => {
+                        closeSkinModal();
+                        setFilter("all");
+                        setSearch('tag:"' + text + '"');
+                    };
                     return el;
                 };
                 const known = TAG_LIST.filter(
@@ -1324,11 +1418,17 @@
             }
 
             function buildLockerList() {
-                lockerOrder = searchSkins(
+                // Best match first while something is typed here, unless a
+                // search on the grid was given another order
+                const sort =
+                    lockerSearch.value.trim() && !searchInput.value.trim()
+                        ? "best"
+                        : sortSelect.value;
+                lockerOrder = runSearch(
                     Object.entries(SKIN_DEFINITIONS),
                     lockerSearch.value,
-                    sortSelect.value,
-                ).map(([id]) => id);
+                    sort,
+                ).list.map(([id]) => id);
 
                 lockerGrid.innerHTML = "";
                 if (!lockerOrder.length) {
@@ -1503,6 +1603,7 @@
             // ---- The grid ---------------------------------------------------------
             const grid = document.getElementById("skins-grid");
             const searchInput = document.getElementById("search-input");
+            const clearSearch = document.getElementById("search-clear");
             const sortSelect = document.getElementById("sort-select");
             const filterBtns = document.querySelectorAll(".filter-btn");
             const countLine = document.getElementById("count-line");
@@ -1560,71 +1661,258 @@
 
             // ---- Search ----------------------------------------------------------
             // One search for the grid and the full view's list. Every word typed
-            // has to be found somewhere on the skin: its name, id, collection,
-            // artist, who it is for, its tags and the line under its name.
-            // Brackets and capitals don't matter ("blocky glow" finds Blocky
-            // (Glow)), words can be cut short ("chair" finds Chairlord), joined
-            // or split ("coolguy" and "cool guy" both work), and one wrong
-            // letter in a longer word is forgiven ("chiarlord"). The best
-            // matches come first: the name itself, then names that start with
-            // it, then the rest, each in the order the sort box says.
-            const ARTIST_ALIASES = [
-                ["torgaar", "big to"],
-                ["seppe", "j imbo jimbo"],
-                ["j_imbo", "seppe jimbo"],
-                ["jimbo", "seppe j imbo"],
+            // has to be found somewhere on the skin: its name, id, tags,
+            // collection, artist, who it is for, colour or copies.
+            //   - Brackets, capitals and spaces don't matter ("coolguy glow"),
+            //     and words can be cut short ("chair" finds Chairlord).
+            //   - Everyday words work too ("christmas", "army": SEARCH_ALSO).
+            //   - A word that is on no skin at all is treated as a typo and
+            //     swapped for the closest one that is.
+            //   - tag:thermal, artist:deacon, collection:cat, colour:red and
+            //     copies:1/5 look in one place only; "in quotes" keeps words
+            //     together; -santa leaves skins out.
+            // Best matches come first: the name, then tags, then the rest.
+            const SEARCH_WEIGHT = {
+                name: 10,
+                id: 7,
+                tag: 6,
+                collection: 5,
+                artist: 4,
+                for: 4,
+                also: 3,
+                copies: 2,
+                colour: 1.5,
+            };
+            // What can be typed before the colon
+            const SEARCH_FIELDS = {
+                name: "name",
+                id: "id",
+                tag: "tag",
+                tags: "tag",
+                collection: "collection",
+                artist: "artist",
+                by: "artist",
+                for: "for",
+                color: "colour",
+                colour: "colour",
+                copies: "copies",
+            };
+            const FIELD_LABEL = {
+                tag: "Tag",
+                collection: "Collection",
+                artist: "Artist",
+                for: "For",
+                colour: "Colour",
+            };
+            // [a tag, artist or word in the name, other words that find it]
+            const SEARCH_ALSO = [
+                ["Blockydays", "christmas xmas holiday festive winter december"],
+                ["Santa", "christmas xmas"],
+                ["Blocktober", "halloween spooky october"],
+                ["Extra Styles Blocktober", "halloween spooky october"],
+                ["In The Dark Blocktober", "halloween spooky october"],
+                ["Blocky Summer", "beach vacation"],
+                ["Blocky Military", "army tactical soldier war"],
+                ["Camo", "army camouflage"],
+                ["Ghillie", "camo camouflage sniper grass"],
+                ["Thermal", "heat infrared night vision"],
+                ["Sea", "ocean underwater water fish"],
+                ["Farm", "animal farmer barn"],
+                ["Medieval", "knight castle"],
+                ["Pixelated", "8 bit retro"],
+                ["Scribbled", "drawing drawn doodle sketch"],
+                ["OG", "original classic old"],
+                ["Unlock Code", "promo redeem"],
+                ["Unlock Skin", "free unlockable"],
+                ["Competitive", "tournament"],
+                ["Animated", "moving animation"],
+                ["Watermelon", "food fruit"],
+                ["King Banana", "food fruit"],
+                ["Ice Cream", "food dessert"],
+                ["Gingerbread Man", "food cookie"],
+                ["Earth", "planet space world"],
+                ["Galaxy", "space stars"],
+                ["Alien", "space ufo"],
+                ["Cube Mouth", "cubemouth"],
+                ["Cubemouth", "cube mouth"],
+                ["Torgaar", "big to"],
+                ["Big To", "torgaar"],
+                ["Seppe", "j imbo jimbo"],
+                ["J_imbo", "seppe jimbo"],
             ];
+
             const normSearch = (s) =>
                 String(s == null ? "" : s)
+                    .normalize("NFD")
+                    .replace(/[\u0300-\u036f'\u2019]/g, "")
                     .toLowerCase()
                     .replace(/&/g, " and ")
                     .replace(/[^a-z0-9]+/g, " ")
                     .trim();
-            const searchIndex = {};
-            function skinSearchFields(id, data) {
-                if (searchIndex[id]) return searchIndex[id];
-                const name = normSearch(data.name);
-                const artist = String(data.artist || "").toLowerCase();
-                const flags = TAG_LIST.filter((t) => data[t.key]).map((t) => t.label);
-                const other = normSearch(
-                    [
-                        id.replace(/_/g, " "),
-                        data.collection,
-                        data.artist,
-                        data.forPlayer,
-                        customTags(data).join(" "),
-                        flags.join(" "),
-                        skinDescription(id),
-                        data.gold ? "gold" : "",
-                        data.animated ? "animated" : "",
-                    ]
-                        .concat(
-                            ARTIST_ALIASES.filter(([a]) => artist.includes(a)).map(
-                                ([, b]) => b,
-                            ),
-                        )
-                        .join(" "),
-                );
-                const f = {
-                    name,
-                    nameWords: name.split(" ").filter(Boolean),
-                    nameJoined: name.replace(/ /g, ""),
-                    id: id.toLowerCase(),
-                    other,
-                    otherWords: other.split(" ").filter(Boolean),
-                    otherJoined: other.replace(/ /g, ""),
-                };
-                return (searchIndex[id] = f);
+            const squash = (s) => normSearch(s).replace(/ /g, "");
+
+            // "Torgaar, Deacon, & TOBYISBETTER" -> the three of them
+            const artistNames = (data) =>
+                String(data.artist || "")
+                    .split(/,|&|\band\b/i)
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+            const skinTagLabels = (data) =>
+                TAG_LIST.filter((t) => data[t.key])
+                    .map((t) => t.label)
+                    .concat(customTags(data));
+
+            // The everyday names for a card colour
+            function colourNames(color) {
+                const c = colorChannels(color);
+                if (!c) return [];
+                const [r, g, b] = c.map((v) => v / 255);
+                const max = Math.max(r, g, b);
+                const min = Math.min(r, g, b);
+                const light = (max + min) / 2;
+                const spread = max - min;
+                const sat = spread
+                    ? spread / (1 - Math.abs(2 * light - 1))
+                    : 0;
+                if (light < 0.1) return ["black"];
+                if (light > 0.94) return ["white"];
+                if (sat < 0.14 || spread < 0.07)
+                    return light < 0.2
+                        ? ["black"]
+                        : light > 0.85
+                          ? ["white"]
+                          : ["gray", "grey"];
+                let hue =
+                    max === r
+                        ? (g - b) / spread
+                        : max === g
+                          ? 2 + (b - r) / spread
+                          : 4 + (r - g) / spread;
+                hue = (hue * 60 + 360) % 360;
+                if (hue < 14 || hue >= 345)
+                    return light > 0.72 ? ["pink"] : ["red"];
+                if (hue < 42) return light < 0.4 ? ["brown"] : ["orange"];
+                if (hue < 68) return ["yellow"];
+                if (hue < 165) return ["green"];
+                if (hue < 195) return ["cyan", "teal", "blue"];
+                if (hue < 252) return ["blue"];
+                if (hue < 292) return ["purple"];
+                return ["pink"];
             }
-            // At most `max` letters different (one swap of two letters counts
-            // as one)
-            function closeWord(a, b, max) {
-                if (Math.abs(a.length - b.length) > max) return false;
+
+            // Everything on a skin that can be searched, one entry per value
+            const searchIndex = {};
+            function searchEntries(id) {
+                if (searchIndex[id]) return searchIndex[id];
+                const data = SKIN_DEFINITIONS[id];
+                const list = [];
+                const add = (field, text, from) => {
+                    const norm = normSearch(text);
+                    if (!norm) return;
+                    list.push({
+                        field,
+                        text: String(text),
+                        from,
+                        words: norm.split(" "),
+                        joined: norm.replace(/ /g, ""),
+                    });
+                };
+                add("name", data.name);
+                add("id", id);
+                skinTagLabels(data).forEach((t) => add("tag", t));
+                add("collection", data.collection);
+                artistNames(data).forEach((a) => add("artist", a));
+                add("for", data.forPlayer);
+                colourNames(data.color).forEach((c) => add("colour", c));
+                if (data.gold) add("colour", "gold");
+                const copies = String(data.copies || "");
+                if (copies)
+                    list.push({
+                        field: "copies",
+                        text: copies,
+                        // "8 copies", "1/8" and copies:8 all find a 1/8 skin
+                        words: [copies.split("/").pop().trim(), "copies", "copy"],
+                        joined: copies.replace(/\s/g, "").toLowerCase(),
+                    });
+                SEARCH_ALSO.forEach(([word, others]) => {
+                    const w = squash(word);
+                    const hit = list.find(
+                        (e) =>
+                            (e.field === "tag" || e.field === "artist"
+                                ? e.joined === w
+                                : e.field === "name" &&
+                                  " ".concat(e.words.join(" "), " ").includes(
+                                      " " + normSearch(word) + " ",
+                                  )),
+                    );
+                    if (hit)
+                        add(
+                            "also",
+                            others,
+                            hit.field === "name" ? null : hit,
+                        );
+                });
+                return (searchIndex[id] = list);
+            }
+
+            // How well a word fits one value, 0 to 1
+            function entryFit(t, e, strict) {
+                if (e.joined === t) return 1;
+                if (e.field === "copies")
+                    return e.words.includes(t) ? 0.9 : 0;
+                if (e.words.includes(t)) return 0.9;
+                // A colour has to be typed in full, or "gre" would bring up
+                // every green skin
+                if (e.field === "colour") return 0;
+                // From the start of any word, running on into the next ones:
+                // "coolguy", "ice cr"
+                let best = 0;
+                for (let i = 0; i < e.words.length; i++) {
+                    let run = "";
+                    for (let j = i; j < e.words.length; j++) {
+                        run += e.words[j];
+                        if (run === t) return 0.85;
+                        if (run.length > t.length) break;
+                    }
+                    if (run.startsWith(t)) best = Math.max(best, 0.7);
+                }
+                if (best) return strict ? 0 : best;
+                // Inside a word ("lord" in Chairlord)
+                return !strict &&
+                    t.length >= 4 &&
+                    e.words.some((w) => w.includes(t))
+                    ? 0.35
+                    : 0;
+            }
+
+            // The best place a term is found on a skin, or null
+            function findTerm(term, id) {
+                let best = null;
+                for (const e of searchEntries(id)) {
+                    if (term.field && e.field !== term.field) continue;
+                    let fit;
+                    if (term.exact) fit = e.joined === term.text ? 1 : 0;
+                    else
+                        fit = Math.max(
+                            ...(term.instead || [term.text]).map((t) =>
+                                entryFit(t, e, term.whole),
+                            ),
+                        );
+                    const score = fit * SEARCH_WEIGHT[e.field];
+                    if (score > (best ? best.score : 0))
+                        best = { score, entry: e };
+                }
+                return best;
+            }
+
+            // Letters that differ, up to `max` (two letters swapped is one);
+            // more than that comes back as max + 1
+            function wordDistance(a, b, max) {
+                if (Math.abs(a.length - b.length) > max) return max + 1;
                 let prev2 = null;
                 let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
                 for (let i = 1; i <= a.length; i++) {
                     const cur = [i];
-                    let best = i;
                     for (let j = 1; j <= b.length; j++) {
                         let v = Math.min(
                             prev[j] + 1,
@@ -1632,87 +1920,392 @@
                             prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
                         );
                         if (
-                            prev2 && i > 1 && j > 1 &&
-                            a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]
+                            prev2 &&
+                            j > 1 &&
+                            a[i - 1] === b[j - 2] &&
+                            a[i - 2] === b[j - 1]
                         )
                             v = Math.min(v, prev2[j - 2] + 1);
                         cur.push(v);
-                        if (v < best) best = v;
                     }
-                    if (best > max) return false;
+                    if (Math.min(...cur) > max) return max + 1;
                     prev2 = prev;
                     prev = cur;
                 }
-                return prev[b.length] <= max;
+                return Math.min(prev[b.length], max + 1);
             }
-            // How well one typed word fits a skin; 0 = not at all
-            function termScore(t, f) {
-                if (f.nameWords.includes(t) || f.id === t) return 4;
-                if (f.nameWords.some((w) => w.startsWith(t))) return 3;
-                if (f.nameJoined.includes(t)) return 2.5;
-                if (f.otherWords.includes(t)) return 2;
-                if (f.otherWords.some((w) => w.startsWith(t))) return 1.5;
-                if (t.length >= 2 && f.otherJoined.includes(t)) return 1;
-                // One wrong letter, in words of five letters or more
-                if (t.length >= 5) {
-                    const near = (w) =>
-                        w.length >= 5 &&
-                        (closeWord(t, w, 1) ||
-                            (w.length > t.length &&
-                                closeWord(t, w.slice(0, t.length), 1)));
-                    if (f.nameWords.some(near)) return 0.8;
-                    if (f.otherWords.some(near)) return 0.5;
-                }
-                return 0;
+
+            // The closest words that are on a skin, for one that isn't
+            function closestWords(term) {
+                const t = term.text;
+                if (t.length < 4 || /\d/.test(t)) return [];
+                const max = t.length >= 8 ? 2 : 1;
+                const found = new Map();
+                Object.keys(SKIN_DEFINITIONS).forEach((id) =>
+                    searchEntries(id).forEach((e) => {
+                        if (e.field === "copies") return;
+                        if (term.field && e.field !== term.field) return;
+                        const words = e.words.concat(
+                            e.field === "also" ? [] : e.joined,
+                        );
+                        words.forEach((w) => {
+                            if (w.length < 4 || found.has(w)) return;
+                            let d = wordDistance(t, w, max);
+                            // Still being typed: compare with the start of it
+                            if (w.length > t.length)
+                                d = Math.min(
+                                    d,
+                                    wordDistance(t, w.slice(0, t.length), max) +
+                                        0.5,
+                                );
+                            // The first letter is rarely the wrong one
+                            if (w[0] !== t[0]) d += t.length < 6 ? 1 : 0.5;
+                            found.set(w, d);
+                        });
+                    }),
+                );
+                const best = Math.min(...found.values());
+                if (best > max + 0.5) return [];
+                return [...found]
+                    .filter(([, d]) => d === best)
+                    .map(([w]) => w)
+                    .slice(0, 4);
             }
-            function skinSearchScore(id, data, query) {
-                const q = normSearch(query);
-                if (!q) return 1;
-                const f = skinSearchFields(id, data);
-                let total = 0;
-                for (const t of q.split(" ")) {
-                    const sc = termScore(t, f);
-                    if (!sc) {
-                        // "coolguy" typed against "cool guy" -- or the other way,
-                        // the whole query run together
-                        if (f.nameJoined.includes(q.replace(/ /g, ""))) {
-                            total = 2.5 * q.split(" ").length;
-                            break;
-                        }
-                        return 0;
+
+            // What was typed, as terms: { text, field, exact, whole, not }
+            const QUERY_PARTS =
+                /(-?)(?:([a-z]+):\s*)?(?:"([^"]*)"?|([^\s"]+))/gi;
+            function parseQuery(query) {
+                const terms = [];
+                const ids = Object.keys(SKIN_DEFINITIONS);
+                for (const m of String(query || "").matchAll(QUERY_PARTS)) {
+                    const field = SEARCH_FIELDS[(m[2] || "").toLowerCase()];
+                    const quoted = m[3] !== undefined;
+                    let raw = quoted ? m[3] : m[4];
+                    // "re:mix" is not one of ours, so it is only text
+                    if (m[2] && !field) raw = m[2] + " " + raw;
+                    // Only the field so far ("tag:")
+                    if (!m[2] && /^[a-z]+:$/i.test(raw)) {
+                        if (SEARCH_FIELDS[raw.slice(0, -1).toLowerCase()])
+                            continue;
                     }
-                    total += sc;
+                    const term = {
+                        text: squash(raw),
+                        typed: raw,
+                        field,
+                        not: !!m[1],
+                        whole: quoted,
+                    };
+                    if (/^\d*\/\d+$/.test(raw) || /^n\/a$/i.test(raw)) {
+                        term.field = "copies";
+                        term.text = raw.startsWith("/")
+                            ? raw.slice(1)
+                            : raw.toLowerCase();
+                    }
+                    if (!term.text) continue;
+                    // tag:"Shop S1" means that very tag, if there is one
+                    if (quoted && field)
+                        term.exact = ids.some((id) =>
+                            searchEntries(id).some(
+                                (e) =>
+                                    e.field === field && e.joined === term.text,
+                            ),
+                        );
+                    if (!term.not && !ids.some((id) => findTerm(term, id))) {
+                        const close = closestWords(term);
+                        if (close.length) term.instead = close;
+                        else term.unknown = true;
+                    }
+                    terms.push(term);
                 }
-                if (f.name === q) total += 20;
-                else if (f.name.startsWith(q)) total += 8;
-                else if (f.nameJoined === q.replace(/ /g, "")) total += 15;
-                return total;
+                return terms;
             }
-            // `list` is [id, data] pairs: the ones that match, best first, ties in
-            // the sort box's order
-            function searchSkins(list, query, sortMode) {
-                const cmp = skinComparator(sortMode);
-                if (!normSearch(query)) return list.slice().sort(cmp);
-                return list
-                    .map((e) => [e, skinSearchScore(e[0], e[1], query)])
-                    .filter(([, sc]) => sc > 0)
-                    .sort((a, b) => b[1] - a[1] || cmp(a[0], b[0]))
-                    .map(([e]) => e);
+
+            // `list` is [id, data] pairs. Gives back { list, terms, partial }:
+            // the ones that match, in order, what the query was read as, and
+            // whether no skin had every word so the nearest are shown instead.
+            function runSearch(list, query, sortMode) {
+                const cmp = skinComparator(
+                    sortMode === "best" ? "name_asc" : sortMode,
+                );
+                const terms = parseQuery(query);
+                if (!terms.length)
+                    return { list: list.slice().sort(cmp), terms };
+                const want = terms.filter((t) => !t.not);
+                const avoid = terms.filter((t) => t.not);
+                const whole = squash(
+                    want.map((t) => (t.field ? "" : t.typed)).join(" "),
+                );
+                const scored = [];
+                for (const pair of list) {
+                    const id = pair[0];
+                    if (avoid.some((t) => findTerm(t, id))) continue;
+                    const hits = want.map((t) => findTerm(t, id));
+                    let got = hits.filter(Boolean).length;
+                    let score = hits.reduce((n, h) => n + (h ? h.score : 0), 0);
+                    const name = searchEntries(id)[0];
+                    if (whole && name) {
+                        // The words run together or split in odd places
+                        // ("chai rlord") still find the name
+                        const fit =
+                            whole.length > 3 ? entryFit(whole, name, false) : 0;
+                        if (
+                            fit &&
+                            got < want.length &&
+                            want.every((t) => !t.field)
+                        ) {
+                            got = want.length;
+                            score = Math.max(score, fit * 10);
+                        }
+                        if (name.joined === whole) score += 40;
+                        else if (name.joined.startsWith(whole)) score += 15;
+                    }
+                    if (want.length && !got) continue;
+                    scored.push({ pair, hits, got, score });
+                }
+                const most = Math.max(0, ...scored.map((s) => s.got));
+                // Two words that never meet on one skin still show something,
+                // but one word that is nowhere doesn't
+                const partial = most < want.length;
+                const kept = scored.filter((s) => s.got === most);
+                kept.sort(
+                    (a, b) =>
+                        (sortMode === "best" ? b.score - a.score : 0) ||
+                        cmp(a.pair, b.pair),
+                );
+                return {
+                    list: kept.map((s) => s.pair),
+                    hits: new Map(kept.map((s) => [s.pair[0], s.hits])),
+                    terms,
+                    partial: partial && kept.length > 0,
+                };
+            }
+
+            // The name with the letters that matched picked out
+            function fillName(el, name, terms) {
+                const words = (terms || [])
+                    .filter(
+                        (t) => !t.not && (!t.field || t.field === "name"),
+                    )
+                    .flatMap((t) => t.instead || [t.text])
+                    .sort((a, b) => b.length - a.length);
+                // Any of them, whatever brackets or spaces are in between
+                const anyOf = (list) =>
+                    "(" +
+                    list
+                        .map((t) => t.split("").join("[^a-z0-9]*"))
+                        .join("|") +
+                    ")";
+                el.textContent = "";
+                if (!words.length) {
+                    el.textContent = name;
+                    return;
+                }
+                // Starts of words if there are any, or else inside them
+                let found = [
+                    ...name.matchAll(
+                        new RegExp("(^|[^a-z0-9])" + anyOf(words), "gi"),
+                    ),
+                ];
+                const long = words.filter((t) => t.length >= 4);
+                if (!found.length && long.length)
+                    found = [
+                        ...name.matchAll(new RegExp("()" + anyOf(long), "gi")),
+                    ];
+                let at = 0;
+                for (const m of found) {
+                    const from = m.index + m[1].length;
+                    el.append(name.slice(at, from));
+                    const mark = document.createElement("mark");
+                    mark.textContent = m[2];
+                    el.append(mark);
+                    at = from + m[2].length;
+                }
+                el.append(name.slice(at));
+            }
+
+            // Why a skin is in the results when its name doesn't show it. The
+            // artist and copies are on the card already.
+            function matchReason(hits) {
+                for (const h of hits || []) {
+                    if (!h) continue;
+                    const e = h.entry.from || h.entry;
+                    if (["tag", "collection", "colour"].includes(e.field))
+                        return FIELD_LABEL[e.field] + ": " + e.text;
+                }
+                return "";
+            }
+
+            // The tags, artists and collections that fit the last word typed,
+            // each as the search that picks exactly it
+            function searchSuggestions(query, terms, pool) {
+                const last = terms[terms.length - 1];
+                if (!last || last.not || last.exact || last.unknown) return [];
+                const parts = [...query.matchAll(QUERY_PARTS)];
+                const before = query.slice(0, parts[parts.length - 1].index);
+                // All of it first ("cool guy"), then only the last word
+                const plain = terms.every((t) => !t.field && !t.not);
+                const all = squash(query);
+                const found = new Map();
+                Object.keys(SKIN_DEFINITIONS).forEach((id) =>
+                    searchEntries(id).forEach((entry) => {
+                        const e = entry.from || entry;
+                        if (!["tag", "artist", "collection"].includes(e.field))
+                            return;
+                        if (last.field && last.field !== e.field) return;
+                        const key = e.field + ":" + e.joined;
+                        const whole =
+                            plain && terms.length > 1
+                                ? entryFit(all, entry, false)
+                                : 0;
+                        const part = Math.max(
+                            ...(last.instead || [last.text]).map((t) =>
+                                entryFit(t, entry, false),
+                            ),
+                        );
+                        const fit = Math.max(whole * 1.5, part);
+                        if (fit < 0.7) return;
+                        const old = found.get(key);
+                        if (old && old.fit >= fit) return;
+                        found.set(key, {
+                            fit,
+                            label: FIELD_LABEL[e.field],
+                            text: e.text,
+                            query:
+                                (whole >= 0.7 ? "" : before) +
+                                e.field +
+                                ':"' +
+                                e.text +
+                                '"',
+                        });
+                    }),
+                );
+                return [...found.values()]
+                    .map((s) => {
+                        const r = runSearch(pool, s.query, "best");
+                        s.count = r.partial ? 0 : r.list.length;
+                        return s;
+                    })
+                    .filter((s) => s.count)
+                    .sort((a, b) => b.fit - a.fit || b.count - a.count)
+                    .slice(0, 5);
+            }
+
+            function setSearch(query) {
+                searchInput.value = query;
+                onSearchTyped();
+            }
+
+            // "Best match" is a sort of its own, there only while something is
+            // typed. Picking another sort during a search sticks.
+            const bestOption = new Option("Sort: Best Match", "best");
+            let sortBefore = null;
+            function onSearchTyped() {
+                const on = parseQuery(searchInput.value).length > 0;
+                if (on && !bestOption.isConnected) {
+                    sortBefore = sortSelect.value;
+                    sortSelect.prepend(bestOption);
+                    sortSelect.value = "best";
+                } else if (!on && bestOption.isConnected) {
+                    const now = sortSelect.value;
+                    bestOption.remove();
+                    sortSelect.value = now === "best" ? sortBefore : now;
+                }
+                renderSkins(searchInput.value);
+                grid.scrollTop = 0;
+            }
+
+            function setFilter(filter) {
+                currentFilter = filter;
+                filterBtns.forEach((b) =>
+                    b.classList.toggle("active", b.dataset.tag === filter),
+                );
+                renderSkins(searchInput.value);
+            }
+
+            // The line over the results: what a typo was read as, what the
+            // filter button is hiding, and suggestions to narrow it down
+            function searchNotes(query, result, pool) {
+                const box = document.createElement("div");
+                box.className = "search-notes";
+                const button = (text, count, onclick) => {
+                    const b = document.createElement("button");
+                    b.type = "button";
+                    b.className = "search-chip";
+                    b.textContent = text;
+                    if (count) {
+                        const n = document.createElement("span");
+                        n.textContent = count;
+                        b.append(" ", n);
+                    }
+                    b.onclick = onclick;
+                    return b;
+                };
+                const say = (text) => {
+                    const el = document.createElement("span");
+                    el.className = "search-note";
+                    el.textContent = text;
+                    box.append(el);
+                };
+                result.terms.forEach((t) => {
+                    if (t.unknown && result.list.length)
+                        say("Nothing for “" + t.typed + "”");
+                    if (t.instead && result.list.length)
+                        say(
+                            "No “" + t.typed + "”. Showing “" +
+                                t.instead.join("”, “") + "”",
+                        );
+                });
+                if (result.partial && !result.terms.some((t) => t.unknown))
+                    say("No skin has all of that. These are the closest");
+                if (currentFilter !== "all") {
+                    const all = runSearch(
+                        Object.entries(SKIN_DEFINITIONS),
+                        query,
+                        "best",
+                    );
+                    const more = all.partial && !result.partial
+                        ? 0
+                        : all.list.length - result.list.length;
+                    if (more > 0)
+                        box.append(
+                            button("Search all skins", all.list.length, () =>
+                                setFilter("all"),
+                            ),
+                        );
+                }
+                searchSuggestions(query, result.terms, pool).forEach((s) => {
+                    // Only the ones that would change what is shown
+                    if (s.count === result.list.length) return;
+                    box.append(
+                        button(s.label + ": " + s.text, s.count, () => {
+                            setSearch(s.query);
+                            searchInput.focus();
+                        }),
+                    );
+                });
+                return box.childNodes.length ? box : null;
             }
 
             function renderSkins(filterText = "") {
                 grid.innerHTML = "";
 
-                const skinsList = searchSkins(
-                    Object.entries(SKIN_DEFINITIONS).filter(([id, data]) =>
-                        matchesFilter(data, currentFilter),
-                    ),
-                    filterText,
-                    sortSelect.value,
+                const pool = Object.entries(SKIN_DEFINITIONS).filter(
+                    ([, data]) => matchesFilter(data, currentFilter),
                 );
+                const result = runSearch(pool, filterText, sortSelect.value);
+                const skinsList = result.list;
+                clearSearch.hidden = !filterText;
 
                 skinsList.forEach(([id, data]) =>
-                    grid.appendChild(skinCard(id, data)),
+                    grid.appendChild(
+                        skinCard(
+                            id,
+                            data,
+                            result.terms,
+                            result.hits && result.hits.get(id),
+                        ),
+                    ),
                 );
 
                 const total = Object.keys(SKIN_DEFINITIONS).length;
@@ -1724,9 +2317,14 @@
                 if (skinsList.length === 0) {
                     grid.innerHTML = `<div class="no-results">No skins found matching "${escapeHtml(filterText)}"</div>`;
                 }
+
+                const notes = result.terms.length
+                    ? searchNotes(filterText, result, pool)
+                    : null;
+                if (notes) grid.prepend(notes);
             }
 
-            function skinCard(id, data) {
+            function skinCard(id, data, terms, hits) {
                 const card = document.createElement("div");
                 card.className = "skin-item";
                 applySkinCardVars(card, id);
@@ -1766,7 +2364,7 @@
 
                 const name = document.createElement("div");
                 name.className = "skin-item-name";
-                name.textContent = data.name;
+                fillName(name, data.name, terms);
                 card.appendChild(name);
 
                 const desc = document.createElement("div");
@@ -1775,7 +2373,15 @@
                 if (desc.textContent) card.appendChild(desc);
 
                 // Tags are not on the card any more -- they crowded out the skin.
-                // They are all in the full view, which has room for them.
+                // They are all in the full view, which has room for them. A
+                // search shows just the one it matched.
+                const reason = matchReason(hits);
+                if (reason) {
+                    const why = document.createElement("div");
+                    why.className = "skin-why";
+                    why.textContent = reason;
+                    card.appendChild(why);
+                }
 
                 const artist = document.createElement("div");
                 artist.className = "skin-artist";
@@ -1792,8 +2398,26 @@
                 return card;
             }
 
-            searchInput.addEventListener("input", (e) => {
-                renderSkins(e.target.value);
+            searchInput.addEventListener("input", onSearchTyped);
+            clearSearch.addEventListener("click", () => {
+                setSearch("");
+                searchInput.focus();
+            });
+            document.addEventListener("keydown", (e) => {
+                if (modal.classList.contains("active")) return;
+                if (e.key === "Escape" && document.activeElement === searchInput)
+                    setSearch("");
+                // "/" jumps to the search box
+                if (
+                    e.key === "/" &&
+                    !/^(INPUT|SELECT|TEXTAREA)$/.test(
+                        document.activeElement.tagName,
+                    )
+                ) {
+                    e.preventDefault();
+                    searchInput.focus();
+                    searchInput.select();
+                }
             });
 
             sortSelect.addEventListener("change", () =>
@@ -1801,12 +2425,7 @@
             );
 
             filterBtns.forEach((btn) => {
-                btn.addEventListener("click", () => {
-                    filterBtns.forEach((b) => b.classList.remove("active"));
-                    btn.classList.add("active");
-                    currentFilter = btn.dataset.tag;
-                    renderSkins(searchInput.value);
-                });
+                btn.addEventListener("click", () => setFilter(btn.dataset.tag));
             });
 
             // Initial Render
