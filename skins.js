@@ -1897,6 +1897,14 @@ window.SKIN_DEFINITIONS = {
     color: "#38b6ff",
     artist: "Torgaar",
     tag: "Blocky Military"
+  },
+  dinohatchling: {
+    name: "Dino (Egg)",
+    collection: "Dino",
+    copies: "N/A",
+    color: "#aefe61",
+    tag: "OG Season",
+    artist: "Torgaar"
   }
 };
 
