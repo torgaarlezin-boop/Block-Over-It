@@ -1,4 +1,6 @@
 
+// A skin with more than one tag lists them together: tag: ["Thermal", "Icons"]
+// Two separate tag: lines don't work, only the last one counts.
 window.SKIN_DEFINITIONS = {
   default: {
     name: "Blocky",
@@ -19,6 +21,7 @@ window.SKIN_DEFINITIONS = {
   },
   sunset: {
     name: "Sunset",
+    collection: "Sunset",
     copies: "1/3",
     color: "#eaee00",
     artist: "chairlord",
@@ -40,10 +43,11 @@ window.SKIN_DEFINITIONS = {
     artist: "Seppe",
     tag: "OG"
   },
-  tv: { name: "TV", copies: "1/2", color: "#f1eef4", artist: "Seppe",tag: "OG" },
+  tv: { name: "TV", collection: "TV", copies: "1/2", color: "#f1eef4", artist: "Seppe",tag: "OG" },
   // Worn over another skin rather than instead of it: see TV_OVERLAY below
   tvremastered: {
     name: "TV (Remastered)",
+    collection: "TV",
     copies: "1/4",
     color: "#1e90ff",
     artist: "Torgaar",
@@ -100,6 +104,7 @@ window.SKIN_DEFINITIONS = {
   },
   kingbanana: {
     name: "King Banana",
+    collection: "King Banana",
     copies: "1/13",
     color: "#f2c94c",
     artist: "Torgaar",
@@ -501,6 +506,7 @@ window.SKIN_DEFINITIONS = {
     color: "#fc5455",
     artist: "Torgaar & Mcdongos",
     blockySummer: true,
+    tag: "OG Season"
   },
   bluedino: {
     name: "Dino (Blue)",
@@ -509,6 +515,7 @@ window.SKIN_DEFINITIONS = {
     color: "#025289",
     artist: "Torgaar & Mcdongos",
     blockySummer: true,
+    tag: "OG Season"
   },
   rainbowmonsterremastered: {
     name: "Rainbow Monster (Remastered)",
@@ -517,6 +524,7 @@ window.SKIN_DEFINITIONS = {
     color: "#f5b80d",
     artist: "Torgaar & Chairlord",
     blockySummer: true,
+    tag: "OG Season"
   },
   coolguy10: {
     name: "Cool Guy (1.10!)",
@@ -887,6 +895,7 @@ window.SKIN_DEFINITIONS = {
   },
   clown: {
     name: "Clown",
+    collection: "Clown",
     copies: "N/A",
     artist: "Torgaar",
     color: "#e0383e",
@@ -1502,7 +1511,7 @@ window.SKIN_DEFINITIONS = {
     copies: "1/5",
     color: "#e7191f",
     collection: "Rainbow Monster",
-    tag: "Blockydays"
+    tag: ["Blockydays", "Santa Hats"]
   },
   catgangster: {
     name: "Cat (Gangster)",
@@ -1730,8 +1739,7 @@ window.SKIN_DEFINITIONS = {
     copies: "1/5",
     color: "#507335",
     artist: "Torgaar",
-    tag: "Camouflage",
-    tag: "Blocky Military"
+    tag: ["Camouflage", "Blocky Military"]
   },
   coolguycamo: {
     name: 'Cool Guy (Camo)',
@@ -1739,8 +1747,7 @@ window.SKIN_DEFINITIONS = {
     copies: "1/5",
     color: "#507335",
     artist: "Torgaar",
-    tag: "Camouflage",
-    tag: "Blocky Military"
+    tag: ["Camouflage", "Blocky Military"]
   },
   coolguyremastered: {
     name: 'Cool Guy (Remastered)',
@@ -1792,6 +1799,7 @@ window.SKIN_DEFINITIONS = {
   },
   kingbananaog: {
     name: "King Banana (OG)",
+    collection: "King Banana",
     copies: "N/A",
     color: "#f2c94c",
     artist: "Torgaar",
@@ -1799,6 +1807,7 @@ window.SKIN_DEFINITIONS = {
   },
   sunsetremastered: {
     name: "Sunset (Remastered)",
+    collection: "Sunset",
     copies: "N/A",
     color: "#eaee00",
     artist: "Torgaar & chairlord",
@@ -1863,8 +1872,7 @@ window.SKIN_DEFINITIONS = {
     copies: "1/5",
     color: "#ff6d1f",
     artist: "Torgaar",
-    tag: "Blocky Military",
-    tag: "Thermal"
+    tag: ["Blocky Military", "Thermal"]
   },
   catthermal: {
     name: "Cat (Thermal)",
@@ -1872,13 +1880,20 @@ window.SKIN_DEFINITIONS = {
     copies: "1/5",
     color: "#ff6d1f",
     artist: "Torgaar & Deacon",
-    tag: "Blocky Military",
-    tag: "Thermal"
+    tag: ["Blocky Military", "Thermal"]
   },
   ghillie: {
     name: "Ghillie",
     copies: "1/3",
     color: "#5f8038",
+    artist: "Torgaar",
+    tag: "Blocky Military"
+  },
+  coolguysoldier: {
+    name: "Cool Guy (Soldier)",
+    collection: "Cool Guy",
+    copies: "1/5",
+    color: "#38b6ff",
     artist: "Torgaar",
     tag: "Blocky Military"
   }

@@ -8573,50 +8573,23 @@
           opacity: 0;
         }
       }
-      /* Death Animation: the level's lava block */
-      .da-lava {
-        position: absolute;
-        background: #de2511;
-        box-sizing: border-box;
-      }
-      .emote-pv.deathanimation.play .da-lava {
-        animation: da-card-lava 2.6s infinite;
-      }
+      /* Death Animation: red, then down into the ground */
       .emote-pv.deathanimation.play .emote-pv-block {
         transform-origin: center bottom;
         animation: da-card-block 2.6s infinite;
       }
-      @keyframes da-card-lava {
-        0%,
-        12% {
-          translate: 0 0;
-          animation-timing-function: cubic-bezier(0.6, 0.04, 0.98, 0.335);
-        }
-        24% {
-          translate: 0 calc(var(--da) * 0.35);
-          animation-timing-function: linear;
-        }
-        62%,
-        92% {
-          translate: 0 calc(var(--da) * 1.35);
-        }
-        92.01%,
-        100% {
-          translate: 0 0;
-        }
-      }
       @keyframes da-card-block {
         0%,
-        23.9% {
+        11.9% {
           scale: 1 1;
           filter: none;
         }
-        24% {
+        12% {
           scale: 1 1;
           animation-timing-function: linear;
           filter: brightness(0) saturate(100%) invert(80%) sepia(46%) saturate(4073%) hue-rotate(306deg) brightness(60%) contrast(128%);
         }
-        62%,
+        50%,
         92% {
           scale: 1 0;
           filter: brightness(0) saturate(100%) invert(80%) sepia(46%) saturate(4073%) hue-rotate(306deg) brightness(60%) contrast(128%);
@@ -8629,8 +8602,7 @@
       }
       @media (prefers-reduced-motion: reduce) {
         .ogl-bubble,
-        .emote-pv.deathanimation.play .emote-pv-block,
-        .emote-pv.deathanimation.play .da-lava {
+        .emote-pv.deathanimation.play .emote-pv-block {
           animation: none;
         }
       }
@@ -40150,8 +40122,8 @@
         buildasnowman: { name: "Build a Snowman", color: "#3f7fae", tag: "Blockydays" },
         presenttower: { name: "Present Tower", color: "#1f6b3a", tag: "Blockydays" },
         // OG (season 5) Blockpass rewards. OG Larp: a speech bubble over you
-        // (OGLARP_LINES). Death Animation: a lava block drops on you, you go
-        // red and squash into the ground under it, as you do when you die.
+        // (OGLARP_LINES). Death Animation: you go red and squash into the
+        // ground, as you do when you die.
         oglarp: { name: "OG Larp", color: "#335699", tag: "OG Season" },
         deathanimation: { name: "Death Animation", color: "#7a1c10", tag: "OG Season" },
         // Box balloons let go from beside you, floating up and away. The
@@ -40606,8 +40578,7 @@
             '<div class="ogl-bubble">' +
             OGLARP_LINES.map((l) => "<span>" + l + "</span>").join("") +
             '<i class="ogl-tail"></i></div>';
-        } else if (id === "deathanimation") {
-          el.innerHTML = '<i class="da-lava"></i>';
+
         } else if (id === "bluecoinmog") {
           const mine = coins == null;
           el.innerHTML =
@@ -40649,10 +40620,7 @@
           else if (id === "buildasnowman") layOutSnowman(el, w, h, s, flipped);
           else if (id === "presenttower") layOutPresents(el, w, h, s, flipped);
           else if (id === "oglarp") layOutOgLarp(el, w, h, s, flipped);
-          else if (id === "deathanimation") layOutDeathLava(el, w, h, s, flipped);
         }
-        // The lava block comes down on the emote's clock, with the squash
-        if (id === "deathanimation" && el.emoteAt != null) deathLavaFrame(el, h, s, flipped);
         // The presents grow up out of the ground as the block goes up
         if (id === "presenttower" && el.emoteAt != null) presentFrame(el);
         // Its words stay on the ground while the block goes up and down
@@ -41255,40 +41223,14 @@
         bubble.classList.toggle("under", !!flipped);
       }
 
-      // Death Animation: a lava block falls DEATH_DROP blocks onto your
-      // head; then you are red and go down into the ground in a second, as a
-      // block that died does, the lava coming down with you
-      const DEATH_DROP = 3;
-      const DEATH_FALL_MS = 420;
+      // Death Animation: you are red and go down into the ground in a second,
+      // as a block that died does
       const DEATH_SQUASH_MS = 1000;
       // Any picture as a flat #a04040 silhouette, as a block that died is
       const EMOTE_RED_FILTER =
         "brightness(0) saturate(100%) invert(80%) sepia(46%) saturate(4073%) hue-rotate(306deg) brightness(60%) contrast(128%)";
       function deathSquash(t) {
-        return Math.max(0, 1 - Math.max(0, t - DEATH_FALL_MS) / DEATH_SQUASH_MS);
-      }
-      function layOutDeathLava(el, w, h, s) {
-        const lava = el.firstChild;
-        if (!lava) return;
-        lava.style.width = s + "px";
-        lava.style.height = s + "px";
-        lava.style.left = Math.round(w / 2 - s / 2) + "px";
-        el.style.setProperty("--da", s + "px");
-        // A card: held over the head
-        lava.style.top = Math.round(-1.35 * s) + "px";
-      }
-      function deathLavaFrame(el, h, s, flipped) {
-        const lava = el.firstChild;
-        if (!lava) return;
-        const t = performance.now() - el.emoteAt;
-        const f = Math.min(1, t / DEATH_FALL_MS);
-        const up = DEATH_DROP * s * (1 - f * f);
-        const tall = h * deathSquash(t);
-        const top = Math.round(flipped ? tall + up : h - tall - s - up);
-        if (el.deathTop !== top) {
-          el.deathTop = top;
-          lava.style.top = top + "px";
-        }
+        return Math.max(0, 1 - Math.max(0, t) / DEATH_SQUASH_MS);
       }
       function layOutSnowman(el, w, h, s, flipped) {
         el.style.width = w + "px";
@@ -41472,7 +41414,6 @@
         if (id === "nodefaults") return Math.round((NODEF_GAP + NODEF_SCALE) * s) + 4;
         if (id === "attentiongrabber") return Math.round((AG_GAP[0] + AG_SIZE[0] * 1.15) * s);
         if (id === "oglarp") return Math.round(OGLARP_GAP * s + ogLarpFont(null, s) * 5);
-        if (id === "deathanimation") return Math.round(1.1 * s);
         if (id === "happycarol") return Math.round(1.3 * s);
         if (id === "snowedout") return Math.round((SNOWOUT_GAP + SNOWOUT_CLOUD[1]) * s) + 4;
         return 0;
@@ -41540,8 +41481,7 @@
           };
         }
         if (id === "presenttower") return { lift: presentLift(t) };
-        if (id === "deathanimation")
-          return t < DEATH_FALL_MS ? null : { red: true, squash: deathSquash(t) };
+        if (id === "deathanimation") return { red: true, squash: deathSquash(t) };
         if (id === "tongueshake") {
           const u = Math.min(1, t / TS_GROW_MS);
           return { grow: 1 + (TS_GROW - 1) * u * (2 - u) };
@@ -41982,8 +41922,7 @@
                   ? 1.6
                   : base === "presenttower"
                     ? 1.3 + PT_COUNT
-                  : base === "deathanimation" ||
-                    base === "oglarp" ||
+                  : base === "oglarp" ||
                     base === "bluecoinmog" || base === "nodefaults" || base === "attentiongrabber" || base === "snowedout" ||
                       base === "happycarol"
                     ? 1.75
@@ -57329,7 +57268,7 @@
         // Blockydays (season 4) Blockpass reward (blockydaysloading.png
         // isn't made yet)
         { id: "blockydays", name: "Blockydays", img: "blockydaysloading.png", artist: "Torgaar", tag: "Blockydays" },
-        // OG (season 5) Blockpass rewards (est2026.png is a stand-in)
+        // OG (season 5) Blockpass rewards
         { id: "est2026", name: "Est 2026", img: "est2026.png", artist: "Torgaar", tag: "OG Season" },
         { id: "ogsummer", name: "OG Summer", img: "ogsummer.png", artist: "Torgaar", tag: "OG Season" },
       ];
@@ -62214,6 +62153,6 @@
         });
       })();
     </script>
-    <script src="boi-live.js?v=70"></script>
+    <script src="boi-live.js?v=71"></script>
   </body>
 </html>
